@@ -22,7 +22,7 @@ Each pair of a model and a codec has a message id, and the generated `NetSchema`
 | Object message | One `NetworkBehaviour` of one `NetworkObject` | RPCs, state, transform updates, input | [RPCs](../messaging/rpc.md), [State](../synchronization/state.md) |
 | Plain message | A handler registered for its message id | Game messages sent with `ClientManager.Send` | [Raw messages](../messaging/messages.md) |
 
-An object message carries a 5-byte header in front of the model: the 4-byte object id and the 1-byte behaviour index of the target component.
+An object message carries a 5-byte header in front of the model: the 4-byte object id and the 1-byte behaviour index of the target component. Object messages that share a message id can travel together with shorter headers, see [send queue and bundles](#send-queue-and-bundles).
 
 ## Channels
 
@@ -40,6 +40,8 @@ A send does not write to the network at once. It adds the message to the connect
 <figure><img src="../.gitbook/assets/diagrams/send-queue.svg" alt="Calls such as SendServerRpc, state changes, transform updates and Send go into the send queue of one connection. The queue has limits: Message Capacity 1024 messages, Byte Capacity 1 MiB and Reliable Window 1024 unacknowledged messages. Once per tick the queue is flushed into bundles, each one transport frame of at most the frame budget: 1200 bytes over UDP, the largest Fomoxa frame over TCP and WebSocket."><figcaption><p>Messages wait in a queue per connection and leave in bundles.</p></figcaption></figure>
 
 A flush packs the queued messages into bundles. Each bundle is one transport frame and holds as many messages as fit in the transport's frame budget: 1200 bytes for UDP, and the largest Fomoxa frame for TCP and WebSocket. Several small messages therefore travel in a single datagram, and a reliable message larger than the budget is split across several bundles (see [message size](../messaging/channels.md#message-size)).
+
+When a flush has two or more object messages with the same message id for one connection, it sends them as one `ObjectFrame` message. Each of them becomes an item with a short header. The object id is written as one byte, the difference from the previous item's id, when that difference is between 1 and 255, and the behaviour index is written only when it is not 0. Calling one RPC on many objects in one tick therefore adds only a few bytes per object to its arguments. A message that has to be split across bundles is sent on its own. Messages on a reliable channel are gathered from the whole flush. Messages on an unreliable channel are gathered only while they follow each other in the queue. Each reliable item keeps its own sequence number and is acknowledged and resent on its own. An `ObjectFrame` larger than the frame budget is split into several.
 
 The queue of each connection has limits, which you set on the `NetworkManager`:
 

@@ -22,7 +22,7 @@ Server lấy mẫu vị trí, góc xoay và tỉ lệ local sau mỗi tick.
 
 Khi object di chuyển, server gửi một bản cập nhật cho mỗi tick mà một phần được đồng bộ đã rời giá trị gửi lần trước quá ngưỡng của nó. Các bản cập nhật này là unreliable và mang tick. Khi object dừng, server gửi một message settle trên channel reliable với giá trị cuối cùng chính xác, nên một bản cập nhật bị mất không bao giờ khiến object dừng sai chỗ. Client cũng nhận một settle với giá trị hiện tại khi object spawn và mỗi khi nó bắt đầu observe object.
 
-Bản cập nhật chỉ chứa những phần đã thay đổi, và client không bao giờ áp dụng một phần nó chưa nhận được.
+Bản cập nhật chỉ chứa những phần đã thay đổi, và với vị trí thì chỉ chứa những trục đã thay đổi. Một trục đã thôi đổi vẫn có mặt trong các bản cập nhật vị trí của 2 tick kế tiếp, nên mất một bản cập nhật không khiến client giữ giá trị cũ của trục đó trong lúc object còn di chuyển theo trục khác. Client giữ nguyên các trục mà bản cập nhật bỏ qua, và không bao giờ áp dụng một phần nó chưa nhận được.
 
 Server gom các bản cập nhật của một tick cho một client vào một message unreliable và chỉ chia ra khi nó không vừa một gói. Bản cập nhật được làm tròn: vị trí và tỉ lệ tới 0,01 đơn vị, góc xoay trong khoảng 0,2 độ. Trục nào của vị trí hoặc tỉ lệ có giá trị local vượt ±327,67 thì được gửi nguyên dạng `float`. Settle vẫn mang giá trị chính xác, nên việc làm tròn không làm đổi chỗ object dừng lại.
 

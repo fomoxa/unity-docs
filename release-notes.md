@@ -1,5 +1,38 @@
 # Release notes
 
+## 0.7.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.7.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.7.0` |
+| `com.fomoxa.rpc` | 0.1.10; needs `com.fomoxa.networking` 0.7.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.10` |
+| `com.fomoxa.networking.rapier` | 0.4.1; needs `com.fomoxa.networking` 0.7.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.4.1` |
+| `com.fomoxa.networking.steam` | 0.1.5; needs `com.fomoxa.networking` 0.7.0 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.5` |
+
+`Fomoxa.Backend.Templates` 0.1.1 and the directory and gateway at tag `0.2.0` have no new version.
+
+### Upgrading from 0.6.0
+
+Update `com.fomoxa.rpc` to 0.1.10, `com.fomoxa.networking.rapier` to 0.4.1 and `com.fomoxa.networking.steam` to 0.1.5 together with the package. Only the package version they accept changed. With the 0.7.0 package, `com.fomoxa.rpc` 0.1.9 reports an error when it generates code, Rapier 0.4.0 throws a version error when it creates its worlds, and Steam 0.1.4 throws one when the `NetworkManager` creates the transport.
+
+Transform updates use a new byte layout, and a new message, `ObjectFrame`, carries object messages that share a message id. The field of `TransformFrame` that holds the updates is now called `Items` instead of `Data`, so a 0.6.0 build and a 0.7.0 build refuse each other with `HandshakeFailure.SchemaConflict`. Update the server and every client build at the same time.
+
+The first code generation after the update rewrites the generated code of `TransformFrame` and adds the code of `ObjectFrame`; commit it and build your console servers from it. The code that 0.6.0 generated still compiles with 0.7.0, with warning CS0618 because it uses `TransformFrame.Data`, so you do not need to edit it. The Editor generates after it compiles the project. In batch mode, run the generation once:
+
+```
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+```
+
+`TransformFrame.Data` stays as an obsolete name for `Items` and is not sent. The next minor version removes it, so code of your own that reads it should use `Items`.
+
+### Bandwidth
+
+- A transform update leaves out the position axes that did not change. An axis that has stopped changing is still included in the position updates of the next 2 ticks, in case one is lost. When the ids of the objects are close together, an update of an object that moves along one axis takes 5 bytes instead of 13. See [how it works](synchronization/transform.md#how-it-works).
+- The items of a `TransformFrame` and of an `ObjectFrame` name their object with one byte when its id is 1 to 255 above the id of the previous item, and leave out a behaviour index of 0. Transform items also leave out a generation of 0.
+- Object messages with the same message id in one flush travel in one `ObjectFrame`, see [send queue and bundles](concepts/networking-model.md#send-queue-and-bundles). A reliable RPC with 4 bytes of arguments, called on many objects whose ids are close together, takes 8 bytes per object instead of 19. The [traffic counters](advanced/debugging.md#traffic-counters) still count each message in the row of its own id.
+
 ## 0.6.0
 
 This release ships these parts together:

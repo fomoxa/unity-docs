@@ -92,7 +92,7 @@ Each `MessageTraffic` holds five `TrafficCount` values:
 | `Fragment` | Pieces of messages too large for one bundle, in the rows of the fragment ids | Pieces received |
 | `Split` | Large messages whose last piece has been sent, in the row of the original id, with the bytes of the whole message | Large messages put back together |
 
-The counters measure the package's bundles and messages. A message's bytes include its reliable sequence number and object header. Fomoxa frames, heartbeats, the handshake and encryption are not counted, so the bytes on the network are somewhat higher. `Split` repeats bytes that `Fragment` already counted, so leave it out when you add bytes up.
+The counters measure the package's bundles and messages. A message's bytes include its reliable sequence number and object header. A message that travels in an `ObjectFrame` (see [send queue and bundles](../concepts/networking-model.md#send-queue-and-bundles)) is counted in the row of its own id, with the bytes of its item. The `ObjectFrame` row counts the frames and 10 bytes of header for each. Fomoxa frames, heartbeats, the handshake and encryption are not counted, so the bytes on the network are somewhat higher. `Split` repeats bytes that `Fragment` already counted, so leave it out when you add bytes up.
 
 `FomoxaRegistry.NameOf(messageId)` turns an id into the name that the code generation records, such as `Greeting.net`, or `null` when it has none. Projects generated before version 0.3.4 get the names at the next generation.
 

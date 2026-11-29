@@ -92,7 +92,7 @@ Mỗi `MessageTraffic` giữ năm giá trị `TrafficCount`:
 | `Fragment` | Các mảnh của message quá lớn cho một bundle, ở dòng của id mảnh | Các mảnh nhận được |
 | `Split` | Message lớn đã gửi xong mảnh cuối, ở dòng của id gốc, với số byte của cả message | Message lớn đã ghép lại |
 
-Bộ đếm đo bundle và message của package. Byte của một message gồm cả số thứ tự reliable và header object của nó. Frame của Fomoxa, heartbeat, handshake và mã hóa không được đếm, nên số byte trên mạng cao hơn một chút. `Split` lặp lại số byte mà `Fragment` đã đếm, nên hãy bỏ nó ra khi cộng byte.
+Bộ đếm đo bundle và message của package. Byte của một message gồm cả số thứ tự reliable và header object của nó. Message đi trong một `ObjectFrame` (xem [hàng đợi gửi và bundle](../concepts/networking-model.md#send-queue-and-bundles)) được đếm ở dòng của id của chính nó, với số byte của mục của nó. Dòng `ObjectFrame` đếm các frame, mỗi frame 10 byte phần đầu. Frame của Fomoxa, heartbeat, handshake và mã hóa không được đếm, nên số byte trên mạng cao hơn một chút. `Split` lặp lại số byte mà `Fragment` đã đếm, nên hãy bỏ nó ra khi cộng byte.
 
 `FomoxaRegistry.NameOf(messageId)` đổi một id thành tên mà bước sinh code ghi lại, ví dụ `Greeting.net`, hoặc `null` khi không có. Project sinh code trước phiên bản 0.3.4 có tên ở lần sinh code tiếp theo.
 

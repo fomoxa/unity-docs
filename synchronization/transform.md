@@ -22,7 +22,7 @@ The server samples the local position, rotation and scale after every tick.
 
 While the object moves, the server sends an update for each tick in which a synced part has moved more than its threshold away from the value it last sent. These updates are unreliable and carry the tick. When the object stops, the server sends one settle message on the reliable channel with the exact final values, so a lost update can never leave an object resting in the wrong place. A client also gets a settle with the current values when the object spawns and whenever it starts observing the object.
 
-An update contains only the parts that changed, and the client never applies a part it has not received yet.
+An update contains only the parts that changed, and of the position only the axes that changed. An axis that has stopped changing is still included in the position updates of the next 2 ticks, so one lost update does not leave the client with its old value while the object moves along another axis. The client keeps the axes that an update leaves out, and never applies a part it has not received yet.
 
 The server puts the updates of one tick for one client into a single unreliable message and splits it only when it would not fit in one packet. Updates are rounded: position and scale to 0.01 units, rotation to within about 0.2 degrees. A position or scale axis whose local value is beyond ±327.67 is sent as an exact `float` instead. The settle still carries exact values, so rounding never changes where an object comes to rest.
 

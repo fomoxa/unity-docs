@@ -1,5 +1,38 @@
 # Ghi chú phát hành
 
+## 0.7.0 <a href="#070" id="070"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.7.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.7.0` |
+| `com.fomoxa.rpc` | 0.1.10; cần `com.fomoxa.networking` 0.7.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.10` |
+| `com.fomoxa.networking.rapier` | 0.4.1; cần `com.fomoxa.networking` 0.7.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.4.1` |
+| `com.fomoxa.networking.steam` | 0.1.5; cần `com.fomoxa.networking` 0.7.0 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.5` |
+
+`Fomoxa.Backend.Templates` 0.1.1, directory và gateway ở tag `0.2.0` không có phiên bản mới.
+
+### Nâng cấp từ 0.6.0 <a href="#upgrading-from-060" id="upgrading-from-060"></a>
+
+Nâng `com.fomoxa.rpc` lên 0.1.10, `com.fomoxa.networking.rapier` lên 0.4.1 và `com.fomoxa.networking.steam` lên 0.1.5 cùng lúc với package. Chỉ phiên bản package mà chúng nhận là đổi. Với package 0.7.0, `com.fomoxa.rpc` 0.1.9 báo lỗi khi sinh code, Rapier 0.4.0 ném lỗi phiên bản khi tạo world, còn Steam 0.1.4 ném lỗi phiên bản khi `NetworkManager` tạo transport.
+
+Bản cập nhật transform dùng bố cục byte mới, và message mới `ObjectFrame` mang các object message cùng message id. Trường của `TransformFrame` chứa các bản cập nhật giờ tên là `Items` thay cho `Data`, nên bản build 0.6.0 và bản build 0.7.0 từ chối nhau với `HandshakeFailure.SchemaConflict`. Hãy nâng server và mọi bản build client cùng lúc.
+
+Lần sinh code đầu tiên sau khi cập nhật ghi lại code sinh của `TransformFrame` và thêm code của `ObjectFrame`; hãy commit nó và build console server từ đó. Code mà 0.6.0 đã sinh vẫn biên dịch với 0.7.0, với cảnh báo CS0618 vì nó dùng `TransformFrame.Data`, nên bạn không cần sửa nó. Editor sinh code sau khi biên dịch project. Ở batch mode, chạy lần sinh một lần:
+
+```
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+```
+
+`TransformFrame.Data` còn lại như một tên lỗi thời của `Items` và không được gửi đi. Bản số giữa sau sẽ bỏ nó, nên code của bạn đang đọc nó nên chuyển sang `Items`.
+
+### Băng thông <a href="#bandwidth" id="bandwidth"></a>
+
+- Bản cập nhật transform bỏ các trục vị trí không đổi. Một trục đã thôi đổi vẫn có mặt trong các bản cập nhật vị trí của 2 tick kế tiếp, phòng khi mất một bản. Khi id của các object gần nhau, bản cập nhật của một object di chuyển theo một trục tốn 5 byte thay cho 13. Xem [cách hoạt động](synchronization/transform.md#how-it-works).
+- Mục của `TransformFrame` và của `ObjectFrame` gọi tên object bằng một byte khi id của nó lớn hơn id của mục trước từ 1 tới 255, và bỏ behaviour index bằng 0. Mục transform còn bỏ generation bằng 0.
+- Các object message cùng message id trong một lần flush đi chung trong một `ObjectFrame`, xem [hàng đợi gửi và bundle](concepts/networking-model.md#send-queue-and-bundles). Một RPC reliable có 4 byte tham số, gọi trên nhiều object có id gần nhau, tốn 8 byte mỗi object thay cho 19. [Bộ đếm lưu lượng](advanced/debugging.md#traffic-counters) vẫn đếm từng message ở dòng của id của chính nó.
+
 ## 0.6.0 <a href="#060" id="060"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:

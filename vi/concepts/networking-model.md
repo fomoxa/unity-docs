@@ -22,7 +22,7 @@ Mỗi cặp model và codec có một message id, và `NetSchema` sinh ra liệt
 | Object message | Một `NetworkBehaviour` của một `NetworkObject` | RPC, state, cập nhật transform, input | [RPC](../messaging/rpc.md), [State](../synchronization/state.md) |
 | Plain message | Handler đăng ký cho message id của nó | Message của game gửi bằng `ClientManager.Send` | [Raw message](../messaging/messages.md) |
 
-Một object message mang một header 5 byte phía trước model: object id 4 byte và behaviour index 1 byte của component đích.
+Một object message mang một header 5 byte phía trước model: object id 4 byte và behaviour index 1 byte của component đích. Các object message cùng message id có thể đi chung với header ngắn hơn, xem [hàng đợi gửi và bundle](#send-queue-and-bundles).
 
 ## Channel <a href="#channels" id="channels"></a>
 
@@ -40,6 +40,8 @@ Một lệnh gửi không ghi ra mạng ngay. Nó thêm message vào hàng đợ
 <figure><img src="../.gitbook/assets/diagrams/send-queue.svg" alt="Các lệnh như SendServerRpc, thay đổi state, cập nhật transform và Send đi vào hàng đợi gửi của một kết nối. Hàng đợi có giới hạn: Message Capacity 1024 message, Byte Capacity 1 MiB và Reliable Window 1024 message chưa được xác nhận. Mỗi tick, hàng đợi được flush thành các bundle, mỗi bundle là một frame của transport, tối đa bằng frame budget: 1200 byte với UDP, frame lớn nhất của Fomoxa với TCP và WebSocket."><figcaption><p>Message chờ trong hàng đợi của từng kết nối và rời đi theo bundle.</p></figcaption></figure>
 
 Một lần flush đóng các message đang chờ thành bundle. Mỗi bundle là một frame của transport và chứa nhiều message nhất có thể trong frame budget của transport: 1200 byte với UDP, và frame lớn nhất của Fomoxa với TCP và WebSocket. Nhờ vậy nhiều message nhỏ đi chung trong một datagram, còn message reliable lớn hơn budget được chia qua nhiều bundle (xem [kích thước message](../messaging/channels.md#message-size)).
+
+Khi một lần flush có từ hai object message trở lên cùng message id cho một kết nối, nó gửi chúng thành một message `ObjectFrame`. Mỗi message thành một mục với header ngắn. Object id được ghi bằng một byte, là hiệu với id của mục trước, khi hiệu đó từ 1 tới 255, còn behaviour index chỉ được ghi khi khác 0. Nhờ vậy gọi một RPC trên nhiều object trong một tick chỉ thêm vài byte cho mỗi object ngoài tham số. Message phải chia qua nhiều bundle được gửi riêng. Message trên channel reliable được gom trong cả lần flush. Message trên channel unreliable chỉ được gom khi chúng nằm liền nhau trong hàng đợi. Mỗi mục reliable giữ số thứ tự riêng, được xác nhận và gửi lại riêng. Một `ObjectFrame` lớn hơn frame budget được chia thành nhiều `ObjectFrame`.
 
 Hàng đợi của mỗi kết nối có giới hạn, bạn đặt trên `NetworkManager`:
 
