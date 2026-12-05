@@ -63,7 +63,7 @@ Phần đăng ký field cần model sinh ra của chúng, nên nó xuất hiện
 
 Bước prefab chạy khi một prefab được import hoặc lưu trong Editor, từ menu, và trước mỗi lần build player, nhưng không chạy khi import ở batch mode.
 
-Với mọi prefab dưới `Assets` có `NetworkObject`, bước này gán prefab id từ asset GUID trừ khi Explicit Prefab Id đang bật, và xóa scene object id trên asset prefab nếu có. Nó kiểm tra `NetworkObject` nằm ở gốc, không có `NetworkObject` lồng nhau, có tối đa 256 component `NetworkBehaviour`, và id khác 0 và không bị prefab khác dùng.
+Với mọi prefab dưới `Assets` có `NetworkObject`, bước này gán prefab id từ asset GUID trừ khi Explicit Prefab Id đang bật, và xóa scene object id trên asset prefab nếu có. Nó kiểm tra có một `NetworkObject` ở gốc, mỗi `NetworkObject` của prefab, kể cả các [object lồng](../objects/parenting.md#nested-objects), có tối đa 256 component `NetworkBehaviour` của riêng nó và không kết hợp một `NetworkTransform` bật Owner Authority với một behaviour [có predict](../synchronization/transform.md#letting-the-owner-decide), và id khác 0 và không bị prefab khác dùng.
 
 Bước này ghi `<Generated Folder>/FomoxaPrefabList.asset` và `<Generated Folder>/FomoxaPrefabs.cs`. Lỗi của nó được log, và trong lúc build thì làm build thất bại.
 

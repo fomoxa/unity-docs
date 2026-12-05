@@ -10,6 +10,7 @@
 | `void StartConnection(string address, ushort port, ReadOnlyMemory<byte> connection)` | Connects with a grant from `ConnectTokens.Issue` on [encrypted UDP](../connections/transports/encrypted-udp.md#on-the-client); retries reuse the grant. A host's own client ignores it. Throws `ArgumentException` when the transport does not take a grant or the bytes are not one. |
 | `void StopConnection()` | Sends a leave message, closes the connection, despawns the client's objects and cancels pending retries |
 | `ConnectionState State` | `Stopped`, `Starting`, `Authenticating` or `Started` |
+| `ulong LocalPeerId` | The peer id the server gave this client; 0 before the server accepts it and after it stops |
 | `IClientAuthenticator Authenticator` | The client side of the [authentication](../connections/authentication.md). Get and set; setting it while the client is running throws `InvalidOperationException`. |
 | `TimeSpan Rtt` | Smoothed round-trip time to the server; zero for a host's client and before the first clock answer |
 | `TrafficStatistics Statistics` | [Traffic counters](../advanced/debugging.md#traffic-counters); `null` when Collect Statistics is off |
@@ -55,6 +56,7 @@
 | `OnHandlerException` | `HandlerExceptionArgs`; logged when nobody subscribes; `Disconnect` has no effect, because the client always stops |
 | `OnObjectMismatch` | `ObjectMismatchArgs`; logged when nobody subscribes |
 | `OnTransferring` | `TransferringArgs`; the server moved the client to another server. See [server transfer](../connections/transfer.md). |
+| `OnLocalPeerAssigned` | `ulong`, the client's peer id; the server accepted the client |
 
 [Events and callbacks](callbacks.md) describes the event arguments.
 

@@ -8,7 +8,7 @@ The console backend types are in the namespace `Fomoxa.Networking.Standalone` an
 
 ## StandaloneEntity
 
-`public class StandaloneEntity : INetworkEntity`, with the constructor `StandaloneEntity(uint prefabId, IReadOnlyList<EntityBehaviour> behaviours)`.
+`public class StandaloneEntity : INetworkEntity, IRewindTargets`, with the constructor `StandaloneEntity(uint prefabId, IReadOnlyList<EntityBehaviour> behaviours)`.
 
 | Member | Type | Description |
 |---|---|---|
@@ -17,10 +17,17 @@ The console backend types are in the namespace `Fomoxa.Networking.Standalone` an
 | `Scene` | `NetworkScene` | Get and set. The network scene instance the entity belongs to, which also selects its physics worlds; `default` for none, with the default physics worlds |
 | `DespawnWithOwner` | `bool` | Get and set; true by default |
 | `Visibility` | `NetworkVisibility` | Get and set; `Rule` by default |
+| `LagCompensated` | `bool` | Get and set; false by default. Whether the server keeps a pose history of the entity's bodies for [lag compensation](../physics/lag-compensation.md) |
 | `EntityBehaviours` | `IReadOnlyList<EntityBehaviour>` | The behaviours, in behaviour index order |
 | `Record` | `EntityRecord` | The entity's record while spawned; null otherwise |
 | `Body`, `Body2D` | `PhysicsBody`, `PhysicsBody2D` | The physics body while spawned with a physics backend |
-| `Position`, `Rotation`, `Scale` | `Vector3`, `Quaternion`, `Vector3` | Virtual. Get and set; position and rotation read and write the body when there is one |
+| `Position`, `Rotation`, `Scale` | `Vector3`, `Quaternion`, `Vector3` | Virtual. Get and set; position and rotation read and write the body when there is one. With a parent, position and rotation are world values. |
+| `LocalPosition`, `LocalRotation` | `Vector3`, `Quaternion` | Get and set. The pose relative to the parent; the same as `Position` and `Rotation` without one |
+| `Parent` | `StandaloneEntity` | The parent; null without one |
+| `SetParent(StandaloneEntity parent, bool worldPositionStays = true)` | `void` | Changes the parent like `Transform.SetParent`. Throws `ArgumentException` for the entity itself or one of its children. Not replicated; on a spawned entity use [`ServerManager.SetParent`](../objects/parenting.md#re-parent-at-run-time). |
+| `Nested` | `IReadOnlyList<StandaloneEntity>` | The [nested](../objects/parenting.md#nested-objects) entities, in the order they were added |
+| `AddNested(StandaloneEntity child)` | `void` | Adds a nested entity while a factory builds the entity; the child's pose becomes its pose relative to this entity. Throws `ArgumentNullException`, `InvalidOperationException` after either entity was spawned, `ArgumentException` for a child that already has a parent. |
+| `Active` | `bool` | Get and set; true by default. Stands in for `GameObject.activeSelf`: a nested entity that is not active stays unspawned when its root spawns, and `Despawn` of a nested entity sets it to false |
 | `TryGetBody(out BodyDesc)`, `TryGetBody2D(out BodyDesc2D)` | `bool` | Virtual. The body to create at spawn; by default the body from the scene file |
 | `GetChildBodies(List<ChildBodyDesc>)`, `GetChildBodies2D(List<ChildBodyDesc2D>)` | `void` | Virtual. Adds the child bodies to create after the root body; by default the child bodies from the scene file, or none |
 | `Bodies`, `Bodies2D` | `IReadOnlyList<PhysicsBody>`, `IReadOnlyList<PhysicsBody2D>` | The root body, if any, then the child bodies in list order; empty while no body is attached |

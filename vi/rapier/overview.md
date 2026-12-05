@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Package | `com.fomoxa.networking.rapier` 0.4.1 |
-| Yêu cầu | `com.fomoxa.networking` 0.7.0 |
+| Package | `com.fomoxa.networking.rapier` 0.5.0 |
+| Yêu cầu | `com.fomoxa.networking` 0.8.0 |
 | Unity | 6000.5 trở lên |
 | Nền tảng | Windows x64 và arm64, Linux x64 và arm64, macOS, Android `arm64-v8a` và `armeabi-v7a`, iOS, Web; xem [cài đặt](setup.md#platforms) |
 | Rapier | `rapier3d` và `rapier2d` 0.36.0, build với `enhanced-determinism` |
@@ -51,11 +51,13 @@ Server và mọi client phải dùng cùng backend. Client có backend khác v�
 | Component joint của Unity và joint tạo từ code | [Joint](joints.md) |
 | Di chuyển nhân vật kinematic dọc tường, bậc và dốc | [Character controller](character-controller.md) |
 | Năm effector 2D của Unity | [Effector](effectors.md) |
+| Rewind body cho phép thử trúng, với một pose chỉ truy vấn thấy | [Lag compensation](../physics/lag-compensation.md) |
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
 - Không hỗ trợ `CharacterController`, `WheelCollider`, `ConfigurableJoint`, `WheelJoint2D`, `RelativeJoint2D`, `TargetJoint2D` và `FrictionJoint2D`; 3D không có effector vì Unity không có component effector 3D.
 - Joint không gãy.
+- Network object nằm dưới một network object khác giữ body riêng: collider của nó không được gộp vào body của cha như `RigidbodyPhysics` gộp (xem [object cha và object lồng nhau](../objects/parenting.md#physics)).
 - Thư viện Web không chạy được khi bật Enable C/C++ Native Multithreading.
 - Player trên Linux, macOS và iOS chưa được chạy với phép kiểm hash mà player Windows, Web và Android đã qua. Xem [tính tất định](determinism.md#checked-platforms).
 

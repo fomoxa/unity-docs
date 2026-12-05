@@ -37,7 +37,7 @@ Trên client kết nối tới một server từ xa, manager còn chạy tick nh
 7. Client ghi lại predicted state của tick này, cùng state physics khi bật mô phỏng physics. Server gửi reconcile state cho các owner.
 8. Khi bật mô phỏng physics, các contact event chạy.
 9. `OnTick` chạy, rồi tới `OnPostTick`.
-10. Server dựng lại một phần tập observer, chụp state và transform, và đưa những gì thay đổi vào hàng đợi.
+10. Server dựng lại một phần tập observer, chụp state và transform, đưa những gì thay đổi vào hàng đợi, và ghi pose của các object có [lag compensation](../physics/lag-compensation.md).
 11. Cả hai manager flush hàng đợi gửi.
 
 Ở timing mode Variable, bước 2 chạy một lần ở đầu mỗi frame, trước các tick, và bước 11 chạy một lần ở cuối frame thay vì sau mỗi tick. Input và prediction không dùng được ở mode này.
@@ -94,7 +94,7 @@ Ví dụ đăng ký trong `Start` vì `NetworkManager` tạo `TimeManager` trong
 
 ## Ba số tick <a href="#three-tick-numbers" id="three-tick-numbers"></a>
 
-Một client kết nối tới server từ xa làm việc với ba số tick: bộ đếm của chính nó, ước lượng tick của server, và tick mà input của nó dành cho, số này đi trước server.
+Một client kết nối tới server từ xa làm việc với ba số tick: bộ đếm của chính nó, ước lượng tick của server, và tick mà input của nó dành cho, số này đi trước server. Giá trị thứ tư, `ViewTick`, cho biết dữ liệu mới nhất của nó đang thể hiện thời điểm nào của server.
 
 <figure><img src="../.gitbook/assets/diagrams/tick-numbers.svg" alt="Hai trục tick từ 96 tới 107. Trên trục server, tick hiện tại của server là 100. Trên trục client, ServerTick là ước lượng 100 của client và PredictionTick là 104. Khoảng cách giữa chúng vào khoảng RTT/2 cộng Input Buffer tick. Input cho tick 104 tới server vào khoảng tick 102, trước khi server cần đến nó."><figcaption><p>Client gửi input cho một tick server chưa tới, nên input đến kịp lúc.</p></figcaption></figure>
 
@@ -103,10 +103,11 @@ Một client kết nối tới server từ xa làm việc với ba số tick: b�
 | `TimeManager.Tick` | Bộ đếm tick cục bộ | Bộ đếm tick cục bộ |
 | `TimeManager.ServerTick` | Giống `Tick` | Ước lượng của client về tick hiện tại của server |
 | `TimeManager.PredictionTick` | Giống `Tick` | Tick mà input của client dành cho, đi trước server |
+| `TimeManager.ViewTick` | Giống `Tick` | Tick server mà dữ liệu mới nhất của client mang theo, có phần lẻ, chậm hơn server khoảng nửa round trip; bằng `Tick` cho tới khi `ClockSynced` |
 
 Trên manager không chạy server cũng không có client đang kết nối, `ServerTick` và `PredictionTick` bằng 0 và `ClockSynced` là false.
 
-Client gửi input cho `PredictionTick`. Tick này đi trước server khoảng nửa round trip cộng một khoảng đệm nhỏ, nên input tới server trước khi server cần đến.
+Client gửi input cho `PredictionTick`. Tick này đi trước server khoảng nửa round trip cộng một khoảng đệm nhỏ, nên input tới server trước khi server cần đến. `ViewTick` nhìn theo chiều ngược lại: đó là thời điểm của server mà dữ liệu mới nhất của client thể hiện, mốc mà [NetworkTransform](../synchronization/transform.md#client-behavior) vẽ object ở xa chậm hơn, và mốc mà [lag compensation](../physics/lag-compensation.md) gửi lại cho server.
 
 ## Đồng bộ đồng hồ <a href="#clock-synchronization" id="clock-synchronization"></a>
 

@@ -50,7 +50,7 @@ In this case the client logs `Fomoxa stopped the client: object mismatch <kind>,
 | Kind | Check |
 |---|---|
 | `UnknownPrefab` | The client has no prefab with that prefab id. Assign Collected Prefabs on the client's `NetworkManager`, and build client and server from the same project state. |
-| `IncompatiblePrefab` | The prefab exists but its list of `NetworkBehaviour` components differs between server and client. Rebuild both. |
+| `IncompatiblePrefab` | The prefab exists but its list of `NetworkBehaviour` components, or its nested `NetworkObject` components, differ between server and client. Rebuild both. |
 | `UnknownSceneObject` | The client's scene has no object with that scene object id. Save the scene after adding a `NetworkObject` to it, and rebuild. |
 | `IncompatibleSceneObject` | The scene object's `NetworkBehaviour` list differs between the builds. |
 | `UnknownScene` | The client could not load a network scene the server asked for. Check the scene is in the build and in Collected Scenes. |

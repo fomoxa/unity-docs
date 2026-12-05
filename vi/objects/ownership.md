@@ -49,6 +49,7 @@ Sau khi đổi, server gọi `OnOwnerChangedServer(previousOwnerId)` và mọi c
 |---|---|---|
 | `NetworkObject.OwnerId` | Server và client | Peer id của owner, 0 với server |
 | `NetworkObject.IsOwner` | Client | True trên client của owner, kể cả client của host |
+| `ClientManager.LocalPeerId` | Client | Peer id của chính client, để so với `OwnerId`; 0 trước khi server chấp nhận client |
 
 ## Khi owner ngắt kết nối <a href="#when-the-owner-disconnects" id="when-the-owner-disconnects"></a>
 

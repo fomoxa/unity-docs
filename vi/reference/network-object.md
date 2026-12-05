@@ -2,7 +2,7 @@
 
 ## NetworkObject <a href="#networkobject" id="networkobject"></a>
 
-`public sealed class NetworkObject : MonoBehaviour, INetworkEntity` trong `Fomoxa.Unity`, đánh dấu `[DisallowMultipleComponent]` và được giải thích trong hướng dẫn [NetworkObject](../objects/network-object.md). `INetworkEntity` là interface mà tầng 1 dùng để xử lý object, nên có thể truyền một `NetworkObject` vào mọi chỗ manager nhận `INetworkEntity`.
+`public sealed class NetworkObject : MonoBehaviour, INetworkEntity, IRewindTargets` trong `Fomoxa.Unity`, đánh dấu `[DisallowMultipleComponent]` và được giải thích trong hướng dẫn [NetworkObject](../objects/network-object.md). `INetworkEntity` là interface mà tầng 1 dùng để xử lý object, nên có thể truyền một `NetworkObject` vào mọi chỗ manager nhận `INetworkEntity`. `IRewindTargets` đưa cho tầng 1 các pose mà [lag compensation](../physics/lag-compensation.md) rewind.
 
 | Member | Type | Mô tả |
 |---|---|---|
@@ -20,6 +20,9 @@
 | `Body2D` | `NetworkBody2D` | Body của `Rigidbody2D` trên GameObject này; không hợp lệ khi nó tắt Simulated |
 | `Bodies` | `IReadOnlyList<NetworkBody>` | Mọi body của object, body trên GameObject này đứng đầu; rỗng trước khi spawn. Xem [nhiều body](../physics/overview.md#several-bodies) |
 | `Bodies2D` | `IReadOnlyList<NetworkBody2D>` | Như trên với `Rigidbody2D` |
+| `Pooled` | `bool` | Instance của prefab dùng pool ([pool có sẵn](../objects/spawning.md#built-in-pool)); đặt trên prefab |
+| `WarmupCount` | `int` | Số instance có pool tạo trước ở mỗi bên |
+| `LagCompensated` | `bool` | Get và set. Server ghi pose của body hoặc hitbox của object mỗi tick cho [lag compensation](../physics/lag-compensation.md). |
 
 ### NetworkVisibility <a href="#networkvisibility" id="networkvisibility"></a>
 

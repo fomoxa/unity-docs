@@ -8,7 +8,7 @@ Các type của backend console nằm trong namespace `Fomoxa.Networking.Standal
 
 ## StandaloneEntity <a href="#standaloneentity" id="standaloneentity"></a>
 
-`public class StandaloneEntity : INetworkEntity`, với constructor `StandaloneEntity(uint prefabId, IReadOnlyList<EntityBehaviour> behaviours)`.
+`public class StandaloneEntity : INetworkEntity, IRewindTargets`, với constructor `StandaloneEntity(uint prefabId, IReadOnlyList<EntityBehaviour> behaviours)`.
 
 | Member | Type | Mô tả |
 |---|---|---|
@@ -17,10 +17,17 @@ Các type của backend console nằm trong namespace `Fomoxa.Networking.Standal
 | `Scene` | `NetworkScene` | Đọc và ghi. Bản network scene mà entity thuộc về; `default` nếu không có |
 | `DespawnWithOwner` | `bool` | Đọc và ghi; mặc định true |
 | `Visibility` | `NetworkVisibility` | Đọc và ghi; mặc định `Rule` |
+| `LagCompensated` | `bool` | Đọc và ghi; mặc định false. Server có giữ lịch sử pose của các body của entity cho [lag compensation](../physics/lag-compensation.md) hay không |
 | `EntityBehaviours` | `IReadOnlyList<EntityBehaviour>` | Các behaviour, theo thứ tự behaviour index |
 | `Record` | `EntityRecord` | Bản ghi của entity khi đang spawn; nếu không thì null |
 | `Body`, `Body2D` | `PhysicsBody`, `PhysicsBody2D` | Physics body khi đã spawn với một physics backend |
-| `Position`, `Rotation`, `Scale` | `Vector3`, `Quaternion`, `Vector3` | Virtual. Đọc và ghi; vị trí và góc xoay đọc và ghi body khi có body |
+| `Position`, `Rotation`, `Scale` | `Vector3`, `Quaternion`, `Vector3` | Virtual. Đọc và ghi; vị trí và góc xoay đọc và ghi body khi có body. Khi có cha, vị trí và góc xoay là giá trị trong thế giới. |
+| `LocalPosition`, `LocalRotation` | `Vector3`, `Quaternion` | Đọc và ghi. Pose so với cha; khi không có cha thì bằng `Position` và `Rotation` |
+| `Parent` | `StandaloneEntity` | Cha; null khi không có |
+| `SetParent(StandaloneEntity parent, bool worldPositionStays = true)` | `void` | Đổi cha như `Transform.SetParent`. Ném `ArgumentException` với chính entity hoặc một entity con của nó. Không được replicate; với entity đã spawn hãy dùng [`ServerManager.SetParent`](../objects/parenting.md#re-parent-at-run-time). |
+| `Nested` | `IReadOnlyList<StandaloneEntity>` | Các entity [lồng](../objects/parenting.md#nested-objects), theo thứ tự được thêm |
+| `AddNested(StandaloneEntity child)` | `void` | Thêm một entity lồng trong lúc factory dựng entity; pose của entity con trở thành pose so với entity này. Ném `ArgumentNullException`, `InvalidOperationException` khi một trong hai entity đã spawn, `ArgumentException` với entity con đã có cha. |
+| `Active` | `bool` | Đọc và ghi; mặc định true. Đóng vai `GameObject.activeSelf`: entity lồng không active thì không được spawn khi object gốc spawn, và `Despawn` một entity lồng đặt nó về false |
 | `TryGetBody(out BodyDesc)`, `TryGetBody2D(out BodyDesc2D)` | `bool` | Virtual. Body cần tạo lúc spawn; mặc định là body từ scene file |
 | `GetChildBodies(List<ChildBodyDesc>)`, `GetChildBodies2D(List<ChildBodyDesc2D>)` | `void` | Virtual. Thêm các body con cần tạo sau body gốc; mặc định là body con từ scene file, hoặc không có |
 | `Bodies`, `Bodies2D` | `IReadOnlyList<PhysicsBody>`, `IReadOnlyList<PhysicsBody2D>` | Body gốc nếu có, rồi các body con theo thứ tự danh sách; rỗng khi chưa gắn body |

@@ -10,6 +10,7 @@ Every event and callback is raised on Unity's main thread, either from the `Netw
 | `OnRemoteConnectionState` | `ServerManager` | `ConnectionStateArgs` | A client connection's state changes |
 | `OnClientConnectionState` | `ClientManager` | `ConnectionStateArgs` | The client's state changes |
 | `OnTransferring` | `ClientManager` | `TransferringArgs` | The server moved the client to another server; raised before the client's objects despawn and before `Stopped` |
+| `OnLocalPeerAssigned` | `ClientManager` | `ulong`, the client's peer id | The server accepted the client; raised before the spawns of its objects arrive |
 
 `ServerConnectionStateArgs` has a single member, `ServerState State`. `TransferringArgs` has `string Address` and `ushort Port`, the server the client moves to. `ConnectionStateArgs` has these members:
 

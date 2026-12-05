@@ -68,7 +68,28 @@ Each client then puts its copy of the object into its own copy of that instance.
 
 ## Factories and pooling
 
-A prefab can have a factory that creates and releases its instances on clients, which makes pooling possible:
+### Built-in pool
+
+Turn on Pooled on the prefab's `NetworkObject` to keep its instances for reuse on the server and on the clients. Warmup Count sets how many instances each side creates in advance: the server when it starts, a client each time its connection starts. Each side destroys its pooled instances when it stops. There is no upper limit; a pool that is empty creates a new instance.
+
+On the server, take an instance from the pool instead of calling `Instantiate`, then spawn it:
+
+```csharp
+NetworkObject bullet = manager.Prefabs.Take(bulletPrefab, muzzle.position, muzzle.rotation);
+manager.ServerManager.Spawn(bullet, peerId);
+```
+
+`Take(prefab, position, rotation, scene = default)` returns an inactive instance placed at that pose in the active scene, or in the Unity scene of the given network scene instance; `Spawn` activates it. An instance that you took but do not spawn goes back with `manager.Prefabs.Return(instance)`. `Take` throws `ArgumentException` for a prefab that is not registered or not pooled, and for a network scene instance that this server does not have, and `InvalidOperationException` for one that is still loading. `Return` throws `InvalidOperationException` for an instance that is spawned.
+
+When a pooled object despawns, after `OnStopServer` or `OnStopClient`, the instance goes back to its side's pool instead of being destroyed. A client takes instances from its pool when spawns of the prefab arrive. Instances created with `Instantiate` also go back to the pool when they despawn. Waiting instances are inactive children of a `Fomoxa Pool` object under the `NetworkManager`.
+
+When an instance is reused, the package resets its position and rotation to the new pose, its scale to the prefab's, the velocity and angular velocity of its `Rigidbody` and `Rigidbody2D` components, and the internal state of the package's components (`NetworkTransform`, `NetworkAnimator`, prediction history). Fields marked `[NetworkState]`, collections and your own fields keep the values of the previous use, so reset them in `OnStopServer` and `OnStopClient`.
+
+A pooled prefab cannot also have a factory: `SetFactory` and `Register` with a factory throw `ArgumentException` for it.
+
+### Factories
+
+A prefab can instead have a factory that creates and releases its instances on clients, for example a pool of your own:
 
 ```csharp
 using System.Collections.Generic;
@@ -107,12 +128,12 @@ The client calls `Take` when a spawn of the bullet prefab arrives and `Return` w
 
 `SetFactory` reads the prefab id and the fingerprint from the prefab. The prefab can already be in Collected Prefabs or in the Prefabs field, and `SetFactory` works the same whether it runs before or after the `NetworkManager`'s `Awake`. A prefab has at most one factory: calling `SetFactory` again with a different factory throws `<prefab> already has a factory`.
 
-The factory only applies on clients. On the server, `Spawn` still takes an instance you created, and `Despawn` destroys it.
+The factory only applies on clients. On the server, `Spawn` still takes an instance you created, and `Despawn` destroys it unless the prefab is pooled.
 
 If the client has no reference to the prefab, for example because it loads the prefab later from Addressables, register the factory by id: `manager.Prefabs.Register(FomoxaPrefabs.BulletId, FomoxaPrefabs.BulletFingerprint, Take, Return)`. The constants come from `FomoxaPrefabs.cs`, and the fingerprint must match the prefab the server spawns. A prefab registered by id this way cannot also be in Collected Prefabs or the Prefabs field.
 
 ## Limitations
 
-Nested `NetworkObject` components are not supported, and each `NetworkManager` has its own prefab registry. A client cannot spawn objects; it asks the server to do so with an RPC.
+Each `NetworkManager` has its own prefab registry. A client cannot spawn objects; it asks the server to do so with an RPC. Prefabs with nested `NetworkObject` components and re-parenting at run time are described in [parents and nested objects](parenting.md).
 
 For the object being spawned, see [NetworkObject](network-object.md), [ownership](ownership.md) and [observers](observers.md). The [ServerManager reference](../reference/server-manager.md) lists the spawning members, and [editor integration](../advanced/editor-integration.md) describes how the Editor assigns ids.

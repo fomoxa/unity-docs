@@ -115,8 +115,19 @@ public interface IPhysicsSimulation
 | `bool ShapeCast(in BodyShape shape, Vector3 position, Quaternion rotation, Vector3 direction, float maxDistance, in QueryFilter filter, out RayHit hit)` | Điểm chạm đầu tiên của hộp, cầu hoặc viên nang di chuyển theo một hướng |
 | `int Overlap(in BodyShape shape, Vector3 position, Quaternion rotation, in QueryFilter filter, BodyHandle[] results)` | Các body chồng lên hộp, cầu hoặc viên nang; trả về số body đã ghi |
 | `int GetContactPoints(BodyHandle body, BodyHandle other, in QueryFilter filter, List<ContactPointInfo> into)` | Điểm tiếp xúc giữa hai body, hoặc với geometry tĩnh khi `other` là `default` |
+| `void SetQueryPose(BodyHandle body, Vector3 position, Quaternion rotation)` | Đặt body ở một pose mà truy vấn thấy cho tới `ClearQueryPose`, dùng cho [lag compensation](../physics/lag-compensation.md). `ServerManager.Rewind` xóa mọi query pose trước khi trả về, nên một bước mô phỏng không bao giờ thấy nó. |
+| `void ClearQueryPose(BodyHandle body)` | Trả lại cho truy vấn pose thật của body; không làm gì khi chưa đặt query pose |
 
 `IPhysicsWorld2D : IPhysicsSimulation` có cùng các member với `BodyDesc2D`, `BodyState2D`, `Vector2`, góc xoay `float`, mô-men `float`, `BodyShape2D` (hộp, hình tròn hoặc viên nang cho truy vấn), `RayHit2D` và `ContactPointInfo2D`.
+
+`UnityPhysicsWorld` tự di chuyển `Rigidbody` cho query pose, và khôi phục vị trí, góc xoay và trạng thái ngủ của nó trong `ClearQueryPose`. Rapier giữ query pose tách khỏi mô phỏng.
+
+Server lấy các pose qua hai interface trong `Fomoxa.Networking`, mà một entity của [console server](../console-server/runtime.md) hay một loại object tự viết có thể cài:
+
+| Interface | Member |
+|---|---|
+| `IRewindTargets` | `bool LagCompensated { get; }`, server có giữ lịch sử hay không; `void CollectRewindTargets(List<IRewindTarget> targets)`, thêm các mục tiêu của object |
+| `IRewindTarget` | `void ReadPose(out Vector3 position, out Quaternion rotation)`, pose trong thế giới được ghi mỗi tick; `void SetQueryPose(Vector3 position, Quaternion rotation)` và `void ClearQueryPose()`, do `ServerManager.Rewind` gọi |
 
 `public static class PhysicsQueries` giữ các overload không có bộ lọc dưới dạng extension method: `Raycast(origin, direction, maxDistance, out hit)`, `Overlap(center, radius, results)` với hình cầu hoặc hình tròn, và `GetContactPoints(body, other, into)`. Chúng truyền `QueryFilter.All`. [Truy vấn physics](../physics/queries.md) mô tả quy tắc của mọi truy vấn.
 

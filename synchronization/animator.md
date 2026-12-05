@@ -1,6 +1,6 @@
 # NetworkAnimator
 
-`NetworkAnimator` replicates an `Animator` from the server to every observer. It sends the parameters, the triggers, the speed and the weights of the layers, and when an observer first sees the object, also the state each layer is in.
+`NetworkAnimator` replicates an `Animator` from the server to every observer, or from the owner's client through the server when Owner Authority is on. It sends the parameters, the triggers, the speed and the weights of the layers, and when an observer first sees the object, also the state each layer is in.
 
 ## When to use it
 
@@ -35,6 +35,31 @@ If anything changed, the server sends the new state. Rounding the floats keeps t
 
 On every update the client sets the parameters, the speed and the layer weights, and fires each trigger as many times as its counter advanced. When the object first appears on the client, the client also plays each layer's current state, so that a late observer does not start from the entry state. Layer states are applied only at that moment; afterwards the client's own `Animator` moves between states driven by the replicated parameters.
 
+## Letting the owner decide
+
+When the owner's client drives the animation, for example a character with [Owner Authority on its `NetworkTransform`](transform.md#letting-the-owner-decide), turn on Owner Authority on the `NetworkAnimator` too. The owner's client then reads its own `Animator` after every tick, the same way the server does, and sends the changes to the server. The server applies the parameters, the speed, the layer weights and the triggers to its own `Animator` and forwards the state to every other observer. It stops reading its `Animator` while the owner decides.
+
+Owner Authority is only the starting value. The server reads it when the object spawns, and only the server can change `OwnerAuthority` later; setting it on a client after spawn throws `InvalidOperationException`. When it is turned off or the owner changes, the server tells the previous owner, sends it the last state the others received, and reads its own `Animator` again from the next tick. An object without an owner, or owned by a host's own client, stays with the server.
+
+On the owner's client, set parameters on the `Animator` and fire triggers with `NetworkAnimator.SetTrigger` as the server would. On the server, `SetTrigger` throws `InvalidOperationException` while the owner decides, because the server's counters would be overwritten.
+
+The server can refuse a state. Set `OwnerStateFilter` on the server; it receives the last state the server accepted and the incoming one as `AnimatorState` models, and returns `false` to drop the incoming state. A state whose controller layout differs from the server's `Animator` is always dropped, and the server logs an error once per instance:
+
+```csharp
+using Fomoxa.Unity;
+using UnityEngine;
+
+public sealed class AnimatorSpeedLimit : NetworkBehaviour
+{
+    public override void OnStartServer()
+    {
+        GetComponent<NetworkAnimator>().OwnerStateFilter = (accepted, incoming) => incoming.Speed <= 2f;
+    }
+}
+```
+
+A dropped state is not applied or forwarded, and the owner is not told.
+
 ## Matching controllers
 
 The server and the client must use the same Animator Controller layout, meaning the same parameters in the same order with the same types, and the same number of layers. The component computes a layout hash and sends it with the state, and when the hashes differ, the client does not apply the state and logs this once:
@@ -47,9 +72,12 @@ The server and the client must use the same Animator Controller layout, meaning 
 |---|---|---|
 | Animator | the component on the same GameObject | The `Animator` to replicate |
 | Float Step | 0.01 | Floats are rounded to multiples of this; 0 sends them unrounded |
+| Owner Authority | off | Let the owner's client decide the animation, starting at spawn |
+
+`OwnerAuthority` and `OwnerStateFilter` can be set on the server from code.
 
 ## Limitations
 
-Animation flows from the server to clients only. Triggers must go through `NetworkAnimator.SetTrigger`, which throws `ArgumentException` for a name that is not a trigger parameter of the controller, because a direct call to `Animator.SetTrigger` on the server is not replicated. Layer states are applied when the object appears, not continuously. On a host the server's `Animator` is the one shown, and nothing is applied a second time.
+Unless Owner Authority is on, animation flows from the server to clients only. Triggers must go through `NetworkAnimator.SetTrigger`, which throws `ArgumentException` for a name that is not a trigger parameter of the controller, because a direct call to `Animator.SetTrigger` on the server is not replicated. Layer states are applied when the object appears, not continuously. On a host the server's `Animator` is the one shown, and nothing is applied a second time.
 
 `NetworkAnimator` relies on [state](state.md), and the [components reference](../reference/components.md#networkanimator) lists its members.

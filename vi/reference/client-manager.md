@@ -10,6 +10,7 @@
 | `void StartConnection(string address, ushort port, ReadOnlyMemory<byte> connection)` | Kết nối bằng vé kết nối từ `ConnectTokens.Issue` trên [UDP mã hóa](../connections/transports/encrypted-udp.md#on-the-client); các lần thử lại dùng lại vé. Client chính của host bỏ qua nó. Ném `ArgumentException` khi transport không nhận vé hoặc các byte không phải là vé. |
 | `void StopConnection()` | Gửi message rời đi, đóng kết nối, despawn các object của client và hủy các lần thử lại đang chờ |
 | `ConnectionState State` | `Stopped`, `Starting`, `Authenticating` hoặc `Started` |
+| `ulong LocalPeerId` | Peer id mà server cấp cho client này; 0 trước khi server chấp nhận nó và sau khi nó dừng |
 | `IClientAuthenticator Authenticator` | Phía client của [bước xác thực](../connections/authentication.md). Đọc và ghi; đặt khi client đang chạy sẽ ném `InvalidOperationException`. |
 | `TimeSpan Rtt` | Round-trip time đã làm mượt tới server; bằng 0 với client của host và trước câu trả lời clock đầu tiên |
 | `TrafficStatistics Statistics` | [Bộ đếm lưu lượng](../advanced/debugging.md#traffic-counters); `null` khi Collect Statistics tắt |
@@ -55,6 +56,7 @@
 | `OnHandlerException` | `HandlerExceptionArgs`; được log khi không ai subscribe; `Disconnect` không có tác dụng, vì client luôn dừng |
 | `OnObjectMismatch` | `ObjectMismatchArgs`; được log khi không ai subscribe |
 | `OnTransferring` | `TransferringArgs`; server chuyển client sang server khác. Xem [chuyển server](../connections/transfer.md). |
+| `OnLocalPeerAssigned` | `ulong`, peer id của client; server đã chấp nhận client |
 
 [Event và callback](callbacks.md) mô tả các tham số event.
 

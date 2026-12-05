@@ -124,6 +124,7 @@ The manager reads these fields once, in `Awake`. Changing them in Play Mode has 
 | Field | Default | Meaning |
 |---|---|---|
 | Physics | none | The physics component. Without one, the manager adds a `RigidbodyPhysics` with Simulate Physics off. |
+| Lag Compensation History Seconds | 1 | How far back the server keeps poses for [lag compensation](../physics/lag-compensation.md); at least 0.05 |
 
 `RigidbodyPhysics` has one field, Simulate Physics, which is off by default. With it on, the manager steps Unity physics once per tick and enables physics rollback. The optional [Rapier](../rapier/overview.md) package adds `RapierPhysics` as a second choice. Server and clients must use the same backend; see [physics](../physics/overview.md#turning-it-on).
 

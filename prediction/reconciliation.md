@@ -78,7 +78,7 @@ Without any `Tolerance`, the package compares the encoded bytes of the two state
 
 The client keeps the inputs and states of the last Prediction History ticks (64 by default). A replay covers the ticks from the corrected one up to the newest predicted tick, using the inputs the client recorded, and after the correction the package calls `OnReconciled(tick)` on the behaviour and increases its `ReconcileCount`.
 
-When several states arrive between two ticks, the client handles only the newest one. A state for a tick that the client has no prediction for counts as a mismatch.
+When several states arrive between two ticks, the client handles only the newest one. A state that arrives late, with a tick at or below that of a state the client has already handled for the behaviour, is dropped, because the newer state already corrected the prediction. A state for a tick that the client has no prediction for counts as a mismatch.
 
 During a replay, `NetworkBehaviour.IsReplaying` and `ClientManager.IsReplaying` are true, and so is `InputContext.Replaying` in `OnApplyInput`.
 

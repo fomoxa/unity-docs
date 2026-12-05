@@ -78,7 +78,7 @@ Khi không có `Tolerance` nào, package so sánh các byte đã encode của ha
 
 Client giữ input và state của Prediction History tick gần nhất (mặc định 64). Một lần replay bao các tick từ tick được sửa tới tick dự đoán mới nhất, dùng các input client đã ghi lại, và sau lần sửa package gọi `OnReconciled(tick)` trên behaviour và tăng `ReconcileCount` của nó.
 
-Khi nhiều state tới giữa hai tick, client chỉ xử lý state mới nhất. State cho một tick mà client không có dự đoán được tính là mismatch.
+Khi nhiều state tới giữa hai tick, client chỉ xử lý state mới nhất. State tới muộn, có tick nhỏ hơn hoặc bằng tick của một state client đã xử lý cho behaviour đó, bị bỏ, vì state mới hơn đã sửa dự đoán. State cho một tick mà client không có dự đoán được tính là mismatch.
 
 Trong lúc replay, `NetworkBehaviour.IsReplaying` và `ClientManager.IsReplaying` là true, và `InputContext.Replaying` trong `OnApplyInput` cũng vậy.
 

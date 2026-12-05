@@ -49,6 +49,7 @@ A change of owner also resets prediction. The server discards the input it buffe
 |---|---|---|
 | `NetworkObject.OwnerId` | Server and clients | The owner's peer id, 0 for the server |
 | `NetworkObject.IsOwner` | Clients | True on the owner's client, including a host's client |
+| `ClientManager.LocalPeerId` | Clients | The client's own peer id, to compare with `OwnerId`; 0 before the server accepts the client |
 
 ## When the owner disconnects
 

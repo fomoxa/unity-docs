@@ -11,6 +11,7 @@ This page lists the public types of the package by namespace. Types marked "buil
 | `NetworkObject` | Component | [Reference](network-object.md) |
 | `NetworkBehaviour` | Abstract component | [Reference](network-object.md#networkbehaviour) |
 | `NetworkTransform`, `NetworkAnimator`, `TransformCorrection`, `NetworkTransformSample`, `NetworkOwnerSampleFilter` | Components, structs, delegate | [Components](components.md) |
+| `NetworkHitboxes` | Component | [Components](components.md#networkhitboxes) |
 | `NetworkStatsDisplay`, `ScreenCorner` | Component, enum | [Components](components.md#networkstatsdisplay) |
 | `NetworkCollision`, `NetworkTrigger`, `NetworkCollision2D`, `NetworkTrigger2D`, `IContactQuery`, `IContactQuery2D` | Components, interfaces | [Components](components.md#contact-components) |
 | `ObserverRule`, `DistanceRule`, `ObserverRange` | Asset types, component | [Components](components.md#observers) |
@@ -32,6 +33,8 @@ This page lists the public types of the package by namespace. Types marked "buil
 | `NetworkScenes`, `NetworkScene`, `ScenePhysics` | Class, struct, enum | [ServerManager reference](server-manager.md#scenes) |
 | `ClientScenes` | Class | [ClientManager reference](client-manager.md#clientscenes) |
 | `NetworkVisibility` | Enum | [NetworkObject reference](network-object.md) |
+| `AnimatorStateFilter` | Delegate | [Components](components.md#networkanimator) |
+| `IRewindTargets`, `IRewindTarget` | Interfaces | [Physics API](physics.md#interfaces) |
 | `NetworkRpcs`, `NetworkState`, `NetworkInput`, `InputContext` | Registration types | [Reference](network-object.md#registration-types) |
 | `NetworkList<T>`, `NetworkDictionary<TKey, TValue>`, `NetworkSet<T>`, `NetworkCollections`, `NetworkListOperation`, `NetworkDictionaryOperation`, `NetworkSetOperation`, `NetworkListChanged<T>`, `NetworkDictionaryChanged<TKey, TValue>`, `NetworkSetChanged<T>` | Collection types | [Collections](../synchronization/collections.md) |
 | `ServerRpcAttribute`, `ClientRpcAttribute`, `NetworkRpcAttribute`, `NetworkChannelAttribute`, `MessageAdapterAttribute` | Attributes | [Attributes](attributes.md) |
@@ -51,7 +54,7 @@ This page lists the public types of the package by namespace. Types marked "buil
 |---|---|---|
 | `IMessageCodec<T>`, `MessageDecodeException` | Interface, exception | [Messaging API](messaging.md) |
 | `MessageDispatcher`, `PayloadHandler`, `ObjectPayloadHandler`, `HandlerRegistrationException`, `MessageChannels` | Classes, delegates | [Messaging API](messaging.md) |
-| `AnimatorState`, `InputFrames`, `LocalPeer`, `MessageBundle`, `BundleEntry`, `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove`, `PeerLeave`, `ReconcileState`, `ReliableAck`, `SceneLoad`, `SceneLoaded`, `SceneUnload`, `StateDelta`, `StateResync`, `TickPing`, `TickPong`, `TransformFrame`, `TransformSettle`, `CollectionChanges`, `CollectionContent`, `CollectionContents`, `CollectionResync`, `PeerTransfer`, `TransferTicket` | The package's system models | [Messaging API](messaging.md#system-models) |
+| `AnimatorState`, `AnimatorAuthority`, `InputFrames`, `LocalPeer`, `MessageBundle`, `BundleEntry`, `ObjectFrame`, `ReliableObjectFrame`, `FragmentStart`, `FragmentPart`, `SessionClose`, `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectNestedSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove`, `ObjectParentChange`, `PeerLeave`, `ReconcileState`, `ReliableAck`, `SceneLoad`, `SceneLoaded`, `SceneUnload`, `StateDelta`, `StateResync`, `TickPing`, `TickPong`, `TransformFrame`, `TransformSettle`, `TransformAuthority`, `CollectionChanges`, `CollectionContent`, `CollectionContents`, `CollectionResync`, `PeerTransfer`, `TransferTicket` | The package's system models | [Messaging API](messaging.md#system-models) |
 | `BoolValue`, `I8Value`, `U8Value`, `I16Value`, `U16Value`, `I32Value`, `U32Value`, `I64Value`, `U64Value`, `F32Value`, `F64Value`, `StringValue` | One-field system models that carry primitive collection elements | [Messaging API](messaging.md#system-models) |
 | `SceneFile`, `SceneFileObject`, `SceneFilePose`, `SceneFileBody`, `SceneFileBody2D`, `SceneFileCollider`, `SceneFileCollider2D`, `SceneFileMaterial` | System models of the scene file | [Editor integration](../advanced/editor-integration.md#scene-files) |
 | `BundleFormat`, `BundleReader`, `BundleWriter`, `ObjectHeader`, `SeqHeader`, `OutgoingEntry`, `OutgoingKind`, `OutgoingQueue`, `QueuedMessage`, `EnqueueResult`, `MessageSender`, `ReliableChannel`, `ReliableVerdict`, `SessionProtocol`, `ZeroRuns` | Building blocks | |

@@ -1,6 +1,6 @@
 # NetworkObject
 
-`NetworkObject` đánh dấu một GameObject là object tồn tại trên mạng. Server gán cho nó một object id khi nó spawn, và mỗi client observe nó sẽ tạo hoặc kích hoạt một instance tương ứng. Mọi `NetworkBehaviour` trên GameObject và trên các object con đều thuộc về nó.
+`NetworkObject` đánh dấu một GameObject là object tồn tại trên mạng. Server gán cho nó một object id khi nó spawn, và mỗi client observe nó sẽ tạo hoặc kích hoạt một instance tương ứng. Mọi `NetworkBehaviour` trên GameObject và trên các object con đều thuộc về nó, trừ những cái nằm dưới một `NetworkObject` [lồng](parenting.md#nested-objects), vốn thuộc về `NetworkObject` đó.
 
 ## Khi nào dùng <a href="#when-to-use-it" id="when-to-use-it"></a>
 
@@ -18,7 +18,7 @@
 
 ## Field <a href="#fields" id="fields"></a>
 
-<figure><img src="../.gitbook/assets/screenshots/network-object-inspector.png" alt="Inspector của một NetworkObject: Prefab Id 172953456, Explicit Prefab Id tắt, Scene Object Id 0, Despawn With Owner bật và Visibility là Rule." width="460"><figcaption><p>NetworkObject trên prefab Player của tutorial.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/screenshots/network-object-inspector.png" alt="Inspector của một NetworkObject: Prefab Id 172953456, Explicit Prefab Id tắt, Scene Object Id 0, Despawn With Owner bật, Visibility là Rule, Pooled tắt, Warmup Count 0 và Lag Compensated tắt." width="460"><figcaption><p>NetworkObject trên prefab Player của tutorial.</p></figcaption></figure>
 
 | Field | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -27,8 +27,11 @@
 | Scene Object Id | được gán | Id của object đặt trong scene. Editor điền nó khi scene được lưu. Asset prefab có giá trị 0. |
 | Despawn With Owner | bật | Server despawn object khi owner ngắt kết nối. Khi tắt, object được giữ lại và chuyển sang do server sở hữu. |
 | Visibility | Rule | `Rule`: Observer Rule của `NetworkManager` quyết định. `Everyone`: mọi client observe nó. `OwnerOnly`: chỉ owner observe. Xem [observer](observers.md). |
+| Pooled | tắt | Instance của prefab này được giữ trong pool trên server và trên client thay vì bị hủy. Xem [pool có sẵn](spawning.md#built-in-pool). |
+| Warmup Count | 0 | Số instance có pool mỗi bên tạo trước |
+| Lag Compensated | tắt | Server giữ lịch sử pose của object này cho [lag compensation](../physics/lag-compensation.md) |
 
-`DespawnWithOwner` và `Visibility` cũng có thể đặt từ code, và server đọc giá trị hiện tại của chúng vào lúc cần. Sau khi đổi `Visibility` của một object đã spawn, hãy gọi `ServerManager.RebuildObservers(networkObject)` để áp dụng nó. Nếu không, thay đổi phải chờ lần tính lại kế tiếp của object đó, và khi không có observer rule [tính lại theo chu kỳ](observers.md#when-observers-are-recalculated) thì có thể phải chờ rất lâu.
+`DespawnWithOwner`, `Visibility` và `LagCompensated` cũng có thể đặt từ code, và server đọc giá trị hiện tại của chúng vào lúc cần. Sau khi đổi `Visibility` của một object đã spawn, hãy gọi `ServerManager.RebuildObservers(networkObject)` để áp dụng nó. Nếu không, thay đổi phải chờ lần tính lại kế tiếp của object đó, và khi không có observer rule [tính lại theo chu kỳ](observers.md#when-observers-are-recalculated) thì có thể phải chờ rất lâu.
 
 ## Property <a href="#properties" id="properties"></a>
 
@@ -42,6 +45,10 @@
 | `IsSpawned` | True khi đang spawn trên server hoặc trên một client của tiến trình này |
 | `Behaviours` | Các component `NetworkBehaviour` của object, theo thứ tự behaviour index |
 | `Body`, `Body2D` | Physics body của object, xem [NetworkBody](../physics/physics-body.md) |
+| `Bodies`, `Bodies2D` | Mọi body của object, body trên chính GameObject này đứng đầu |
+| `Pooled`, `WarmupCount` | Thiết lập pool của prefab |
+| `LagCompensated` | Server có giữ lịch sử pose của object hay không |
+| `NetworkManager` | `NetworkManager` đã spawn object, hoặc `null` |
 
 `IsOwner` chỉ có thể true trên client. Trên dedicated server nó luôn false, kể cả với object do server sở hữu.
 
@@ -49,13 +56,13 @@
 
 <figure><img src="../.gitbook/assets/diagrams/behaviour-index.svg" alt="Một prefab Player có NetworkObject, NetworkTransform và PlayerMovement ở root, một object con Weapon có WeaponBehaviour, và một object con Model chỉ có MeshRenderer. GetComponentsInChildren trả các NetworkBehaviour theo thứ tự: 0 NetworkTransform, 1 PlayerMovement, 2 WeaponBehaviour. Message tới một behaviour mang object id và index này. Fingerprint là hash FNV-1a của tên type đầy đủ nối theo thứ tự này và được gửi kèm mỗi lần spawn. Client có prefab cho ra danh sách khác sẽ dừng với PrefabMismatch."><figcaption><p>Behaviour index đi theo hierarchy, và fingerprint kiểm tra hai phía có cùng index hay không.</p></figcaption></figure>
 
-Khi object spawn, package thu thập mọi `NetworkBehaviour` bên dưới GameObject, kể cả những cái đang tắt, bằng `GetComponentsInChildren`, và vị trí của một behaviour trong danh sách đó trở thành behaviour index của nó. Message tới object mang object id và behaviour index, nên danh sách phải giống hệt nhau trên server và client.
+Khi object spawn, package thu thập mọi `NetworkBehaviour` bên dưới GameObject, kể cả những cái đang tắt, bằng `GetComponentsInChildren`, bỏ ra những cái thuộc về một `NetworkObject` lồng, và vị trí của một behaviour trong danh sách đó trở thành behaviour index của nó. Message tới object mang object id và behaviour index, nên danh sách phải giống hệt nhau trên server và client.
 
-Package kiểm tra điều này bằng một fingerprint, là hash của tên type đầy đủ của các behaviour theo thứ tự. Server gửi fingerprint kèm mỗi lần spawn, và client có prefab với danh sách khác sẽ dừng với `PrefabMismatch`.
+Package kiểm tra điều này bằng một fingerprint, là hash của tên type đầy đủ của các behaviour theo thứ tự. Với prefab có object lồng, hash bao cả behaviour của từng object lồng theo thứ tự hierarchy. Server gửi fingerprint kèm mỗi lần spawn, và client có prefab với danh sách khác sẽ dừng với `PrefabMismatch`.
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
-Với prefab, `NetworkObject` phải nằm ở gốc. Scene object có thể nằm ở bất kỳ đâu trong hierarchy, nhưng không được nằm dưới một `NetworkObject` khác, vì `NetworkObject` lồng nhau không được hỗ trợ. Một object có tối đa 256 component `NetworkBehaviour`.
+Với prefab, gốc phải có một `NetworkObject`; có thể có thêm `NetworkObject` thấp hơn trong hierarchy dưới dạng [object lồng](parenting.md#nested-objects). Scene object có thể nằm ở bất kỳ đâu trong hierarchy. Một object có tối đa 256 component `NetworkBehaviour` của riêng nó.
 
 Hủy `GameObject` trên server sẽ despawn object. Hủy nó trên client mà không có lệnh despawn từ server thì chỉ gỡ nó khỏi danh sách object của client, kèm một cảnh báo.
 

@@ -1,5 +1,53 @@
 # Ghi chú phát hành
 
+## 0.8.0 <a href="#080" id="080"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.8.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.8.0` |
+| `com.fomoxa.rpc` | 0.1.11; cần `com.fomoxa.networking` 0.8.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.11` |
+| `com.fomoxa.networking.rapier` | 0.5.0; cần `com.fomoxa.networking` 0.8.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.5.0` |
+| `com.fomoxa.networking.steam` | 0.1.6; cần `com.fomoxa.networking` 0.8.0 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.6` |
+
+`Fomoxa.Backend.Templates` 0.1.1, directory và gateway ở tag `0.2.0` không có phiên bản mới.
+
+### Nâng cấp từ 0.7.0 <a href="#upgrading-from-070" id="upgrading-from-070"></a>
+
+Nâng `com.fomoxa.rpc` lên 0.1.11, `com.fomoxa.networking.rapier` lên 0.5.0 và `com.fomoxa.networking.steam` lên 0.1.6 cùng lúc với package. Với package 0.8.0, `com.fomoxa.rpc` 0.1.10 báo lỗi khi sinh code, Steam 0.1.5 ném lỗi phiên bản khi `NetworkManager` tạo transport, còn Rapier 0.4.1 không biên dịch được, vì world của nó thiếu query pose mà lag compensation cần.
+
+Các message mới mang việc đổi cha, object lồng, animation của owner và các dãy object message reliable, và trường của `ObjectFrame` chứa các mục giờ tên là `Items` thay cho `Data`. Bản build 0.7.0 và bản build 0.8.0 từ chối nhau với `HandshakeFailure.SchemaConflict`, nên hãy nâng server và mọi bản build client cùng lúc.
+
+Lần sinh code đầu tiên sau khi cập nhật ghi lại code sinh của `ObjectFrame` và thêm code của các message mới; hãy commit nó và build console server từ đó. Code mà 0.7.0 đã sinh vẫn biên dịch với 0.8.0, với cảnh báo CS0618 vì nó dùng `ObjectFrame.Data`. `ObjectFrame.Data` còn lại như một tên lỗi thời của `Items` và không được gửi đi; bản số giữa sau sẽ bỏ nó. Ở batch mode, chạy lần sinh một lần:
+
+```
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+```
+
+`TransformFrame.Data`, tên lỗi thời mà 0.7.0 giữ lại, đã bị bỏ. Project có code sinh vẫn từ 0.6.0 không biên dịch được với 0.8.0: hãy sinh một lần với 0.7.0 trước, hoặc đổi `Data` thành `Items` trong `TransformFrameNetCodec.cs` của nó.
+
+Các thay đổi khác có thể cần sửa code:
+
+- `NetworkTransform` hiển thị object ở xa chậm đúng Interpolation Ticks so với `TimeManager.ViewTick` khi đồng hồ của client đã đồng bộ. Trước đây độ trễ dao động từ 0 tới Interpolation Ticks, nên object ở xa giờ có thể hiện muộn hơn một chút. Xem [hành vi trên client](synchronization/transform.md#client-behavior).
+- Client bỏ một reconcile state tới sau khi một state mới hơn của cùng behaviour đã được xử lý. Xem [reconciliation](prediction/reconciliation.md).
+- `IPhysicsWorld` và `IPhysicsWorld2D` có hai member mới, `SetQueryPose` và `ClearQueryPose`, nên physics backend do bạn tự viết phải cài chúng. Xem [physics API](reference/physics.md#interfaces).
+- Hợp đồng backend có member mới cho object cha và object lồng: `IClientEntityBackend.PlaceNested` và `SetParent`, một tham số cha trên `PlaceSceneObject`, và `HasDynamicBody`, `SetParent`, `NestedParentOf`, `CollectNestedToSpawn`, `EndNested` trên `IServerEntityBackend`. Chỉ backend khác backend Unity và backend console của package bị ảnh hưởng.
+
+### Bổ sung <a href="#added" id="added"></a>
+
+- [Object lồng](objects/parenting.md#nested-objects): một prefab hay một scene có thể có component `NetworkObject` dưới gốc, mỗi cái có object id, owner và behaviour riêng.
+- `ServerManager.SetParent` đổi cha của một object đã spawn sang một object khác, và client làm theo. Xem [đổi cha lúc chạy](objects/parenting.md#re-parent-at-run-time).
+- [Pool có sẵn](objects/spawning.md#built-in-pool): Pooled và Warmup Count trên `NetworkObject`, `Prefabs.Take` và `Return` trên server.
+- [Lag compensation](physics/lag-compensation.md): Lag Compensated trên `NetworkObject`, `NetworkHitboxes`, `TimeManager.ViewTick` và `ServerManager.Rewind`. Backend Rapier cho world của nó query pose để dùng cho việc này.
+- Owner Authority trên `NetworkAnimator`, kèm `OwnerStateFilter`. Xem [cho owner quyết định](synchronization/animator.md#letting-the-owner-decide).
+- `ClientManager.LocalPeerId` và `OnLocalPeerAssigned` cho client biết peer id của chính nó. Xem [client](connections/client.md#objects-and-timing).
+- Component của các package hiển thị logo Fomoxa làm icon trong Inspector.
+
+### Băng thông <a href="#bandwidth" id="bandwidth"></a>
+
+- Các object message reliable cùng message id nằm liền nhau trong một lần flush, như một RPC gửi tới nhiều object liên tiếp, đi trong một `ReliableObjectFrame` với một số thứ tự và một lần xác nhận. Một RPC reliable có 4 byte tham số tốn 6 byte cho mỗi object thay vì 8 khi id của các object gần nhau. Xem [hàng đợi gửi và bundle](concepts/networking-model.md#send-queue-and-bundles).
+
 ## 0.7.0 <a href="#070" id="070"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:

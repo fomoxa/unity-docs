@@ -13,6 +13,7 @@
 | `Tick` | `uint` | Bộ đếm tick cục bộ, tăng ở đầu mỗi tick |
 | `ServerTick` | `uint` | Trên manager chạy server, bằng `Tick`. Ngoài ra là ước lượng của client về tick của server, bằng 0 cho tới câu trả lời clock đầu tiên. |
 | `PredictionTick` | `uint` | Trên manager chạy server, bằng `Tick`. Ngoài ra, ở mode Tick là tick mà input của client dành cho, và ở mode Variable là tick server ước lượng; bằng 0 cho tới câu trả lời clock đầu tiên. |
+| `ViewTick` | `double` | Trên manager chạy server, bằng `Tick`. Ngoài ra, khi đã `ClockSynced`, là ước lượng của client về tick server mà dữ liệu mới nhất của nó mang theo, có phần lẻ, được [NetworkTransform](../synchronization/transform.md#client-behavior) và [lag compensation](../physics/lag-compensation.md) dùng; trước đó bằng `Tick`. |
 | `ClockSynced` | `bool` | True trên manager chạy server. Ngoài ra là true khi client đã nhận câu trả lời clock từ server của nó. |
 
 ## Event <a href="#events" id="events"></a>

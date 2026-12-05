@@ -6,7 +6,7 @@ Fomoxa for Unity (`com.fomoxa.networking`) is a server-authoritative networking 
 
 | | |
 |---|---|
-| Package | `com.fomoxa.networking` 0.7.0 |
+| Package | `com.fomoxa.networking` 0.8.0 |
 | Unity | 6000.5 or later |
 | License | Apache-2.0 |
 | Bundled code generator | `fomoxac` v0.2.3, Windows x64, Linux x64 and macOS |
@@ -31,7 +31,7 @@ Fomoxa for Unity (`com.fomoxa.networking`) is a server-authoritative networking 
 
 The package connects peers over UDP, TCP or WebSocket, and one server can listen on several transports at once. UDP can be encrypted, WebGL clients can send the same encrypted datagrams over WebSocket, and native clients can use TLS on TCP and WebSocket. A server can authenticate a peer before it starts, kick it with a reason, or transfer it to another server. Host mode joins the host player's client to the server through an in-process connection instead of a socket.
 
-Network objects are spawned from prefabs or placed in scenes. Each one can have an owner, and a visibility that differs per peer. Clients call the server and the server calls clients through RPCs declared with attributes. Each behaviour can mark fields as state, which is sent with delta encoding, `NetworkTransform` sends transforms with interpolation and teleport, and `NetworkAnimator` sends the Animator's parameters. Network scenes can be loaded for everyone or for selected peers.
+Network objects are spawned from prefabs or placed in scenes, can contain nested network objects, can be re-parented by the server, and can come from a built-in pool. Each one can have an owner, and a visibility that differs per peer. Clients call the server and the server calls clients through RPCs declared with attributes. Each behaviour can mark fields as state, which is sent with delta encoding, `NetworkTransform` sends transforms with interpolation and teleport, and `NetworkAnimator` sends the Animator's parameters. Network scenes can be loaded for everyone or for selected peers. For hit tests, the server can move objects back to where a client saw them with lag compensation.
 
 The package also offers client-side prediction with input, reconciliation and replay, including rollback of Unity 3D and 2D physics. WebGL clients connect through the browser's WebSocket.
 

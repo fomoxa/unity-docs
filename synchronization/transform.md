@@ -18,7 +18,7 @@ No code is needed beyond moving the object.
 
 The server samples the local position, rotation and scale after every tick.
 
-<figure><img src="../.gitbook/assets/diagrams/transform-updates.svg" alt="A timeline of server ticks 10 to 16. The object moves during ticks 10 to 13, and the server sends an unreliable update for each of those ticks. The update for tick 12 is lost. At tick 14 the object has stopped, and the server sends a reliable settle with the exact final values. The client receives the updates for ticks 10, 11 and 13 and shows the object up to Interpolation Ticks, 2 by default, behind the newest snapshot, moving between the received values over the lost tick 12."><figcaption><p>Updates while the object moves, one settle when it stops, and the client following a little behind.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/diagrams/transform-updates.svg" alt="A timeline of server ticks 10 to 16. The object moves during ticks 10 to 13, and the server sends an unreliable update for each of those ticks. The update for tick 12 is lost. At tick 14 the object has stopped, and the server sends a reliable settle with the exact final values. The client receives the updates for ticks 10, 11 and 13 and shows the object Interpolation Ticks, 2 by default, behind ViewTick, moving between the received values over the lost tick 12."><figcaption><p>Updates while the object moves, one settle when it stops, and the client following a little behind.</p></figcaption></figure>
 
 While the object moves, the server sends an update for each tick in which a synced part has moved more than its threshold away from the value it last sent. These updates are unreliable and carry the tick. When the object stops, the server sends one settle message on the reliable channel with the exact final values, so a lost update can never leave an object resting in the wrong place. A client also gets a settle with the current values when the object spawns and whenever it starts observing the object.
 
@@ -36,9 +36,11 @@ When Rapier simulates an object, move it through its [NetworkBody](../physics/ph
 
 ## Client behavior
 
-Clients keep a short list of received snapshots and show the object up to Interpolation Ticks (2 by default) behind the newest one, interpolating position and scale linearly and rotation spherically. A settle replaces the list and puts the object at its values at once.
+Clients keep a short list of received snapshots and show the object Interpolation Ticks (2 by default) behind `TimeManager.ViewTick`, the client's estimate of the server tick that its newest data carries. Position and scale are interpolated linearly and rotation spherically. All remote objects on a client are shown at the same moment, and the server can find that moment again for [lag compensation](../physics/lag-compensation.md). When no newer snapshot has arrived yet, the object stays at the newest one; it is not extrapolated. A settle replaces the list and puts the object at its values at once.
 
-The client applies the values to the local position, rotation and scale, so the object must have the same parent on the server and on the clients for the values to mean the same thing.
+Right after connecting, before the client's clock is synchronized with the server, the object follows the newest snapshot instead, never more than Interpolation Ticks behind it.
+
+The client applies the values to the local position, rotation and scale, so the object must have the same parent on the server and on the clients for the values to mean the same thing. Change parents on the server with [`ServerManager.SetParent`](../objects/parenting.md), which tells the clients as well.
 
 ## Interpolation
 
@@ -137,7 +139,7 @@ An object cannot be both predicted and decided by its owner, because both would 
 | Position Threshold | 0.01 | Distance a position must move before an update includes it |
 | Rotation Threshold | 0.1 | Angle in degrees a rotation must turn before an update includes it |
 | Scale Threshold | 0.01 | Change a scale must make before an update includes it |
-| Interpolation Ticks | 2 | At most how many ticks behind the newest snapshot clients show the object |
+| Interpolation Ticks | 2 | How many ticks behind `ViewTick` clients show the object; the server uses the same value for lag compensation |
 | Visual | none | A child transform that is smoothed after prediction corrections |
 | Smoothing Time | 0.1 | Seconds over which the Visual returns to its rest position |
 | Owner Authority | off | Let the owner's client decide the transform, starting at spawn |
@@ -147,6 +149,6 @@ An object cannot be both predicted and decided by its owner, because both would 
 
 ## Limitations
 
-Unless Owner Authority is on, transforms flow from the server to clients only, and a client can move a networked object for others only through RPCs or input. Values are replicated in local space, and re-parenting a replicated object at run time is not replicated. Movement that stays within a threshold of the last sent value is only sent once the object stops. On a host, the server's transform is shown as it is, without interpolation for the host's own view.
+Unless Owner Authority is on, transforms flow from the server to clients only, and a client can move a networked object for others only through RPCs or input. Values are replicated in local space, and a parent change is only replicated when it goes through `ServerManager.SetParent`. Movement that stays within a threshold of the last sent value is only sent once the object stops. On a host, the server's transform is shown as it is, without interpolation for the host's own view.
 
 [Replication](../concepts/replication.md) explains how transform messages fit with the other messages, the [prediction overview](../prediction/overview.md) shows `NetworkTransform` on a predicted character, and the [components reference](../reference/components.md#networktransform) lists its members.

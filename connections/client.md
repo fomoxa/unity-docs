@@ -74,8 +74,9 @@ On an encrypted transport, every retry reuses the grant of the last `StartConnec
 | `Spawned` | Objects spawned on this client, by object id. The values are `INetworkEntity`; in Unity each one is a `NetworkObject`. |
 | `Rtt` | Round-trip time to the server; 0 for a host's client |
 | `IsReplaying` | True while the client replays input during reconciliation |
+| `LocalPeerId` | The client's own peer id; 0 before the server accepts it |
 
-`NetworkObject.IsOwner` tells whether this client owns an object. The client does not expose its own peer id, so compare ownership through `IsOwner`.
+`NetworkObject.IsOwner` tells whether this client owns an object. `ClientManager.LocalPeerId` is the peer id the server gave this client, the same value the server sees as the client's `peerId` and as `OwnerId` of its objects. It is 0 until the server accepts the client and again after the client stops; `OnLocalPeerAssigned` reports the new value. A transfer or a reconnection can give the client another peer id.
 
 ## Messages
 

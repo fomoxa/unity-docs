@@ -115,8 +115,19 @@ public interface IPhysicsSimulation
 | `bool ShapeCast(in BodyShape shape, Vector3 position, Quaternion rotation, Vector3 direction, float maxDistance, in QueryFilter filter, out RayHit hit)` | First hit of a box, sphere or capsule moving along a direction |
 | `int Overlap(in BodyShape shape, Vector3 position, Quaternion rotation, in QueryFilter filter, BodyHandle[] results)` | Bodies overlapping a box, sphere or capsule; returns how many were written |
 | `int GetContactPoints(BodyHandle body, BodyHandle other, in QueryFilter filter, List<ContactPointInfo> into)` | Contact points between two bodies, or with static geometry when `other` is `default` |
+| `void SetQueryPose(BodyHandle body, Vector3 position, Quaternion rotation)` | Puts the body at a pose that the queries see until `ClearQueryPose`, for [lag compensation](../physics/lag-compensation.md). `ServerManager.Rewind` clears every query pose before it returns, so a step never sees one. |
+| `void ClearQueryPose(BodyHandle body)` | Gives the queries the body's real pose back; does nothing when no query pose is set |
 
 `IPhysicsWorld2D : IPhysicsSimulation` has the same members with `BodyDesc2D`, `BodyState2D`, `Vector2`, a `float` rotation, `float` torques, `BodyShape2D` (box, circle or capsule for queries), `RayHit2D` and `ContactPointInfo2D`.
+
+`UnityPhysicsWorld` moves the `Rigidbody` itself for a query pose and restores its position, rotation and sleep in `ClearQueryPose`. Rapier keeps the query pose apart from the simulation.
+
+The server reaches the poses through two interfaces in `Fomoxa.Networking`, which a [console server](../console-server/runtime.md) entity or a custom object type can implement:
+
+| Interface | Members |
+|---|---|
+| `IRewindTargets` | `bool LagCompensated { get; }`, whether the server keeps a history; `void CollectRewindTargets(List<IRewindTarget> targets)`, which adds the object's targets |
+| `IRewindTarget` | `void ReadPose(out Vector3 position, out Quaternion rotation)`, the world pose recorded each tick; `void SetQueryPose(Vector3 position, Quaternion rotation)` and `void ClearQueryPose()`, called by `ServerManager.Rewind` |
 
 `public static class PhysicsQueries` keeps the overloads without a filter as extension methods: `Raycast(origin, direction, maxDistance, out hit)`, `Overlap(center, radius, results)` with a sphere or circle, and `GetContactPoints(body, other, into)`. They pass `QueryFilter.All`. [Physics queries](../physics/queries.md) describes the rules of every query.
 

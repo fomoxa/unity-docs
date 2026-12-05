@@ -54,6 +54,7 @@
 * [Ownership](objects/ownership.md)
 * [Observers](objects/observers.md)
 * [Network scenes](objects/scenes.md)
+* [Parents and nested objects](objects/parenting.md)
 
 ## Messaging
 
@@ -82,6 +83,7 @@
 * [NetworkBody](physics/physics-body.md)
 * [Physics queries](physics/queries.md)
 * [Contact events](physics/contacts.md)
+* [Lag compensation](physics/lag-compensation.md)
 * [Physics architecture](physics/architecture.md)
 
 ## Deploy

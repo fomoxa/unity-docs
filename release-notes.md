@@ -1,5 +1,53 @@
 # Release notes
 
+## 0.8.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.8.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.8.0` |
+| `com.fomoxa.rpc` | 0.1.11; needs `com.fomoxa.networking` 0.8.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.11` |
+| `com.fomoxa.networking.rapier` | 0.5.0; needs `com.fomoxa.networking` 0.8.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.5.0` |
+| `com.fomoxa.networking.steam` | 0.1.6; needs `com.fomoxa.networking` 0.8.0 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.6` |
+
+`Fomoxa.Backend.Templates` 0.1.1 and the directory and gateway at tag `0.2.0` have no new version.
+
+### Upgrading from 0.7.0
+
+Update `com.fomoxa.rpc` to 0.1.11, `com.fomoxa.networking.rapier` to 0.5.0 and `com.fomoxa.networking.steam` to 0.1.6 together with the package. With the 0.8.0 package, `com.fomoxa.rpc` 0.1.10 reports an error when it generates code, Steam 0.1.5 throws a version error when the `NetworkManager` creates the transport, and Rapier 0.4.1 does not compile, because its worlds lack the query poses that lag compensation needs.
+
+New messages carry parent changes, nested objects, the owner's animation and runs of reliable object messages, and the field of `ObjectFrame` that holds the items is now called `Items` instead of `Data`. A 0.7.0 build and a 0.8.0 build refuse each other with `HandshakeFailure.SchemaConflict`, so update the server and every client build at the same time.
+
+The first code generation after the update rewrites the generated code of `ObjectFrame` and adds the code of the new messages; commit it and build your console servers from it. Code that 0.7.0 generated still compiles with 0.8.0, with warning CS0618 because it uses `ObjectFrame.Data`. `ObjectFrame.Data` stays as an obsolete name for `Items` and is not sent; the next minor version removes it. In batch mode, run the generation once:
+
+```
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+```
+
+`TransformFrame.Data`, the obsolete name that 0.7.0 kept, is gone. A project whose generated code still comes from 0.6.0 does not compile with 0.8.0: generate once with 0.7.0 first, or change `Data` to `Items` in its `TransformFrameNetCodec.cs`.
+
+Other changes that can need code:
+
+- A `NetworkTransform` shows remote objects a fixed Interpolation Ticks behind `TimeManager.ViewTick` once the client's clock is synchronized. Before, the delay varied between 0 and Interpolation Ticks, so remote objects can now appear slightly later than before. See [client behavior](synchronization/transform.md#client-behavior).
+- A client drops a reconcile state that arrives after a newer one was handled for the same behaviour. See [reconciliation](prediction/reconciliation.md).
+- `IPhysicsWorld` and `IPhysicsWorld2D` have two new members, `SetQueryPose` and `ClearQueryPose`, so a physics backend of your own must implement them. See the [physics API](reference/physics.md#interfaces).
+- The backend contract has new members for parents and nested objects: `IClientEntityBackend.PlaceNested` and `SetParent`, a parent argument on `PlaceSceneObject`, and `HasDynamicBody`, `SetParent`, `NestedParentOf`, `CollectNestedToSpawn` and `EndNested` on `IServerEntityBackend`. Only a backend other than the Unity and console backends of the package is affected.
+
+### Added
+
+- [Nested objects](objects/parenting.md#nested-objects): a prefab or a scene can have `NetworkObject` components below its root, each with its own object id, owner and behaviours.
+- `ServerManager.SetParent` re-parents a spawned object under another one, and the clients follow. See [re-parent at run time](objects/parenting.md#re-parent-at-run-time).
+- A [built-in pool](objects/spawning.md#built-in-pool): Pooled and Warmup Count on the `NetworkObject`, and `Prefabs.Take` and `Return` on the server.
+- [Lag compensation](physics/lag-compensation.md): Lag Compensated on the `NetworkObject`, `NetworkHitboxes`, `TimeManager.ViewTick` and `ServerManager.Rewind`. The Rapier backend gives its worlds query poses for it.
+- Owner Authority on `NetworkAnimator`, with `OwnerStateFilter`. See [letting the owner decide](synchronization/animator.md#letting-the-owner-decide).
+- `ClientManager.LocalPeerId` and `OnLocalPeerAssigned` give a client its own peer id. See [client](connections/client.md#objects-and-timing).
+- The components of the packages show the Fomoxa logo as their icon in the Inspector.
+
+### Bandwidth
+
+- Reliable object messages with the same message id that follow each other in a flush, such as one RPC sent to many objects in a row, travel in one `ReliableObjectFrame` with one sequence number and one acknowledgement. A reliable RPC with 4 bytes of arguments takes 6 bytes per object instead of 8 when the ids of the objects are close together. See [send queue and bundles](concepts/networking-model.md#send-queue-and-bundles).
+
 ## 0.7.0
 
 This release ships these parts together:

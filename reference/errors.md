@@ -59,13 +59,13 @@ A newer server may send a value this list does not have. The client keeps the va
 | Value | Meaning |
 |---|---|
 | `UnknownPrefab` | No registered prefab has the spawn's prefab id |
-| `IncompatiblePrefab` | The prefab's `NetworkBehaviour` list differs from the server's |
+| `IncompatiblePrefab` | The prefab's `NetworkBehaviour` list, or the list of one of its [nested objects](../objects/parenting.md#nested-objects), differs from the server's |
 | `UnknownSceneObject` | No scene object has the spawn's scene object id |
 | `IncompatibleSceneObject` | The scene object's `NetworkBehaviour` list differs from the server's |
 | `UnknownScene` | A network scene could not be loaded |
-| `DuplicateObject` | A spawn for an object id the client already has |
-| `UnknownObject` | A message for an object id the client does not have, where one is required |
-| `InvalidSpawn` | A spawn or scene move the client cannot apply, such as a state that does not decode, a scene the client has not loaded or a move of a scene object |
+| `DuplicateObject` | A spawn for an object id the client already has, or a second spawn of the same nested object |
+| `UnknownObject` | A message for an object id the client does not have, where one is required, including the parent of a spawn or of a parent change |
+| `InvalidSpawn` | A spawn, scene move or parent change the client cannot apply, such as a state that does not decode, a scene the client has not loaded, a move of a scene object, a parent in another scene or in the object's own subtree, a parent change of a scene object or a nested object, or a nested scene object that does not lie under its parent's instance |
 | `InvalidMessage` | An object or scene message that does not decode |
 
 ## SendResult

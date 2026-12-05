@@ -41,6 +41,7 @@ Hướng dẫn [NetworkManager](../connections/network-manager.md) giải thích
 | Max Input Lead | `int` | 30 | tối thiểu 1 |
 | Prediction History | `int` | 64 | tối thiểu 1 |
 | Reconcile Interval | `int` | 1 | tối thiểu 1 |
+| Lag Compensation History Seconds | `float` | 1 | tối thiểu 0.05 |
 | Physics | `NetworkPhysics` | không có; manager tự thêm một `RigidbodyPhysics` | |
 
 Giá trị nằm ngoài phạm vi sẽ ném exception khi manager khởi động.
@@ -60,6 +61,9 @@ Giá trị nằm ngoài phạm vi sẽ ném exception khi manager khởi động
 | Scene Object Id | `ulong` | do Editor gán cho scene object |
 | Despawn With Owner | `bool` | true; đọc khi owner rời đi |
 | Visibility | `NetworkVisibility` | `Rule`; đọc khi observer được tính lại |
+| Pooled | `bool` | false |
+| Warmup Count | `int` | 0, ít nhất 0 |
+| Lag Compensated | `bool` | false; đọc ở cuối mỗi tick, và tắt nó thì bỏ lịch sử |
 
 ## NetworkTransform <a href="#networktransform" id="networktransform"></a>
 
@@ -76,6 +80,8 @@ Giá trị nằm ngoài phạm vi sẽ ném exception khi manager khởi động
 | Smoothing Time | `float` | 0.1 |
 | Draw Corrections | `bool` | false |
 | Correction Seconds | `float` | 2, ít nhất 0.1 |
+| Owner Authority | `bool` | false |
+| Owner Interpolation Ticks | `int` | 1, ít nhất 0 |
 
 ## NetworkAnimator <a href="#networkanimator" id="networkanimator"></a>
 
@@ -83,6 +89,13 @@ Giá trị nằm ngoài phạm vi sẽ ném exception khi manager khởi động
 |---|---|---|
 | Animator | `Animator` | cái trên cùng GameObject |
 | Float Step | `float` | 0.01 |
+| Owner Authority | `bool` | false |
+
+## NetworkHitboxes <a href="#networkhitboxes" id="networkhitboxes"></a>
+
+| Field | Type | Mặc định |
+|---|---|---|
+| Hitboxes | `Transform[]` | rỗng |
 
 ## WebSocketNetworkTransport <a href="#websocketnetworktransport" id="websocketnetworktransport"></a>
 

@@ -9,7 +9,7 @@ This page covers the components and assets in `Fomoxa.Unity` other than `Network
 | Member | Type | Description |
 |---|---|---|
 | `SyncPosition`, `SyncRotation`, `SyncScale` | `bool` | Which parts are replicated; read only |
-| `InterpolationTicks` | `int` | Ticks behind the newest snapshot that clients show; read only |
+| `InterpolationTicks` | `int` | Ticks behind `TimeManager.ViewTick` that clients show the object, also used for lag compensation; read only |
 | `Visual` | `Transform` | Get and set. Child smoothed after prediction corrections. |
 | `SmoothingTime` | `float` | Get and set; negative values become 0 |
 | `Teleport()` | `void` | On the server, makes clients jump to the next transform instead of interpolating. Does nothing elsewhere. |
@@ -40,7 +40,19 @@ This page covers the components and assets in `Fomoxa.Unity` other than `Network
 |---|---|---|
 | `Animator` | `Animator` | The replicated `Animator` |
 | `FloatStep` | `float` | Rounding step of float parameters; read only |
-| `SetTrigger(string triggerName)`, `SetTrigger(int hash)` | `void` | Fires a trigger and, on the server, replicates it. Throws `ArgumentException` for an unknown trigger. |
+| `SetTrigger(string triggerName)`, `SetTrigger(int hash)` | `void` | Fires a trigger and replicates it from the side that decides the animation. Throws `ArgumentException` for an unknown trigger, and `InvalidOperationException` on the server while the owner decides. |
+| `OwnerAuthority` | `bool` | Whether the owner's client decides the animation, see [letting the owner decide](../synchronization/animator.md#letting-the-owner-decide). Before spawn it sets the starting value; after spawn only the server can set it, and setting it on a client throws `InvalidOperationException`. |
+| `OwnerStateFilter` | `AnimatorStateFilter` | Get and set on the server. Called for each state from the owner; returning `false` drops it. `null` accepts every state. |
+
+`public delegate bool AnimatorStateFilter(AnimatorState accepted, AnimatorState incoming)` in `Fomoxa.Networking` is the type of `OwnerStateFilter`. `AnimatorState` is the system model in `Fomoxa.Networking.Messaging` that carries the animation, with `Layout`, `Speed`, `Floats`, `Ints`, `Bools`, `Triggers`, `LayerWeights` and `LayerStates`.
+
+## NetworkHitboxes
+
+`public sealed class NetworkHitboxes : MonoBehaviour`, marked `[DisallowMultipleComponent]` and `[RequireComponent(typeof(NetworkObject))]`, explained in [lag compensation](../physics/lag-compensation.md#choose-the-objects).
+
+| Member | Type | Description |
+|---|---|---|
+| `Hitboxes` | `IReadOnlyList<Transform>` | Get and set. The transforms the server moves back when it rewinds the object; `null` becomes an empty list. |
 
 ## Contact components
 

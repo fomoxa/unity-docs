@@ -37,7 +37,7 @@ In the Tick timing mode, one tick runs these steps in order. Physics simulation 
 7. The client records its predicted state for this tick, together with the physics state when physics simulation is on. The server sends reconcile states to owners.
 8. With physics simulation on, contact events fire.
 9. `OnTick` fires, then `OnPostTick`.
-10. The server rebuilds part of its observer sets, captures state and transforms, and queues what changed.
+10. The server rebuilds part of its observer sets, captures state and transforms, queues what changed, and records the poses of [lag-compensated](../physics/lag-compensation.md) objects.
 11. Both managers flush their send queues.
 
 In the Variable timing mode, step 2 runs once at the start of every frame, before the ticks, and step 11 runs once at the end of the frame instead of after each tick. Input and prediction are not available in this mode.
@@ -94,7 +94,7 @@ The example subscribes in `Start` because `NetworkManager` creates its `TimeMana
 
 ## Three tick numbers
 
-A client connected to a remote server works with three tick numbers: its own counter, an estimate of the server's tick, and the tick its input is for, which is ahead of the server.
+A client connected to a remote server works with three tick numbers: its own counter, an estimate of the server's tick, and the tick its input is for, which is ahead of the server. A fourth value, `ViewTick`, tells which moment of the server its newest data shows.
 
 <figure><img src="../.gitbook/assets/diagrams/tick-numbers.svg" alt="Two tick axes from 96 to 107. On the server axis the server's tick is now 100. On the client axis ServerTick is the client's estimate of 100 and PredictionTick is 104. The distance between them is about RTT/2 plus Input Buffer ticks. The input for tick 104 reaches the server around its tick 102, before the server needs it."><figcaption><p>The client sends input for a tick the server has not reached yet, so the input arrives in time.</p></figcaption></figure>
 
@@ -103,10 +103,11 @@ A client connected to a remote server works with three tick numbers: its own cou
 | `TimeManager.Tick` | The local tick counter | The local tick counter |
 | `TimeManager.ServerTick` | Same as `Tick` | The client's estimate of the server's current tick |
 | `TimeManager.PredictionTick` | Same as `Tick` | The tick the client's input is for, ahead of the server |
+| `TimeManager.ViewTick` | Same as `Tick` | The server tick that the client's newest data carries, with a fraction, behind the server by about half the round trip; `Tick` until `ClockSynced` |
 
 On a manager that runs neither a server nor a connected client, `ServerTick` and `PredictionTick` are 0 and `ClockSynced` is false.
 
-The client sends its input for `PredictionTick`. That tick is ahead of the server by about half the round trip plus a small buffer, so the input reaches the server before the server needs it.
+The client sends its input for `PredictionTick`. That tick is ahead of the server by about half the round trip plus a small buffer, so the input reaches the server before the server needs it. `ViewTick` looks the other way: it is the moment of the server that the client's newest data shows, which [NetworkTransform](../synchronization/transform.md#client-behavior) draws remote objects behind and which [lag compensation](../physics/lag-compensation.md) sends back to the server.
 
 ## Clock synchronization
 

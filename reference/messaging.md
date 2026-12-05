@@ -102,13 +102,17 @@ The package's own models live in `Fomoxa.Networking.Messaging`. They are generat
 | Model | Purpose | Channel |
 |---|---|---|
 | `MessageBundle`, `BundleEntry` | Several messages in one frame | Unreliable |
+| `ObjectFrame` | Several object messages with the same message id, each reliable item with its own sequence number; see [send queue and bundles](../concepts/networking-model.md#send-queue-and-bundles) | Unreliable; reliable items are acknowledged one by one |
+| `ReliableObjectFrame` | A run of reliable object messages with the same message id under one sequence number | Reliable ordered |
+| `FragmentStart`, `FragmentPart` | A reliable message split across bundles | Reliable ordered |
+| `SessionClose` | The reason the server gives when it closes a client's connection | Reliable ordered |
 | `ReliableAck` | Acknowledgement of reliable messages | Unreliable |
 | `PeerLeave` | A client leaving | Unreliable |
 | `LocalPeer` | The client's peer id, the tick rate and the physics backend | Reliable ordered |
 | `PeerTransfer` | The server a client is moved to, its ticket, and its grant for [encrypted UDP](../connections/transports/encrypted-udp.md#server-transfers) | Reliable ordered |
 | `TransferTicket` | The content of a ticket from `TransferTickets` | Not sent on its own |
 | `ConnectToken`, `ConnectTokenSecret`, `ConnectionGrant` | A token from `ConnectTokens`, its sealed part, and the grant that carries it with the session keys | Not sent on its own |
-| `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove` | Object lifecycle | Reliable ordered |
+| `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectNestedSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove`, `ObjectParentChange` | Object lifecycle, [nested objects and parents](../objects/parenting.md) | Reliable ordered |
 | `StateDelta`, `StateResync` | State deltas, and a client's request for a full state | Reliable ordered |
 | `CollectionChanges` | The operations called on one collection in one tick | Reliable ordered |
 | `CollectionContent`, `CollectionResync` | The full content of one collection, and a client's request for it | Reliable ordered |
@@ -116,6 +120,7 @@ The package's own models live in `Fomoxa.Networking.Messaging`. They are generat
 | `BoolValue`, `I8Value`, `U8Value`, `I16Value`, `U16Value`, `I32Value`, `U32Value`, `I64Value`, `U64Value`, `F32Value`, `F64Value`, `StringValue` | A primitive collection element | Not sent on its own |
 | `TransformFrame` | Rounded transforms of every object that moved in one tick | Unreliable |
 | `TransformSettle` | Final transform | Reliable ordered |
+| `TransformAuthority`, `AnimatorAuthority` | Whether the owner decides a `NetworkTransform` or a `NetworkAnimator` | Reliable ordered |
 | `AnimatorState` | `NetworkAnimator` state | Reliable ordered |
 | `SceneLoad`, `SceneUnload`, `SceneLoaded` | Network scenes | Reliable ordered |
 | `TickPing`, `TickPong` | Clock synchronization | Unreliable |

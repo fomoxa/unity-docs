@@ -68,7 +68,28 @@ Mỗi client sau đó đặt object của nó vào bản scene đó ở phía m�
 
 ## Factory và pooling <a href="#factories-and-pooling" id="factories-and-pooling"></a>
 
-Một prefab có thể có factory tạo và trả lại instance của nó trên client, cho phép dùng pooling:
+### Pool có sẵn <a href="#built-in-pool" id="built-in-pool"></a>
+
+Bật Pooled trên `NetworkObject` của prefab để giữ các instance của nó lại cho lần dùng sau, trên server và trên client. Warmup Count đặt số instance mỗi bên tạo trước: server khi nó start, client mỗi lần kết nối của nó start. Mỗi bên hủy các instance trong pool khi nó dừng. Không có giới hạn trên; pool rỗng thì tạo instance mới.
+
+Trên server, lấy một instance từ pool thay vì gọi `Instantiate`, rồi spawn nó:
+
+```csharp
+NetworkObject bullet = manager.Prefabs.Take(bulletPrefab, muzzle.position, muzzle.rotation);
+manager.ServerManager.Spawn(bullet, peerId);
+```
+
+`Take(prefab, position, rotation, scene = default)` trả về một instance inactive đặt ở pose đó trong scene đang active, hoặc trong scene Unity của network scene instance được truyền vào; `Spawn` bật nó lên. Instance đã lấy mà không spawn thì trả lại bằng `manager.Prefabs.Return(instance)`. `Take` ném `ArgumentException` với prefab chưa đăng ký hoặc không bật pool, và với network scene instance mà server này không có, và `InvalidOperationException` với instance còn đang load. `Return` ném `InvalidOperationException` với instance đang spawn.
+
+Khi một object có pool despawn, sau `OnStopServer` hoặc `OnStopClient`, instance trở về pool của bên đó thay vì bị hủy. Client lấy instance từ pool của nó khi spawn của prefab tới. Instance tạo bằng `Instantiate` cũng trở về pool khi despawn. Các instance đang chờ là con inactive của một object `Fomoxa Pool` dưới `NetworkManager`.
+
+Khi một instance được dùng lại, package đặt lại position và rotation theo pose mới, scale theo prefab, vận tốc và vận tốc góc của các component `Rigidbody` và `Rigidbody2D`, và trạng thái nội bộ của các component của package (`NetworkTransform`, `NetworkAnimator`, lịch sử prediction). Field đánh dấu `[NetworkState]`, collection và field của riêng bạn giữ giá trị của lần dùng trước, nên hãy đặt lại chúng trong `OnStopServer` và `OnStopClient`.
+
+Prefab có pool không thể có thêm factory: `SetFactory` và `Register` với factory ném `ArgumentException` cho nó.
+
+### Factory <a href="#factories" id="factories"></a>
+
+Thay vào đó, một prefab có thể có factory tạo và trả lại instance của nó trên client, ví dụ một pool do bạn tự viết:
 
 ```csharp
 using System.Collections.Generic;
@@ -107,12 +128,12 @@ Client gọi `Take` khi một message spawn của prefab viên đạn tới và 
 
 `SetFactory` đọc prefab id và fingerprint từ chính prefab. Prefab có thể đã nằm trong Collected Prefabs hoặc field Prefabs, và `SetFactory` chạy trước hay sau `Awake` của `NetworkManager` đều cho cùng kết quả. Mỗi prefab có nhiều nhất một factory: gọi `SetFactory` lần nữa với factory khác sẽ ném `<prefab> already has a factory`.
 
-Factory chỉ áp dụng trên client. Trên server, `Spawn` vẫn nhận instance do bạn tạo, và `Despawn` hủy nó.
+Factory chỉ áp dụng trên client. Trên server, `Spawn` vẫn nhận instance do bạn tạo, và `Despawn` hủy nó, trừ khi prefab bật pool.
 
 Nếu client không có tham chiếu tới prefab, ví dụ vì nó nạp prefab sau từ Addressables, hãy đăng ký factory theo id: `manager.Prefabs.Register(FomoxaPrefabs.BulletId, FomoxaPrefabs.BulletFingerprint, Take, Return)`. Các hằng số lấy từ `FomoxaPrefabs.cs`, và fingerprint phải khớp với prefab mà server spawn. Prefab đăng ký theo id như vậy không được nằm thêm trong Collected Prefabs hay field Prefabs.
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
-`NetworkObject` lồng nhau không được hỗ trợ, và mỗi `NetworkManager` có prefab registry riêng. Client không thể spawn object; nó yêu cầu server spawn bằng một RPC.
+Mỗi `NetworkManager` có prefab registry riêng. Client không thể spawn object; nó yêu cầu server spawn bằng một RPC. Prefab có `NetworkObject` lồng nhau và việc đổi cha lúc chạy được mô tả ở [object cha và object lồng nhau](parenting.md).
 
 Về object được spawn, xem [NetworkObject](network-object.md), [ownership](ownership.md) và [observer](observers.md). [Tham chiếu ServerManager](../reference/server-manager.md) liệt kê các member liên quan tới spawn, và [tích hợp Editor](../advanced/editor-integration.md) mô tả cách Editor gán id.

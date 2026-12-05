@@ -4,15 +4,7 @@ This file collects the questions that the documentation could not settle from th
 
 ## Unclear API
 
-### Local peer id on a client
-Question: Should a client be able to read its own peer id? `ClientObjects.LocalPeerId` exists but `ClientManager.Objects` is internal.
-Why it matters: Games that compare `NetworkObject.OwnerId` with "me" have to use `IsOwner` instead. Documented as "the client does not expose its own peer id".
-Source examined: `Runtime/Core/ClientManager.cs`, `Runtime/Core/Objects/ClientObjects.cs`.
-
-### UDP listener limits in Fomoxa.Net
-Question: Does the bundled `Fomoxa.Net.dll` limit the number of UDP peers per listener (the `csharp` source has `PeerCeiling = 1024` and a per-peer queue of 64 datagrams)?
-Why it matters: A real server capacity limit that the UDP page does not mention, because the bundled DLL was not inspected.
-Source examined: `Runtime/Plugins/Fomoxa.Net.dll` (binary only).
+None open.
 
 ## Missing implementation
 
@@ -39,8 +31,3 @@ Resolution: The documentation is kept in its own repository, outside the package
 Source: The task names `PhysicsWorld`, `PhysicsWorld3D` and `PhysicsWorld2D`.
 Existing docs: The code names them `IPhysicsWorld` and `IPhysicsWorld2D`, both extending `IPhysicsSimulation`.
 Resolution: The documentation uses the names in the code.
-
-### Stale reconcile states
-Source: `InputSlot.HoldPending` keeps the newest pending state, but after it has been handled, an older state that arrives late is held and handled again. Its tick is usually no longer in the history, so it counts as a mismatch and causes a correction from an older server state.
-Existing docs: `prediction/reconciliation.md` says a state for a tick without a prediction counts as a mismatch, and does not describe this case.
-Resolution: Not resolved; needs a decision on whether late states should be ignored.

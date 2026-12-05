@@ -202,6 +202,8 @@ Vòng lặp ở trên ngủ giữa các frame để tiến trình không quay v�
 
 `ServerManager.Spawn(entity, ownerId)` spawn một `StandaloneEntity` giống cách nó spawn một `NetworkObject` trong Unity. Hãy đặt `Position`, `Rotation`, `Scale`, `Scene`, `DespawnWithOwner` và `Visibility` trước lời gọi, vì message spawn mang chúng. `Despawn`, `ChangeOwner` và [`MoveToScene`](../objects/scenes.md#move-an-object-to-another-instance) hoạt động như trong Unity. Server từ chối entity không phải `StandaloneEntity`, và prefab id chưa đăng ký với `StandalonePrefabs`.
 
+`ServerManager.SetParent` đổi cha của các entity đã spawn, và factory có thể dựng [entity lồng](../objects/parenting.md#console-server) bằng `AddNested` trước khi object gốc spawn; `Spawn` của object gốc khi đó spawn cả chúng. Bật `LagCompensated` trên các entity mà phát bắn có thể trúng, và `ServerManager.Rewind` đưa body của chúng lùi lại như mô tả ở [lag compensation](../physics/lag-compensation.md#console-server).
+
 `Scene` đặt entity vào một bản network scene, giới hạn observer của nó ở các peer đã load bản đó, và cũng chọn các physics world của bản đó. Entity để `Scene` là `default`, như entity của một boot scene, dùng các physics world mặc định.
 
 ## Raw message <a href="#raw-messages" id="raw-messages"></a>

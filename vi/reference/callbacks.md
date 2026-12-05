@@ -10,6 +10,7 @@ Mọi event và callback đều được phát trên main thread của Unity, t�
 | `OnRemoteConnectionState` | `ServerManager` | `ConnectionStateArgs` | Trạng thái kết nối của một client thay đổi |
 | `OnClientConnectionState` | `ClientManager` | `ConnectionStateArgs` | Trạng thái của client thay đổi |
 | `OnTransferring` | `ClientManager` | `TransferringArgs` | Server chuyển client sang server khác; phát trước khi object của client despawn và trước `Stopped` |
+| `OnLocalPeerAssigned` | `ClientManager` | `ulong`, peer id của client | Server đã chấp nhận client; phát trước khi spawn của các object tới |
 
 `ServerConnectionStateArgs` có một member duy nhất, `ServerState State`. `TransferringArgs` có `string Address` và `ushort Port`, server mà client chuyển tới. `ConnectionStateArgs` có các member sau:
 

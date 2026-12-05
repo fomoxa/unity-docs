@@ -6,7 +6,7 @@ Fomoxa for Unity (`com.fomoxa.networking`) là package networking theo mô hình
 
 | | |
 |---|---|
-| Package | `com.fomoxa.networking` 0.7.0 |
+| Package | `com.fomoxa.networking` 0.8.0 |
 | Unity | 6000.5 trở lên |
 | Giấy phép | Apache-2.0 |
 | Trình sinh code đi kèm | `fomoxac` v0.2.3, Windows x64, Linux x64 và macOS |
@@ -31,7 +31,7 @@ Fomoxa for Unity (`com.fomoxa.networking`) là package networking theo mô hình
 
 Package kết nối các peer qua UDP, TCP hoặc WebSocket, và một server có thể lắng nghe trên nhiều transport cùng lúc. UDP có thể được mã hoá, client WebGL gửi được cùng các datagram mã hoá đó qua WebSocket, và client native dùng được TLS trên TCP và WebSocket. Server có thể xác thực peer trước khi peer bắt đầu, kick peer kèm lý do, hoặc chuyển peer sang server khác. Host mode nối client của người chơi host vào server qua một kết nối trong cùng tiến trình thay vì qua socket.
 
-Network object được spawn từ prefab hoặc đặt sẵn trong scene. Mỗi object có thể có một owner, và mức hiển thị khác nhau với từng peer. Client gọi server và server gọi client qua RPC khai báo bằng attribute. Mỗi behaviour có thể đánh dấu field là state, được gửi bằng delta encoding, `NetworkTransform` gửi transform có interpolation và teleport, còn `NetworkAnimator` gửi các parameter của Animator. Network scene có thể được load cho mọi người hoặc chỉ cho một số peer.
+Network object được spawn từ prefab hoặc đặt sẵn trong scene, có thể chứa network object lồng bên trong, được server đổi cha, và lấy từ một pool có sẵn. Mỗi object có thể có một owner, và mức hiển thị khác nhau với từng peer. Client gọi server và server gọi client qua RPC khai báo bằng attribute. Mỗi behaviour có thể đánh dấu field là state, được gửi bằng delta encoding, `NetworkTransform` gửi transform có interpolation và teleport, còn `NetworkAnimator` gửi các parameter của Animator. Network scene có thể được load cho mọi người hoặc chỉ cho một số peer. Để thử trúng, server có thể đưa object lùi về chỗ client đã thấy chúng bằng lag compensation.
 
 Package còn có client-side prediction với input, reconciliation và replay, kể cả rollback physics 3D và 2D của Unity. Client WebGL kết nối qua WebSocket của trình duyệt.
 

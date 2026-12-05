@@ -74,8 +74,9 @@ Trên transport mã hóa, mọi lần thử lại dùng lại vé kết nối c�
 | `Spawned` | Các object đã spawn trên client này, theo object id. Giá trị là `INetworkEntity`; trong Unity mỗi giá trị là một `NetworkObject`. |
 | `Rtt` | Round-trip time tới server; 0 với client của host |
 | `IsReplaying` | True khi client đang replay input trong lúc reconciliation |
+| `LocalPeerId` | Peer id của chính client; 0 trước khi server chấp nhận nó |
 
-`NetworkObject.IsOwner` cho biết client này có sở hữu một object hay không. Client không cung cấp peer id của chính nó, nên hãy xác định ownership qua `IsOwner`.
+`NetworkObject.IsOwner` cho biết client này có sở hữu một object hay không. `ClientManager.LocalPeerId` là peer id server cấp cho client này, cùng giá trị server thấy ở `peerId` của client và ở `OwnerId` của các object của nó. Nó bằng 0 cho tới khi server chấp nhận client và lại bằng 0 sau khi client dừng; `OnLocalPeerAssigned` báo giá trị mới. Chuyển server hay kết nối lại có thể cho client một peer id khác.
 
 ## Message <a href="#messages" id="messages"></a>
 

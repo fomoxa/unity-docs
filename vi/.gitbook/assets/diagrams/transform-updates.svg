@@ -39,7 +39,7 @@
   <line x1="315.0" y1="280.0" x2="515.0" y2="280.0" stroke="#0E9F6E" stroke-width="1.5"/>
   <line x1="315.0" y1="274.0" x2="315.0" y2="286.0" stroke="#0E9F6E" stroke-width="1.5"/>
   <line x1="515.0" y1="274.0" x2="515.0" y2="286.0" stroke="#0E9F6E" stroke-width="1.5"/>
-  <text x="415.0" y="302.0" font-family="Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#065F46" text-anchor="middle">hiển thị lùi tối đa Interpolation Ticks (2) tick so với snapshot mới nhất,</text>
+  <text x="415.0" y="302.0" font-family="Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#065F46" text-anchor="middle">hiển thị chậm Interpolation Ticks (2) tick so với ViewTick,</text>
   <text x="415.0" y="320.0" font-family="Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#6B7280" text-anchor="middle">đi giữa các giá trị đã nhận, qua chỗ #12 bị mất</text>
   <path d="M 30.0 342.0 L 66.0 342.0" fill="none" stroke="#2F6FEB" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4" marker-end="url(#arrow-2F6FEB)"/>
   <text x="76.0" y="346.0" font-family="Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#1F2937" text-anchor="start">update unreliable, mang số tick</text>

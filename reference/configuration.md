@@ -41,6 +41,7 @@ The [NetworkManager](../connections/network-manager.md) guide explains what each
 | Max Input Lead | `int` | 30 | at least 1 |
 | Prediction History | `int` | 64 | at least 1 |
 | Reconcile Interval | `int` | 1 | at least 1 |
+| Lag Compensation History Seconds | `float` | 1 | at least 0.05 |
 | Physics | `NetworkPhysics` | none; the manager adds a `RigidbodyPhysics` | |
 
 A value outside its range throws when the manager starts.
@@ -60,6 +61,9 @@ A value outside its range throws when the manager starts.
 | Scene Object Id | `ulong` | assigned by the Editor for scene objects |
 | Despawn With Owner | `bool` | true; read when the owner leaves |
 | Visibility | `NetworkVisibility` | `Rule`; read when observers are recalculated |
+| Pooled | `bool` | false |
+| Warmup Count | `int` | 0, at least 0 |
+| Lag Compensated | `bool` | false; read at the end of every tick, and turning it off drops the history |
 
 ## NetworkTransform
 
@@ -76,6 +80,8 @@ A value outside its range throws when the manager starts.
 | Smoothing Time | `float` | 0.1 |
 | Draw Corrections | `bool` | false |
 | Correction Seconds | `float` | 2, at least 0.1 |
+| Owner Authority | `bool` | false |
+| Owner Interpolation Ticks | `int` | 1, at least 0 |
 
 ## NetworkAnimator
 
@@ -83,6 +89,13 @@ A value outside its range throws when the manager starts.
 |---|---|---|
 | Animator | `Animator` | the one on the same GameObject |
 | Float Step | `float` | 0.01 |
+| Owner Authority | `bool` | false |
+
+## NetworkHitboxes
+
+| Field | Type | Default |
+|---|---|---|
+| Hitboxes | `Transform[]` | empty |
 
 ## WebSocketNetworkTransport
 

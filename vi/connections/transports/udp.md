@@ -22,6 +22,8 @@ manager.ClientManager.StartConnection("203.0.113.10", 7777);
 | Mã phiên | Mỗi datagram bắt đầu bằng một mã 8 byte do server cấp, nên datagram dài hơn frame của nó 8 byte. Client giữ session khi địa chỉ nguồn đổi, ví dụ khi điện thoại chuyển từ wifi sang dữ liệu di động. Mã này không được mã hóa và không xác thực client; [UDP mã hóa](encrypted-udp.md) mã hóa và xác thực mọi datagram. |
 | Địa chỉ | Host name hoặc địa chỉ IP, và port. Client dùng địa chỉ phân giải được đầu tiên, ưu tiên IPv4. |
 | Server | Bind port trên mọi interface IPv4. Port 0 chọn một port trống. |
+| Giới hạn peer | 1024 địa chỉ nguồn cho mỗi server, tính cả client còn đang handshake. Khi bảng đầy, datagram từ địa chỉ mới bị bỏ, và một địa chỉ rời bảng khi kết nối của nó đóng. |
+| Hàng đợi nhận | 64 datagram cho mỗi peer giữa hai lần nhận của server. Khi cái thứ 65 tới, cái cũ nhất bị bỏ. |
 | Chặn | Không bao giờ chặn. |
 
 ## Vòng đời <a href="#lifecycle" id="lifecycle"></a>

@@ -22,6 +22,8 @@ manager.ClientManager.StartConnection("203.0.113.10", 7777);
 | Session identifier | Every datagram starts with an 8-byte identifier that the server assigns, so a datagram is 8 bytes longer than its frame. A client keeps its session when its source address changes, for example when a phone moves from wifi to mobile data. The identifier is not encrypted and does not authenticate the client; [encrypted UDP](encrypted-udp.md) encrypts and authenticates every datagram. |
 | Addressing | A host name or an IP address, and a port. The client uses the first resolved address, IPv4 first. |
 | Server | Binds the port on all IPv4 interfaces. Port 0 picks a free port. |
+| Peer limit | 1024 source addresses per server, counting clients that are still in the handshake. Datagrams from a new address are dropped while the table is full, and an address leaves it when its connection closes. |
+| Receive queue | 64 datagrams per peer between two receives of the server. When a 65th arrives, the oldest one is dropped. |
 | Blocking | Never blocks. |
 
 ## Lifecycle

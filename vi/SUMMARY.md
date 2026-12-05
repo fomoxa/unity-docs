@@ -54,6 +54,7 @@
 * [Ownership](objects/ownership.md)
 * [Observer](objects/observers.md)
 * [Network scene](objects/scenes.md)
+* [Object cha và object lồng nhau](objects/parenting.md)
 
 ## Messaging
 
@@ -82,6 +83,7 @@
 * [NetworkBody](physics/physics-body.md)
 * [Truy vấn physics](physics/queries.md)
 * [Contact event](physics/contacts.md)
+* [Lag compensation](physics/lag-compensation.md)
 * [Kiến trúc physics](physics/architecture.md)
 
 ## Triển khai

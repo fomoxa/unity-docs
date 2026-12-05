@@ -124,6 +124,7 @@ Manager đọc các field này một lần, trong `Awake`. Thay đổi chúng tr
 | Field | Mặc định | Ý nghĩa |
 |---|---|---|
 | Physics | không có | Component physics. Khi trống, manager tự thêm một `RigidbodyPhysics` với Simulate Physics tắt. |
+| Lag Compensation History Seconds | 1 | Server giữ pose lùi về bao xa cho [lag compensation](../physics/lag-compensation.md); tối thiểu 0.05 |
 
 `RigidbodyPhysics` có một field là Simulate Physics, mặc định tắt. Khi bật, manager step physics của Unity mỗi tick một lần và bật rollback physics. Package tùy chọn [Rapier](../rapier/overview.md) thêm `RapierPhysics` làm lựa chọn thứ hai. Server và client phải dùng cùng một backend; xem [physics](../physics/overview.md#turning-it-on).
 

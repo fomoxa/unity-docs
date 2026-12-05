@@ -13,6 +13,7 @@
 | `Tick` | `uint` | The local tick counter, increased at the start of every tick |
 | `ServerTick` | `uint` | On a manager running a server, equal to `Tick`. Otherwise the client's estimate of the server tick, 0 until the first clock answer. |
 | `PredictionTick` | `uint` | On a manager running a server, equal to `Tick`. Otherwise, in the Tick mode, the tick the client's input is for, and in the Variable mode the estimated server tick; 0 until the first clock answer. |
+| `ViewTick` | `double` | On a manager running a server, equal to `Tick`. Otherwise, once `ClockSynced`, the client's estimate of the server tick that its newest data carries, with a fraction, which [NetworkTransform](../synchronization/transform.md#client-behavior) and [lag compensation](../physics/lag-compensation.md) use; before that, `Tick`. |
 | `ClockSynced` | `bool` | True on a manager running a server. Otherwise true once the client has received a clock answer from its server. |
 
 ## Events

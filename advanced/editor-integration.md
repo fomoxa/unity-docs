@@ -63,7 +63,7 @@ The registration of fields needs their generated model, so it appears once the c
 
 The prefab step runs when a prefab is imported or saved in the Editor, from the menu, and before every player build, but not on imports in batch mode.
 
-For every prefab under `Assets` that has a `NetworkObject`, the step assigns the prefab id from the asset GUID unless Explicit Prefab Id is on, and clears any scene object id on the prefab asset. It checks that the `NetworkObject` is on the root, that there is no nested `NetworkObject`, that there are at most 256 `NetworkBehaviour` components, and that the id is neither 0 nor used by another prefab.
+For every prefab under `Assets` that has a `NetworkObject`, the step assigns the prefab id from the asset GUID unless Explicit Prefab Id is on, and clears any scene object id on the prefab asset. It checks that a `NetworkObject` is on the root, that each `NetworkObject` of the prefab, the [nested](../objects/parenting.md#nested-objects) ones included, has at most 256 `NetworkBehaviour` components of its own and does not combine a `NetworkTransform` with Owner Authority with a behaviour that [predicts](../synchronization/transform.md#letting-the-owner-decide), and that the id is neither 0 nor used by another prefab.
 
 The step writes `<Generated Folder>/FomoxaPrefabList.asset` and `<Generated Folder>/FomoxaPrefabs.cs`. Its errors are logged, and during a build they fail the build.
 

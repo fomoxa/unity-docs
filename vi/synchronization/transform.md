@@ -18,7 +18,7 @@ Ngoài việc di chuyển object, không cần code gì thêm.
 
 Server lấy mẫu vị trí, góc xoay và tỉ lệ local sau mỗi tick.
 
-<figure><img src="../.gitbook/assets/diagrams/transform-updates.svg" alt="Một dòng thời gian các tick 10 tới 16 của server. Object di chuyển trong các tick 10 tới 13, và server gửi một bản cập nhật unreliable cho mỗi tick đó. Bản cập nhật của tick 12 bị mất. Tới tick 14 object đã dừng, và server gửi một settle reliable với giá trị cuối chính xác. Client nhận bản cập nhật của tick 10, 11 và 13 và hiển thị object lùi tối đa Interpolation Ticks, mặc định 2, so với snapshot mới nhất, đi giữa các giá trị đã nhận qua chỗ tick 12 bị mất."><figcaption><p>Các bản cập nhật trong lúc object di chuyển, một settle khi nó dừng, và client đi theo chậm hơn một chút.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/diagrams/transform-updates.svg" alt="Một dòng thời gian các tick 10 tới 16 của server. Object di chuyển trong các tick 10 tới 13, và server gửi một bản cập nhật unreliable cho mỗi tick đó. Bản cập nhật của tick 12 bị mất. Tới tick 14 object đã dừng, và server gửi một settle reliable với giá trị cuối chính xác. Client nhận bản cập nhật của tick 10, 11 và 13 và hiển thị object chậm Interpolation Ticks, mặc định 2, so với ViewTick, đi giữa các giá trị đã nhận qua chỗ tick 12 bị mất."><figcaption><p>Các bản cập nhật trong lúc object di chuyển, một settle khi nó dừng, và client đi theo chậm hơn một chút.</p></figcaption></figure>
 
 Khi object di chuyển, server gửi một bản cập nhật cho mỗi tick mà một phần được đồng bộ đã rời giá trị gửi lần trước quá ngưỡng của nó. Các bản cập nhật này là unreliable và mang tick. Khi object dừng, server gửi một message settle trên channel reliable với giá trị cuối cùng chính xác, nên một bản cập nhật bị mất không bao giờ khiến object dừng sai chỗ. Client cũng nhận một settle với giá trị hiện tại khi object spawn và mỗi khi nó bắt đầu observe object.
 
@@ -36,9 +36,11 @@ Khi Rapier mô phỏng một object, hãy di chuyển nó qua [NetworkBody](../p
 
 ## Hành vi trên client <a href="#client-behavior" id="client-behavior"></a>
 
-Client giữ một danh sách ngắn các snapshot đã nhận và hiển thị object chậm tối đa Interpolation Ticks (mặc định 2) so với snapshot mới nhất, nội suy tuyến tính vị trí và tỉ lệ và nội suy cầu góc xoay. Một settle thay thế danh sách và đặt object vào giá trị của nó ngay lập tức.
+Client giữ một danh sách ngắn các snapshot đã nhận và hiển thị object chậm Interpolation Ticks (mặc định 2) so với `TimeManager.ViewTick`, ước lượng của client về tick server mà dữ liệu mới nhất của nó mang theo. Vị trí và tỉ lệ được nội suy tuyến tính, góc xoay được nội suy cầu. Mọi object ở xa trên một client được hiển thị ở cùng một thời điểm, và server tìm lại được thời điểm đó cho [lag compensation](../physics/lag-compensation.md). Khi chưa có snapshot mới hơn, object đứng ở snapshot mới nhất; nó không được ngoại suy. Một settle thay thế danh sách và đặt object vào giá trị của nó ngay lập tức.
 
-Client áp giá trị vào vị trí, góc xoay và tỉ lệ local, nên object phải có cùng parent trên server và client để các giá trị mang cùng ý nghĩa.
+Ngay sau khi kết nối, trước khi đồng hồ của client đồng bộ với server, object đi theo snapshot mới nhất, không bao giờ chậm hơn nó quá Interpolation Ticks.
+
+Client áp giá trị vào vị trí, góc xoay và tỉ lệ local, nên object phải có cùng parent trên server và client để các giá trị mang cùng ý nghĩa. Hãy đổi parent trên server bằng [`ServerManager.SetParent`](../objects/parenting.md), lời gọi này báo cho cả client.
 
 ## Interpolation <a href="#interpolation" id="interpolation"></a>
 
@@ -137,7 +139,7 @@ Một object không thể vừa được dự đoán vừa do owner quyết, vì
 | Position Threshold | 0.01 | Quãng đường vị trí phải di chuyển trước khi được đưa vào bản cập nhật |
 | Rotation Threshold | 0.1 | Góc, tính bằng độ, mà góc xoay phải quay trước khi được đưa vào bản cập nhật |
 | Scale Threshold | 0.01 | Mức thay đổi tỉ lệ phải đạt trước khi được đưa vào bản cập nhật |
-| Interpolation Ticks | 2 | Số tick tối đa client hiển thị object chậm so với snapshot mới nhất |
+| Interpolation Ticks | 2 | Số tick client hiển thị object chậm so với `ViewTick`; server dùng cùng giá trị cho lag compensation |
 | Visual | không có | Transform con được làm mượt sau các lần sửa prediction |
 | Smoothing Time | 0.1 | Số giây để Visual quay về vị trí nghỉ |
 | Owner Authority | tắt | Cho client của owner quyết định transform, bắt đầu từ lúc spawn |
@@ -147,6 +149,6 @@ Một object không thể vừa được dự đoán vừa do owner quyết, vì
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
-Trừ khi bật Owner Authority, transform chỉ đi từ server tới client, và client chỉ có thể di chuyển một networked object cho người khác thấy thông qua RPC hoặc input. Giá trị được replicate trong không gian local, và việc đổi parent của object được replicate lúc chạy không được replicate. Chuyển động chưa rời giá trị gửi lần trước quá ngưỡng chỉ được gửi khi object dừng lại. Trên host, transform của server được hiển thị nguyên trạng, không có interpolation cho góc nhìn của host.
+Trừ khi bật Owner Authority, transform chỉ đi từ server tới client, và client chỉ có thể di chuyển một networked object cho người khác thấy thông qua RPC hoặc input. Giá trị được replicate trong không gian local, và việc đổi parent chỉ được replicate khi đi qua `ServerManager.SetParent`. Chuyển động chưa rời giá trị gửi lần trước quá ngưỡng chỉ được gửi khi object dừng lại. Trên host, transform của server được hiển thị nguyên trạng, không có interpolation cho góc nhìn của host.
 
 [Replication](../concepts/replication.md) giải thích message transform nằm ở đâu so với các message khác, [tổng quan prediction](../prediction/overview.md) cho thấy `NetworkTransform` trên một nhân vật được dự đoán, và [tham chiếu component](../reference/components.md#networktransform) liệt kê các member của nó.

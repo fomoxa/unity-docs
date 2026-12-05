@@ -50,7 +50,7 @@ Trong trường hợp này client log `Fomoxa stopped the client: object mismatc
 | Loại | Kiểm tra |
 |---|---|
 | `UnknownPrefab` | Client không có prefab nào mang prefab id đó. Gán Collected Prefabs cho `NetworkManager` của client, và build client với server từ cùng một trạng thái project. |
-| `IncompatiblePrefab` | Prefab có tồn tại nhưng danh sách component `NetworkBehaviour` của nó khác nhau giữa server và client. Build lại cả hai. |
+| `IncompatiblePrefab` | Prefab có tồn tại nhưng danh sách component `NetworkBehaviour` của nó, hoặc các component `NetworkObject` lồng của nó, khác nhau giữa server và client. Build lại cả hai. |
 | `UnknownSceneObject` | Scene của client không có object nào mang scene object id đó. Lưu scene sau khi thêm `NetworkObject` vào, rồi build lại. |
 | `IncompatibleSceneObject` | Danh sách `NetworkBehaviour` của scene object khác nhau giữa hai bản build. |
 | `UnknownScene` | Client không load được một network scene mà server yêu cầu. Kiểm tra scene có trong bản build và trong Collected Scenes. |

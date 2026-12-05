@@ -59,13 +59,13 @@ Server bản mới hơn có thể gửi một giá trị không có trong danh s
 | Giá trị | Ý nghĩa |
 |---|---|
 | `UnknownPrefab` | Không có prefab đã đăng ký nào mang prefab id của message spawn |
-| `IncompatiblePrefab` | Danh sách `NetworkBehaviour` của prefab khác với của server |
+| `IncompatiblePrefab` | Danh sách `NetworkBehaviour` của prefab, hoặc của một [object lồng](../objects/parenting.md#nested-objects) của nó, khác với của server |
 | `UnknownSceneObject` | Không có scene object nào mang scene object id của message spawn |
 | `IncompatibleSceneObject` | Danh sách `NetworkBehaviour` của scene object khác với của server |
 | `UnknownScene` | Một network scene không load được |
-| `DuplicateObject` | Message spawn cho một object id mà client đã có |
-| `UnknownObject` | Message cho một object id mà client không có, trong trường hợp bắt buộc phải có |
-| `InvalidSpawn` | Message spawn hoặc chuyển scene mà client không áp dụng được, như state không decode được, scene client chưa load hoặc lệnh chuyển một scene object |
+| `DuplicateObject` | Message spawn cho một object id mà client đã có, hoặc spawn lần hai cùng một object lồng |
+| `UnknownObject` | Message cho một object id mà client không có, trong trường hợp bắt buộc phải có, kể cả cha của một spawn hay của một lần đổi cha |
+| `InvalidSpawn` | Message spawn, chuyển scene hoặc đổi cha mà client không áp dụng được, như state không decode được, scene client chưa load, lệnh chuyển một scene object, cha ở scene khác hoặc nằm trong cây con của chính object, đổi cha của một scene object hay một object lồng, hoặc scene object lồng không nằm dưới instance của cha nó |
 | `InvalidMessage` | Object message hoặc scene message không decode được |
 
 ## SendResult <a href="#sendresult" id="sendresult"></a>

@@ -171,7 +171,7 @@ def transform_updates(language):
     canvas.line(x_of(11) + 45, client_y + 34, x_of(11) + 45, client_y + 46, green, 1.5)
     canvas.line(x_of(13) + 45, client_y + 34, x_of(13) + 45, client_y + 46, green, 1.5)
     canvas.text((x_of(11) + x_of(13)) / 2 + 45, client_y + 62,
-                t('shown up to Interpolation Ticks (2) behind the newest snapshot,', 'hiển thị lùi tối đa Interpolation Ticks (2) tick so với snapshot mới nhất,'),
+                t('shown Interpolation Ticks (2) behind ViewTick,', 'hiển thị chậm Interpolation Ticks (2) tick so với ViewTick,'),
                 12, 600, 'middle', KINDS['client'][2])
     canvas.text((x_of(11) + x_of(13)) / 2 + 45, client_y + 80,
                 t('moving between received values over the lost #12', 'đi giữa các giá trị đã nhận, qua chỗ #12 bị mất'),

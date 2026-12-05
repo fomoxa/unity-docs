@@ -2,7 +2,7 @@
 
 ## NetworkObject
 
-`public sealed class NetworkObject : MonoBehaviour, INetworkEntity` in `Fomoxa.Unity`, marked `[DisallowMultipleComponent]` and explained in the [NetworkObject](../objects/network-object.md) guide. `INetworkEntity` is the interface through which layer 1 handles the object, so a `NetworkObject` can be passed wherever the managers take an `INetworkEntity`.
+`public sealed class NetworkObject : MonoBehaviour, INetworkEntity, IRewindTargets` in `Fomoxa.Unity`, marked `[DisallowMultipleComponent]` and explained in the [NetworkObject](../objects/network-object.md) guide. `INetworkEntity` is the interface through which layer 1 handles the object, so a `NetworkObject` can be passed wherever the managers take an `INetworkEntity`. `IRewindTargets` gives layer 1 the poses that [lag compensation](../physics/lag-compensation.md) rewinds.
 
 | Member | Type | Description |
 |---|---|---|
@@ -20,6 +20,9 @@
 | `Body2D` | `NetworkBody2D` | The body of the `Rigidbody2D` on this GameObject; invalid when its Simulated is off |
 | `Bodies` | `IReadOnlyList<NetworkBody>` | Every body of the object, the body on this GameObject first; empty before the spawn. See [several bodies](../physics/overview.md#several-bodies) |
 | `Bodies2D` | `IReadOnlyList<NetworkBody2D>` | The same for `Rigidbody2D` |
+| `Pooled` | `bool` | Instances of the prefab are pooled ([built-in pool](../objects/spawning.md#built-in-pool)); set on the prefab |
+| `WarmupCount` | `int` | Pooled instances created in advance on each side |
+| `LagCompensated` | `bool` | Get and set. The server records the pose of the object's bodies or hitboxes each tick for [lag compensation](../physics/lag-compensation.md). |
 
 ### NetworkVisibility
 

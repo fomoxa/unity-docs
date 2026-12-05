@@ -9,7 +9,7 @@ Trang này nói về các component và asset trong `Fomoxa.Unity` ngoài `Netwo
 | Member | Type | Mô tả |
 |---|---|---|
 | `SyncPosition`, `SyncRotation`, `SyncScale` | `bool` | Những phần được replicate; chỉ đọc |
-| `InterpolationTicks` | `int` | Số tick client hiển thị chậm so với snapshot mới nhất; chỉ đọc |
+| `InterpolationTicks` | `int` | Số tick client hiển thị object chậm so với `TimeManager.ViewTick`, cũng dùng cho lag compensation; chỉ đọc |
 | `Visual` | `Transform` | Đọc và ghi. Object con được làm mượt sau các lần sửa prediction. |
 | `SmoothingTime` | `float` | Đọc và ghi; giá trị âm thành 0 |
 | `Teleport()` | `void` | Trên server, khiến client nhảy tới transform tiếp theo thay vì interpolate. Ở nơi khác không làm gì. |
@@ -40,7 +40,19 @@ Trang này nói về các component và asset trong `Fomoxa.Unity` ngoài `Netwo
 |---|---|---|
 | `Animator` | `Animator` | `Animator` được replicate |
 | `FloatStep` | `float` | Bước làm tròn parameter float; chỉ đọc |
-| `SetTrigger(string triggerName)`, `SetTrigger(int hash)` | `void` | Kích hoạt một trigger và, trên server, replicate nó. Ném `ArgumentException` với trigger không tồn tại. |
+| `SetTrigger(string triggerName)`, `SetTrigger(int hash)` | `void` | Kích hoạt một trigger và replicate nó từ bên đang quyết định animation. Ném `ArgumentException` với trigger không tồn tại, và `InvalidOperationException` trên server trong lúc owner quyết định. |
+| `OwnerAuthority` | `bool` | Client của owner có quyết định animation hay không, xem [cho owner quyết định](../synchronization/animator.md#letting-the-owner-decide). Trước khi spawn nó đặt giá trị ban đầu; sau khi spawn chỉ server đặt được, và đặt nó trên client ném `InvalidOperationException`. |
+| `OwnerStateFilter` | `AnimatorStateFilter` | Đọc và ghi trên server. Được gọi cho mỗi state từ owner; trả `false` để bỏ nó. `null` chấp nhận mọi state. |
+
+`public delegate bool AnimatorStateFilter(AnimatorState accepted, AnimatorState incoming)` trong `Fomoxa.Networking` là type của `OwnerStateFilter`. `AnimatorState` là system model trong `Fomoxa.Networking.Messaging` mang animation, với `Layout`, `Speed`, `Floats`, `Ints`, `Bools`, `Triggers`, `LayerWeights` và `LayerStates`.
+
+## NetworkHitboxes <a href="#networkhitboxes" id="networkhitboxes"></a>
+
+`public sealed class NetworkHitboxes : MonoBehaviour`, đánh dấu `[DisallowMultipleComponent]` và `[RequireComponent(typeof(NetworkObject))]`, được giải thích trong [lag compensation](../physics/lag-compensation.md#choose-the-objects).
+
+| Member | Type | Mô tả |
+|---|---|---|
+| `Hitboxes` | `IReadOnlyList<Transform>` | Đọc và ghi. Các transform mà server đưa lùi lại khi rewind object; `null` thành danh sách rỗng. |
 
 ## Component contact <a href="#contact-components" id="contact-components"></a>
 

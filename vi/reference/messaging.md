@@ -102,13 +102,17 @@ Các model của chính package nằm trong `Fomoxa.Networking.Messaging`. Chún
 | Model | Mục đích | Channel |
 |---|---|---|
 | `MessageBundle`, `BundleEntry` | Nhiều message trong một frame | Unreliable |
+| `ObjectFrame` | Nhiều object message cùng message id, mỗi mục reliable có số thứ tự riêng; xem [hàng đợi gửi và bundle](../concepts/networking-model.md#send-queue-and-bundles) | Unreliable; các mục reliable được xác nhận từng cái |
+| `ReliableObjectFrame` | Một dãy object message reliable cùng message id dưới một số thứ tự | Reliable ordered |
+| `FragmentStart`, `FragmentPart` | Một message reliable bị chia qua nhiều bundle | Reliable ordered |
+| `SessionClose` | Lý do server đưa ra khi đóng kết nối của một client | Reliable ordered |
 | `ReliableAck` | Acknowledgement cho message reliable | Unreliable |
 | `PeerLeave` | Một client rời đi | Unreliable |
 | `LocalPeer` | Peer id của client, tick rate và physics backend | Reliable ordered |
 | `PeerTransfer` | Server mà client được chuyển tới, vé của nó, và vé kết nối cho [UDP mã hóa](../connections/transports/encrypted-udp.md#server-transfers) | Reliable ordered |
 | `TransferTicket` | Nội dung của một vé từ `TransferTickets` | Không gửi riêng |
 | `ConnectToken`, `ConnectTokenSecret`, `ConnectionGrant` | Token từ `ConnectTokens`, phần kín của nó, và vé kết nối mang token cùng các khoá phiên | Không gửi riêng |
-| `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove` | Vòng đời object | Reliable ordered |
+| `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectNestedSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove`, `ObjectParentChange` | Vòng đời object, [object lồng và object cha](../objects/parenting.md) | Reliable ordered |
 | `StateDelta`, `StateResync` | Delta của state, và yêu cầu state đầy đủ từ client | Reliable ordered |
 | `CollectionChanges` | Các thao tác gọi trên một collection trong một tick | Reliable ordered |
 | `CollectionContent`, `CollectionResync` | Toàn bộ nội dung của một collection, và yêu cầu nội dung đó từ client | Reliable ordered |
@@ -116,6 +120,7 @@ Các model của chính package nằm trong `Fomoxa.Networking.Messaging`. Chún
 | `BoolValue`, `I8Value`, `U8Value`, `I16Value`, `U16Value`, `I32Value`, `U32Value`, `I64Value`, `U64Value`, `F32Value`, `F64Value`, `StringValue` | Một phần tử collection kiểu nguyên thuỷ | Không gửi riêng |
 | `TransformFrame` | Transform đã làm tròn của mọi object di chuyển trong một tick | Unreliable |
 | `TransformSettle` | Transform cuối cùng | Reliable ordered |
+| `TransformAuthority`, `AnimatorAuthority` | Owner có quyết định một `NetworkTransform` hay một `NetworkAnimator` hay không | Reliable ordered |
 | `AnimatorState` | State của `NetworkAnimator` | Reliable ordered |
 | `SceneLoad`, `SceneUnload`, `SceneLoaded` | Network scene | Reliable ordered |
 | `TickPing`, `TickPong` | Đồng bộ đồng hồ | Unreliable |
