@@ -123,7 +123,7 @@ m_Rigidbody2D.AddForce ( new Vector2 ( Mathf.Sign ( transform.localScale.x ) * m
 public sealed partial class NetworkPlayer : NetworkBehaviour
 ```
 
-Nửa phần input của class, viết cho `com.fomoxa.networking` 0.7.0:
+Nửa phần input của class, viết cho `com.fomoxa.networking` 0.8.0:
 
 ```csharp
 [NetworkInput]

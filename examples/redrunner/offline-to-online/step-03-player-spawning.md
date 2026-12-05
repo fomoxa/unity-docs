@@ -218,7 +218,7 @@ public sealed class NetworkPlayer : NetworkBehaviour
 }
 ```
 
-`NetworkObject.IsOwner` is already valid in `OnStartClient`. The package does not give a client its own peer id, so ownership is how a client finds its local character.
+`NetworkObject.IsOwner` is already valid in `OnStartClient`, and ownership is how a client finds its local character. A client can also read its own peer id from [`ClientManager.LocalPeerId`](../../../connections/client.md#objects-and-timing); this step does not need it.
 
 Add `NetworkGame` to the `Network Manager` object, with the `NetworkManager` in Manager and `RedRunner.prefab` in Player Prefab. The default spawn point, (7.24, 12.59), is where the scene character used to stand.
 

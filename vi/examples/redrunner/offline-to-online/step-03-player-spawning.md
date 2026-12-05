@@ -218,7 +218,7 @@ public sealed class NetworkPlayer : NetworkBehaviour
 }
 ```
 
-`NetworkObject.IsOwner` đã hợp lệ trong `OnStartClient`. Package không cho client biết peer id của chính nó, nên ownership là cách client tìm nhân vật cục bộ của mình.
+`NetworkObject.IsOwner` đã hợp lệ trong `OnStartClient`, và ownership là cách client tìm nhân vật cục bộ của mình. Client cũng đọc được peer id của chính nó qua [`ClientManager.LocalPeerId`](../../../connections/client.md#objects-and-timing); bước này không cần tới nó.
 
 Thêm `NetworkGame` vào object `Network Manager`, với `NetworkManager` trong Manager và `RedRunner.prefab` trong Player Prefab. Điểm spawn mặc định, (7.24, 12.59), là chỗ nhân vật trong scene từng đứng.
 
