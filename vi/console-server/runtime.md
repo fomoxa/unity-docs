@@ -1,112 +1,138 @@
-# Runtime
+# Viết server
 
-Trang này viết một server console cho game ở [project đầu tiên của bạn](../getting-started/tutorial/project-setup.md): mỗi người chơi một capsule, state `PlayerStats` với bộ đếm số lần nhảy, và một RPC `Jump` không tham số. Client Unity build từ hướng dẫn đó kết nối tới nó mà không cần sửa.
+Trang này viết một server console cho game trong [project đầu tiên](../getting-started/tutorial/project-setup.md): mỗi người chơi là một capsule, một state `PlayerStats` có bộ đếm số lần nhảy, và một RPC `Jump` không tham số. Class `Player` trở thành class dùng chung mà cả project Unity lẫn project console cùng biên dịch, và client Unity build từ project kết nối tới server console như kết nối tới một server Unity.
 
-## Entity và behaviour <a href="#entities-and-behaviours" id="entities-and-behaviours"></a>
+## Class dùng chung <a href="#shared-classes" id="shared-classes"></a>
 
-Trên console, một network object là một `StandaloneEntity`, và logic mạng của nó nằm trong các class `EntityBehaviour`. `EntityBehaviour` có các callback của `NetworkBehaviour`: `OnStartServer`, `OnStopServer`, `OnStartClient`, `OnStopClient`, các callback đổi owner và `OnReconciled`, cùng `IsPredicting`, `IsReplaying` và `ReconcileCount`. Console không có bước Editor nào đọc field, nên `EntityBehaviour` đăng ký RPC, state và input bằng code, với model: `OnRegisterRpcs`, `OnRegisterState`, `OnRegisterInput`, và các method `SendServerRpc`, `SendObserversRpc`, `SendTargetRpc` nhận adapter của một model hoặc tên một RPC.
+Class dùng chung kế thừa `NetworkBehaviour` trong namespace `Fomoxa.Networking` và là `partial`. File chính của nó chỉ dùng API server, .NET và code của bạn; project console biên dịch file đó. File thứ hai của cùng class chứa những gì chỉ Unity chạy được, như vẽ, đọc input và âm thanh; chỉ project Unity biên dịch file này.
 
-Prefab `Player` của hướng dẫn có một `NetworkTransform` và một behaviour `Player`, theo thứ tự đó. Entity console có một behaviour cho mỗi cái, theo cùng thứ tự:
+`Player` của tutorial di chuyển transform của nó và vẽ một nút bằng `OnGUI`. Hãy tách nó thành hai file. `Assets/Network/Player.cs` chứa phần mạng:
 
 ```csharp
 using System.Numerics;
 using Fomoxa.Networking;
-using Fomoxa.Networking.Standalone;
-using FomoxaStateModels;
-using Generated;
 
 namespace MyGame.Network
 {
-    public sealed class PlayerEntity : StandaloneEntity
+    [NetworkStateModel("PlayerStats")]
+    public sealed partial class Player : NetworkBehaviour
     {
-        public PlayerEntity()
-            : this(new PlayerTransform(), new Player())
+        [NetworkState(OnChanged = nameof(OnJumpsChanged))]
+        private uint jumps;
+
+        public override void OnStartClient()
         {
+            Log.Info($"player {NetworkObject.ObjectId} spawned, owner {NetworkObject.OwnerId}, mine: {NetworkObject.IsOwner}, jumps: {jumps}");
         }
 
-        private PlayerEntity(PlayerTransform transform, Player player)
-            : base(FomoxaPrefabs.PlayerId, new EntityBehaviour[] { transform, player })
-        {
-            player.Entity = this;
-        }
-    }
-
-    public sealed class PlayerTransform : EntityBehaviour, ITransformReceiver
-    {
-        public PlayerTransform()
-        {
-            SyncTransform(new TransformSync(new TransformSyncSettings(true, true, false, 0.01f, 0.1f, 0.01f)), this);
-        }
-
-        public void ResetReceive()
-        {
-        }
-
-        public void Receive(in TransformSample sample)
-        {
-        }
-    }
-
-    public sealed class Player : EntityBehaviour
-    {
-        private readonly PlayerStats stats = new PlayerStats();
-
-        public StandaloneEntity Entity { get; set; }
-
-        protected override void OnRegisterState(NetworkState state)
-        {
-            state.Use(PlayerStatsNetAdapter.Instance, stats);
-        }
-
-        protected override void OnRegisterRpcs(NetworkRpcs rpc)
-        {
-            rpc.OnServer(nameof(Jump), peerId => Jump());
-        }
-
+        [ServerRpc]
         private void Jump()
         {
-            Entity.Position += Vector3.UnitY;
-            stats.Jumps++;
+            NetworkObject.Position += Vector3.UnitY;
+            jumps++;
+        }
+
+        private void OnJumpsChanged(uint previous, uint current)
+        {
+            Log.Info($"player {NetworkObject.ObjectId} jumps: {previous} -> {current}");
         }
     }
 }
 ```
 
-`Player` của Unity khai báo state là field `jumps` và đặt tên model là `PlayerStats` bằng `[NetworkStateModel("PlayerStats")]`, nên Editor sinh `FomoxaStateModels.PlayerStats` có property `Jumps` trong `Generated/StateModels/`. Console biên dịch file đó và đăng ký nó bằng `state.Use`, nên gửi đúng những byte mà server Unity gửi.
-
-`PlayerTransform` thay chỗ `NetworkTransform`. `SyncTransform(sync, receiver)` cho behaviour một `TransformSync` và gửi tư thế của entity mang nó, với cùng luật như `NetworkTransform`. Hãy dùng thiết lập của `NetworkTransform` trên prefab: có đồng bộ vị trí, góc xoay và scale hay không, rồi ba ngưỡng. `ITransformReceiver` được gọi trên client console; server để trống. `TransformSync.Teleport()` làm việc giống `NetworkTransform.Teleport()`.
-
-Server chỉ đọc `Position`, `Rotation` và `Scale` của entity sau khi một trong các setter của chúng được gọi, trong lúc [body Rapier](physics.md) của entity di chuyển, và sau `Teleport()`. Sau đó server đọc tiếp sau mỗi tick tới khi đã gửi bản settle. Entity đứng yên không bị đọc lần nào. Hai loại entity được đọc sau mỗi tick:
-
-- class override getter của `Position`, `Rotation` hoặc `Scale`, vì khi đó giá trị có thể đổi mà không qua setter;
-- entity có body của một physics backend khác Rapier.
-
-Để gửi một tư thế không phải của entity, hãy truyền `ITransformSource` của bạn vào `SyncTransform(sync, source, receiver)`. Server gọi `ReadLocal` của nó sau mỗi tick.
-
-`EntityBehaviour` không giữ tham chiếu tới entity của nó, nên entity tự truyền chính nó cho các behaviour, như trên.
-
-### Prefab <a href="#prefabs" id="prefabs"></a>
-
-Client kiểm tra một lần spawn theo prefab id và fingerprint, rồi giao message của behaviour index *n* cho `NetworkBehaviour` thứ *n* của prefab. Vì vậy entity console phải khớp prefab:
-
-- prefab id và fingerprint lấy từ các hằng số `FomoxaPrefabs` được sinh ra;
-- các behaviour theo thứ tự các component `NetworkBehaviour` của prefab, tức thứ tự Inspector hiển thị, con đứng sau cha;
-- mỗi behaviour đăng ký các model mà Editor sinh từ field và RPC của bản Unity tương ứng.
-
-RPC có tham số được khớp theo model sinh ra của nó trong `RpcModels/`. Hãy đăng ký nó bằng adapter của model đó, ví dụ `rpc.OnServer(PlayerFireNetAdapter.Instance, (peerId, fire) => Fire(fire.Yaw))` cho `[ServerRpc] void Fire(ulong peerId, float yaw)` của Unity, rồi đọc tham số từ các property của model. RPC không tham số được tìm theo tên đầy đủ của type behaviour và tên method, như các `RpcModels` được sinh đã đăng ký, nên hãy cho behaviour console cùng namespace và tên class với bản Unity, như `MyGame.Network.Player` ở trên.
-
-## Chương trình <a href="#program" id="program"></a>
+`Assets/Network/Player.Unity.cs` chứa nút bấm:
 
 ```csharp
-using System;
-using System.Diagnostics;
-using System.IO;
+using UnityEngine;
+
+namespace MyGame.Network
+{
+    public sealed partial class Player
+    {
+        private void OnGUI()
+        {
+            if (NetworkObject == null || !NetworkObject.IsOwner)
+            {
+                return;
+            }
+
+            GUILayout.BeginArea(new Rect(10, 70, 160, 30));
+            if (GUILayout.Button("Jump"))
+            {
+                SendJumpServerRpc();
+            }
+
+            GUILayout.EndArea();
+        }
+    }
+}
+```
+
+Những gì khác so với tutorial:
+
+- `transform.position += Vector3.up` thành `NetworkObject.Position += Vector3.UnitY`. `Vector3` giờ là `System.Numerics.Vector3`, và `NetworkObject.Position` là tư thế của network object: `Transform` trong Unity, tư thế riêng của object ở console.
+- `Debug.Log` thành `Log.Info`, ghi vào Console của Unity khi ở Unity và ra standard output khi ở console.
+- `OnGUI` chuyển sang file Unity. Unity vẫn gọi nó như trước.
+
+State và RPC giữ nguyên, nên Editor sinh ra đúng các model `PlayerStats` và `PlayerJump` như trước. Ở console, source generator thêm vào class cùng code đăng ký và cùng `SendJumpServerRpc`. `OnStartClient` và `OnJumpsChanged` biên dịch được ở console nhưng không bao giờ chạy ở đó, vì console không chạy client.
+
+### Gọi code Unity từ code dùng chung <a href="#calling-unity-code-from-shared-code" id="calling-unity-code-from-shared-code"></a>
+
+Khi code dùng chung cần kích hoạt một việc chỉ Unity làm, hãy khai báo một method `partial` không có thân trong file dùng chung và cài nó trong file Unity:
+
+```csharp
+[ServerRpc]
+private void Jump()
+{
+    NetworkObject.Position += Vector3.UnitY;
+    jumps++;
+    Jumped();
+}
+
+partial void Jumped();
+```
+
+```csharp
+partial void Jumped()
+{
+    GetComponent<AudioSource>().Play();
+}
+```
+
+C# bỏ lời gọi ở nơi không có file nào cài method đó, nên ở console `Jump` không gọi gì cả. Method partial dùng theo cách này trả về `void` và không có tham số `out`.
+
+### Thứ thay API Unity trong code dùng chung <a href="#what-replaces-the-unity-api-in-shared-code" id="what-replaces-the-unity-api-in-shared-code"></a>
+
+| Unity | API server |
+|---|---|
+| `transform.position`, `rotation`, `localPosition`, `localRotation`, `localScale` | `NetworkObject.Position`, `Rotation`, `LocalPosition`, `LocalRotation`, `LocalScale` |
+| `transform.parent`, `SetParent` | `NetworkObject.Parent`, `SetParent(parent, keepWorldPose)` |
+| `GetComponent<T>`, `TryGetComponent` | `GetBehaviour<T>`, `TryGetBehaviour<T>`, `GetBehaviours<T>(list)`, tìm trong các network behaviour của object |
+| `gameObject.SetActive`, `activeInHierarchy` | `NetworkObject.Active`, `ActiveInTree` |
+| `Instantiate` | `NetworkManager.Prefabs.Take(prefabId, position, rotation)`, rồi `ServerManager.Spawn` |
+| `Destroy` | `ServerManager.Despawn` |
+| `obj == null` cho object đã bị hủy | `NetworkObject.IsSpawned`. Ở console, object đã despawn không bằng `null` |
+| `CompareTag` | `TryGetBehaviour<T>` với một kiểu behaviour đánh dấu object |
+| `FindObjectsByType` | `NetworkManager.FindBehaviours<T>(list)` |
+| `Time.deltaTime`, `Time.time` trong code tick | `TimeManager.TickDelta`, `TimeManager.TickTime` |
+| Coroutine, `Invoke`, `WaitForSeconds` | `TimeManager.OnTick` và một trường [`TickTimer`](reference.md#ticktimer) |
+| `Random.Range`, `Random.value` | Một trường [`SeededRandom`](reference.md#seededrandom) |
+| `Mathf`, `Vector3.MoveTowards`, `Quaternion.LookRotation` | `MathF` và `Math` của .NET, `System.Numerics`, và [`FomoxaMath`](reference.md#fomoxamath) |
+| `Debug.Log`, `LogWarning`, `LogError`, `LogException` | `Log.Info`, `Warning`, `Error`, `Exception` |
+| Trường `[SerializeField]` | Trường public có giá trị khởi tạo là giá trị dùng ở console; trong Unity, Inspector sửa chúng |
+| `Rigidbody2D`, `Physics2D`, `OnCollisionEnter2D` | Body, world và các component tiếp xúc mô tả trong [physics](physics.md) |
+| `Animator.SetTrigger`, `SetBool`, `SetFloat` | Các method cùng tên của [`NetworkAnimator`](reference.md#built-in-components) |
+
+Góc trong API server tính bằng radian, và phép quay theo quy ước của `System.Numerics`. Trường có `[SerializeField]` và các attribute `Header`, `Range` hay `Tooltip` thuộc về file Unity, vì console không biên dịch chúng.
+
+## Chương trình <a href="#the-program" id="the-program"></a>
+
+`Server~/Program.cs`:
+
+```csharp
 using System.Numerics;
-using System.Threading;
 using Fomoxa.Networking;
 using Fomoxa.Networking.Sessions;
-using Fomoxa.Networking.Standalone;
-using Fomoxa.Networking.Transports;
 using Generated;
 using MyGame.Network;
 
@@ -114,128 +140,155 @@ namespace MyGame.Server
 {
     public static class Program
     {
-        public static void Main()
+        public static int Main(string[] args)
         {
-            var registry = new FomoxaRegistry();
-            FomoxaAdapters.RegisterAll(registry);
+            ServerRunnerOptions options = ServerRunnerOptions.Parse(args);
+            options.Registry = new FomoxaRegistry();
+            FomoxaAdapters.RegisterAll(options.Registry);
 
-            var prefabs = new StandalonePrefabs();
-            prefabs.Register(FomoxaPrefabs.PlayerId, FomoxaPrefabs.PlayerFingerprint, () => new PlayerEntity());
+            var runner = new ServerRunner(options);
+            NetworkManager manager = runner.NetworkManager;
+            manager.Prefabs.Register(FomoxaPrefabs.PlayerId, FomoxaPrefabs.PlayerFingerprint, () => new NetworkBehaviour[] { new NetworkTransform(), new Player() });
 
-            var clock = Stopwatch.StartNew();
-            NetworkRuntime runtime = StandaloneRuntime.Create(
-                registry,
-                new NetworkSettings(),
-                new UdpTransportFactory(),
-                prefabs,
-                new StandaloneBehaviours(),
-                new SceneFileDirectory(Path.Combine(AppContext.BaseDirectory, "Scenes")),
-                () => clock.Elapsed,
-                NetworkLog.Console);
-
-            runtime.ServerManager.OnRemoteConnectionState += args =>
+            manager.ServerManager.OnRemoteConnectionState += connection =>
             {
-                if (args.State == ConnectionState.Started)
+                if (connection.State == ConnectionState.Started)
                 {
-                    var player = new PlayerEntity { Position = new Vector3(args.PeerId * 2f, 0f, 0f) };
-                    runtime.ServerManager.Spawn(player, args.PeerId);
+                    NetworkObject player = manager.Prefabs.Take(FomoxaPrefabs.PlayerId, new Vector3(connection.PeerId * 2f, 0f, 0f), Quaternion.Identity);
+                    manager.ServerManager.Spawn(player, connection.PeerId);
                 }
             };
 
-            runtime.ServerManager.StartConnection(7777);
-            Console.WriteLine($"server listening on port {runtime.ServerManager.Port}");
-
-            TimeSpan last = clock.Elapsed;
-            while (true)
-            {
-                TimeSpan now = clock.Elapsed;
-                runtime.BeginFrame(now, (now - last).TotalSeconds);
-                runtime.EndFrame();
-                last = now;
-                Thread.Sleep(1);
-            }
+            return runner.Run();
         }
     }
 }
 ```
 
-Chạy nó bằng `dotnet run --project Server~ -c Release`, khởi động một client từ hướng dẫn Unity và bấm Jump: capsule đi lên và bộ đếm tăng, đúng như với server Unity.
+`ServerRunnerOptions.Parse` đọc `-port` và `-logFile` từ dòng lệnh. `FomoxaAdapters.RegisterAll` đăng ký các codec được sinh, việc mà project Unity làm qua `FomoxaUnityRegistration`. Hàm dựng `ServerRunner` tạo `NetworkManager`, phần đăng ký prefab cho nó biết cách dựng một player, và handler kết nối spawn một player cho mỗi client, như launcher của tutorial. `Run` khởi động server và trả về exit code khi server dừng.
 
-## StandaloneRuntime.Create <a href="#standaloneruntimecreate" id="standaloneruntimecreate"></a>
+Chạy bằng `dotnet run --project Server~ -c Release`, mở một client của tutorial và bấm **Jump**: capsule đi lên và Console của client in số lần nhảy mới, như với server Unity.
+
+### ServerRunnerOptions <a href="#serverrunneroptions" id="serverrunneroptions"></a>
+
+`Parse` đọc ba giá trị từ dòng lệnh. Mọi tham số khác trong `args` giữ nguyên thứ tự trong `Remaining`, dành cho tùy chọn của riêng bạn:
+
+| Thành viên | Nghĩa |
+|---|---|
+| `Port` | Giá trị của `-port <number>`, 7777 nếu không có. Cổng 0 để hệ thống chọn một cổng trống |
+| `LogFile` | Giá trị của `-logFile <path>`, hoặc `null` để ghi ra standard output. Tạo `ServerRunner` sẽ tạo mới hoặc ghi đè file |
+| `Remaining` | Các tham số còn lại |
+
+`Parse` ném `ArgumentException` cho một tùy chọn thiếu giá trị, một tùy chọn truyền hai lần, và một cổng không phải số nguyên từ 0 tới 65535.
+
+`Main` đặt các giá trị còn lại sau `Parse`:
+
+| Thành viên | Mặc định | Nghĩa |
+|---|---|---|
+| `Registry` | `null` | Registry mà `FomoxaAdapters.RegisterAll` điền. Bắt buộc |
+| `Settings` | `new NetworkSettings()` | Các giá trị mà Inspector của `NetworkManager` giữ trong Unity: tick rate, kích thước hàng đợi, timeout, prediction và physics backend. Dùng đúng tick rate và physics backend của client. Timing mode phải là `TimingMode.Tick` |
+| `Transport` | `new UdpTransportFactory()` | `UdpTransportFactory`, `TcpTransportFactory`, `WebSocketTransportFactory`, hoặc một `MultiTransportFactory` nghe trên nhiều transport |
+| `Physics` | `null` | Physics của server, ví dụ một `RapierScenes`; `null` nếu không có. Xem [physics](physics.md) |
+| `SceneFolder` | `Scenes` cạnh file thực thi | Nơi đọc các scene file, theo tên `<scene id>.fomoxascene` |
+| `BootScenes` | rỗng | Các scene id có scene object tồn tại từ đầu, mô tả [bên dưới](#scene-objects-and-boot-scenes) |
+| `Listen` | `true` | `Run` có bắt đầu nghe trên `Port` hay không |
+| `StopOnSignal` | `true` | `SIGTERM` và `SIGINT` có dừng server hay không |
+
+### ServerRunner <a href="#serverrunner" id="serverrunner"></a>
+
+| Thành viên | Nghĩa |
+|---|---|
+| `ServerRunner(ServerRunnerOptions options)` | Tạo `NetworkManager`, transport và log của nó theo các tùy chọn. Ném `ArgumentNullException` khi `options` hay `Registry` là `null`, và `ArgumentException` khi timing mode không phải `Tick` |
+| `NetworkManager` | Manager của server. Đăng ký prefab và handler sự kiện trên nó trước `Run` |
+| `int Run()` | Bắt đầu nghe khi `Listen` bật, chạy các tick tới khi server dừng, ngừng nghe và trả về 0. Khi mở cổng nghe thất bại hoặc một tick ném exception, nó ghi exception vào log, ngừng nghe và trả về 1. Gọi lần hai ném `InvalidOperationException` |
+| `void Stop()` | Cho `Run` trả về sau frame hiện tại. Gọi được từ bất kỳ luồng nào |
+
+`Run` in `server listening on port <port>` khi bắt đầu và `server stopped` khi dừng êm. Giữa hai tick, tiến trình ngủ tới lúc tick kế tiếp tới hạn, nên server rảnh gần như không tốn thời gian CPU.
+
+Khi `StopOnSignal` bật, `SIGTERM` và `SIGINT` gọi `Stop`; đó là các tín hiệu mà `docker stop`, Kubernetes và Ctrl+C gửi. Hãy tắt nó khi chương trình của bạn tự xử lý các tín hiệu này, ví dụ để rút hết người chơi trước khi dừng, rồi gọi `Stop` khi đã sẵn sàng. Hãy tắt `Listen` khi chương trình tự bắt đầu nghe bằng `manager.ServerManager.StartConnection(port)`, ví dụ sau khi đã đăng ký với matchmaker. Gọi nó trên luồng đang chạy `Run`, ví dụ trong một handler của `TimeManager.OnTick`.
+
+### Log <a href="#logging" id="logging"></a>
+
+`NetworkManager.Log` và property `Log` của mỗi behaviour ghi từng dòng ra standard output, hoặc vào file của `-logFile`. `Info` ghi nguyên message; `Warning`, `Error` và `Exception` thêm tiền tố `Warning: `, `Error: ` và `Exception: `. Package ghi cảnh báo và lỗi của chính nó vào cùng chỗ đó.
+
+## Prefab <a href="#prefabs" id="prefabs"></a>
+
+Client Unity kiểm một lần spawn bằng prefab id và fingerprint, rồi chuyển message của behaviour index *n* cho `NetworkBehaviour` thứ *n* của prefab. `PrefabRegistry.Register` khai báo cùng prefab đó ở console:
 
 ```csharp
-public static NetworkRuntime Create(
-    FomoxaRegistry registry,
-    NetworkSettings settings,
-    ITransportFactory transport,
-    StandalonePrefabs prefabs,
-    StandaloneBehaviours behaviours,
-    ISceneFiles scenes,
-    Func<TimeSpan> clock,
-    NetworkLog log,
-    IPhysicsScenes physics = null,
-    IReadOnlyList<uint> bootScenes = null)
+manager.Prefabs.Register(FomoxaPrefabs.PlayerId, FomoxaPrefabs.PlayerFingerprint, () => new NetworkBehaviour[] { new NetworkTransform(), new Player() });
 ```
 
-| Tham số | Ý nghĩa |
-|---|---|
-| `registry` | Một `FomoxaRegistry` được `FomoxaAdapters.RegisterAll` sinh ra điền sẵn |
-| `settings` | Các giá trị mà Inspector của `NetworkManager` giữ trong Unity: tick rate, timing mode, kích thước queue, timeout, thiết lập prediction và physics backend. Hãy dùng tick rate mà client mong đợi. |
-| `transport` | `UdpTransportFactory`, `TcpTransportFactory`, `WebSocketTransportFactory`, hoặc một `MultiTransportFactory` lắng nghe nhiều loại cùng lúc |
-| `prefabs` | Các prefab id mà runtime có thể spawn, mỗi cái kèm fingerprint và một factory |
-| `behaviours` | Factory cho behaviour của scene object, theo tên đầy đủ của type Unity của chúng |
-| `scenes` | Nơi lấy scene file. `SceneFileDirectory(folder)` đọc `<scene id>.fomoxascene` từ một thư mục. |
-| `clock` | Một đồng hồ đơn điệu |
-| `log` | Nơi warning và error đi tới. `NetworkLog.Console` ghi ra standard error; `new NetworkLog(exception, warning, error)` gửi chúng đi nơi khác. |
-| `physics` | Một `IPhysicsScenes`, hoặc null cho server không có physics; xem [physics](physics.md) |
-| `bootScenes` | Các scene id có scene object tồn tại từ đầu, như mô tả bên dưới |
+- Prefab id và fingerprint lấy từ các hằng `FomoxaPrefabs` được sinh.
+- Hàm trả về các behaviour mới, mỗi cái cho một component `NetworkBehaviour` của prefab, theo thứ tự Inspector hiển thị, con sau cha. `NetworkTransform`, `NetworkAnimator`, `NetworkTrigger2D`, `NetworkCollision2D`, bản 3D của chúng và `ObserverRange` là component `NetworkBehaviour` nên cũng được tính.
+- Các component dựng sẵn nhận giá trị Inspector qua tham số hàm dựng, ví dụ `new NetworkTransform(syncRotation: false, syncScale: true)`.
 
-Kết quả là một `NetworkRuntime`, giữ `ServerManager`, `ClientManager` và `TimeManager` mà code Unity truy cập qua `NetworkManager`. Mọi thứ trong các trang [server](../connections/server.md) và [client](../connections/client.md) đều áp dụng cho chúng, trừ những gì liên quan tới object Unity.
+{% hint style="warning" %}
+Không có gì so danh sách này với prefab. Khi các behaviour khác thứ tự so với trên prefab, mỗi behaviour nhận RPC và state của một behaviour khác, và server không báo lỗi. Hãy sửa danh sách mỗi khi bạn thêm, bỏ hay đổi thứ tự component `NetworkBehaviour` trên prefab.
+{% endhint %}
 
-## Vòng lặp frame <a href="#the-frame-loop" id="the-frame-loop"></a>
+`PrefabOptions` giữ các giá trị trong Inspector của `NetworkObject` trên prefab:
 
-`NetworkRuntime` không tự làm gì. Hãy gọi `BeginFrame(now, elapsedSeconds)` rồi `EndFrame()` một lần mỗi frame của vòng lặp. `BeginFrame` chạy mọi tick đến hạn, theo thứ tự mô tả trong [tick và thời gian](../concepts/tick.md#order-of-one-tick), còn `EndFrame` gửi những gì timing mode Variable đã xếp hàng. Gọi sai thứ tự, hoặc từ bên trong một tick event, sẽ ném exception.
+```csharp
+manager.Prefabs.Register(FomoxaPrefabs.BulletId, FomoxaPrefabs.BulletFingerprint, () => new NetworkBehaviour[] { new NetworkTransform(), new Bullet() },
+    new PrefabOptions { Pooled = true, WarmupCount = 32 });
+```
 
-Vòng lặp ở trên ngủ giữa các frame để tiến trình không quay vòng. Mỗi frame chạy mọi tick đến hạn, tối đa `NetworkSettings.MaxTicksPerFrame`, nên một lần ngủ dài hơn một tick không làm game chậm đi miễn là nó ngắn hơn chừng đó tick.
+| Tùy chọn | Mặc định | Trường Inspector |
+|---|---|---|
+| `DespawnWithOwner` | `true` | Despawn With Owner |
+| `Visibility` | `NetworkVisibility.Rule` | Visibility |
+| `LagCompensated` | `false` | Lag Compensated |
+| `Pooled` | `false` | Pooled |
+| `WarmupCount` | 0 | Warmup Count |
+| `Body2D`, `Body` | `null` | `Rigidbody2D` hoặc `Rigidbody` và collider ở gốc prefab, mô tả trong [physics](physics.md#bodies-of-prefabs) |
 
-## Spawn <a href="#spawning" id="spawning"></a>
+`Register` ném `ArgumentOutOfRangeException` cho prefab id 0 hay `WarmupCount` âm, và `ArgumentException` khi prefab id đã được đăng ký.
 
-`ServerManager.Spawn(entity, ownerId)` spawn một `StandaloneEntity` giống cách nó spawn một `NetworkObject` trong Unity. Hãy đặt `Position`, `Rotation`, `Scale`, `Scene`, `DespawnWithOwner` và `Visibility` trước lời gọi, vì message spawn mang chúng. `Despawn`, `ChangeOwner` và [`MoveToScene`](../objects/scenes.md#move-an-object-to-another-instance) hoạt động như trong Unity. Server từ chối entity không phải `StandaloneEntity`, và prefab id chưa đăng ký với `StandalonePrefabs`.
+### Spawn <a href="#spawning" id="spawning"></a>
 
-`ServerManager.SetParent` đổi cha của các entity đã spawn, và factory có thể dựng [entity lồng](../objects/parenting.md#console-server) bằng `AddNested` trước khi object gốc spawn; `Spawn` của object gốc khi đó spawn cả chúng. Bật `LagCompensated` trên các entity mà phát bắn có thể trúng, và `ServerManager.Rewind` đưa body của chúng lùi lại như mô tả ở [lag compensation](../physics/lag-compensation.md#console-server).
+`NetworkManager.Prefabs.Take(prefabId, position, rotation, scene)` trả về một object của prefab đã đăng ký ở một tư thế, chưa spawn. Truyền nó cho `ServerManager.Spawn(networkObject, ownerId)`, hàm này gửi object tới các client quan sát nó. Hãy đặt `Visibility`, `DespawnWithOwner` và các property khác giữa hai lời gọi, vì message spawn mang theo chúng. `Despawn`, `ChangeOwner`, `SetParent` và [`MoveToScene`](../objects/scenes.md#move-an-object-to-another-instance) làm việc như trong Unity.
 
-`Scene` đặt entity vào một bản network scene, giới hạn observer của nó ở các peer đã load bản đó, và cũng chọn các physics world của bản đó. Entity để `Scene` là `default`, như entity của một boot scene, dùng các physics world mặc định.
+`scene` đặt object vào một network scene instance mà server đã load; việc này giới hạn observer của nó vào các peer đã load instance đó và chọn các physics world của instance đó. `Take` ném `ArgumentException` cho prefab id chưa đăng ký và cho scene mà server này chưa load.
+
+Với prefab có pool, server tạo `WarmupCount` object khi khởi động, `Take` dùng lại một object đã despawn nếu có object đang chờ, và `Despawn` trả object về pool. Object dùng lại nhận tư thế mới, scale bằng một, dữ liệu prediction và animator được đặt lại; các trường `[NetworkState]`, collection và trường của riêng bạn giữ giá trị của lần dùng trước, như [pool dựng sẵn](../objects/spawning.md#built-in-pool) của Unity.
 
 ## Raw message <a href="#raw-messages" id="raw-messages"></a>
 
-Server console xử lý [raw message](../messaging/messages.md) của một `NetworkMessageBehaviour` Unity bằng các model mà Editor đã sinh cho chúng trong `MessageModels/`, được project console biên dịch cùng phần còn lại của Generated Folder. Đăng ký một handler trên `ServerManager.Dispatcher` cho mỗi `[ServerMessage]`, và gửi mỗi `[ClientMessage]` bằng `ServerManager.Send` hoặc `ServerManager.Broadcast` với adapter của model. Với component `Chat` của trang đó, có model `ChatPost` và `ChatShow` trong namespace `FomoxaMessageModels`:
+Một [`NetworkMessageBehaviour`](../messaging/messages.md) dùng chung giống như một `NetworkBehaviour`. Nó không thuộc prefab nào; ở console bạn tạo nó và gán manager cho nó, việc này đăng ký các handler `[ServerMessage]` của nó:
 
 ```csharp
-runtime.ServerManager.Dispatcher.Register(ChatPostNetAdapter.Instance, (peerId, post) =>
-    runtime.ServerManager.Broadcast(ChatShowNetAdapter.Instance, new ChatShow { From = peerId, Text = post.Text }));
+var chat = new Chat { NetworkManager = manager };
 ```
 
-Hãy đăng ký trước `StartConnection`. Property của model là các tham số được gửi, với chữ cái đầu viết hoa. Handler nhận cùng một instance model cho mọi message, nên hãy copy các giá trị bạn muốn giữ. Client console đăng ký trên `ClientManager.Dispatcher` và gửi bằng `ClientManager.Send`.
+Đặt `NetworkManager` về `null` sẽ gỡ các handler. Ở console, handler `[ClientMessage]` không được đăng ký và `SendServerMessage` trả về `SendResult.NotConnected`, vì console không chạy client. Class message dùng chung ghi log qua `NetworkManager.Log`, vì `Debug.Log` không biên dịch được ở console.
+
+## Xác thực <a href="#authentication" id="authentication"></a>
+
+Một [`NetworkAuthenticator`](../connections/authentication.md) dùng chung được gán cho server manager thay cho trường trong Inspector:
+
+```csharp
+manager.ServerManager.Authenticator = new RoomCodeAuthenticator();
+```
+
+Gán nó trước `Run`.
 
 ## Scene object và boot scene <a href="#scene-objects-and-boot-scenes" id="scene-objects-and-boot-scenes"></a>
 
-Một scene object được mô tả bởi scene file của scene chứa nó: scene object id, fingerprint, tư thế, tên đầy đủ của type các behaviour và body của nó. Backend console dựng một `StandaloneEntity` cho nó với các behaviour mà `StandaloneBehaviours` tạo cho những tên type đó:
+Scene object được mô tả trong scene file của scene chứa nó: scene object id, fingerprint, tư thế, tên đầy đủ của các kiểu behaviour và các body. Console tạo behaviour của nó bằng các factory đăng ký cho những kiểu đó:
 
 ```csharp
-var behaviours = new StandaloneBehaviours();
-behaviours.Register("MyGame.Network.Door", () => new Door());
+manager.Prefabs.RegisterSceneBehaviour(() => new Door());
 ```
 
-Tên type không có factory sẽ ném `behaviour type ... is not registered with StandaloneBehaviours` khi scene load.
+Tên đầy đủ của kiểu, ở đây là `MyGame.Network.Door`, là khóa, và class dùng chung có cùng tên đầy đủ ở cả hai project. Hãy đăng ký mọi kiểu behaviour mà scene object dùng. Một kiểu không có factory sẽ ném `InvalidOperationException` với `behaviour type ... is not registered with StandaloneBehaviours` khi scene load. Đăng ký cùng một kiểu hai lần ném `ArgumentException`.
 
-Khi GameObject của một behaviour mang một trong các [body con](physics.md#several-bodies) của scene object, factory có thể nhận body đó. Overload có `BehaviourSite` truyền body của GameObject mang behaviour, và `TryGetBody` trả về false với behaviour mà GameObject không có body riêng:
+Network scene mà server load bằng `ServerManager.Scenes` đọc file của nó khi load. Scene mà client mở trước khi kết nối, như scene game của tutorial, không được load qua mạng. Hãy đưa scene id của nó vào `BootScenes` khi nó có scene object hoặc hình học physics:
 
 ```csharp
-behaviours.Register("MyGame.Network.Wheel", site => site.TryGetBody(out ChildBody body) ? new Wheel(body) : new Wheel(default));
+options.BootScenes = new[] { FomoxaScenes.GameId };
 ```
 
-`Wheel` sau đó có thể truyền `body` cho `SyncTransform` hoặc tìm body trong `Bodies2D`. Hai overload dùng lẫn được cho các tên type khác nhau.
+Server đọc file của các boot scene khi `ServerRunner` được tạo, spawn scene object của chúng khi server khởi động, và nạp hình học của chúng vào các physics world. Client ghép các object đó với scene mà nó đã mở sẵn, như với một server Unity. Hình học của mọi boot scene vào các physics world mặc định, mà object của các boot scene dùng chung, và server gửi các object đó như object không thuộc network scene nào.
 
-Network scene mà server load qua `ServerManager.Scenes` đọc file của nó khi load. Scene mà client mở trước khi kết nối, như scene game của hướng dẫn, không được load qua mạng. Hãy truyền scene id của nó vào `bootScenes` khi nó có scene object hoặc geometry physics: backend đọc file của nó trong `Create`, spawn scene object của nó khi server khởi động, và load geometry của nó vào các physics world. Client khớp những object đó với scene mà họ đã mở sẵn, như với server Unity. Geometry của mọi boot scene vào các physics world mặc định, nơi entity của các boot scene dùng chung, và server gửi những entity đó như object nằm ngoài mọi network scene.
-
-Trang [physics](physics.md) thêm một physics backend, còn [tham chiếu](reference.md) liệt kê các type console và backend contract.
+Trang [physics](physics.md) thêm Rapier, và trang [tham chiếu](reference.md) liệt kê API server.

@@ -118,9 +118,9 @@
 
 * [Overview](console-server/overview.md)
 * [The project](console-server/project.md)
-* [The runtime](console-server/runtime.md)
+* [Writing the server](console-server/runtime.md)
 * [Physics](console-server/physics.md)
-* [Reference](console-server/reference.md)
+* [Server API reference](console-server/reference.md)
 
 ## Examples
 

@@ -36,26 +36,25 @@ def deploy_topology(language):
 @diagram('console-stack')
 def console_stack(language):
     t = lambda english, vietnamese: pick(language, english, vietnamese)
-    canvas = Canvas(920, 330, t('What a console server is made of', 'Console server gồm những gì'))
+    canvas = Canvas(920, 400, t('What a console server is made of', 'Server console gồm những gì'))
     rows = [
-        ('code', t('Your console program', 'Chương trình console của bạn'), t('Main, game rules as EntityBehaviour classes', 'Main, luật game dạng class EntityBehaviour'), ''),
-        ('host', t('Console backend', 'Console backend'), 'StandaloneRuntime, StandaloneEntity', 'Standalone~ (source)'),
-        ('server', t('Layer 1', 'Tầng 1'), 'Fomoxa.Networking', 'Runtime/Core (source)'),
-        ('neutral', t('Libraries', 'Thư viện'), 'Fomoxa.Net, Fomoxa.Attributes', 'Runtime/Plugins'),
+        ('code', t('Your server program', 'Chương trình server của bạn'), t('Main, ServerRunner, prefab registrations', 'Main, ServerRunner, đăng ký prefab'), 'MyGame/Server~/'),
+        ('code', t('Shared game code', 'Code game dùng chung'), t('NetworkBehaviour classes that Unity compiles too', 'Class NetworkBehaviour mà Unity cũng biên dịch'), 'MyGame/Assets/'),
+        ('host', t('Server API, console implementation', 'API server, bản console'), 'ServerRunner, NetworkManager, NetworkObject, NetworkBehaviour', 'com.fomoxa.networking/Standalone~/'),
+        ('server', 'Core', 'Fomoxa.Networking', 'com.fomoxa.networking/Runtime/Core/'),
+        ('neutral', t('Libraries', 'Thư viện'), 'Fomoxa.Net, Fomoxa.Attributes', 'com.fomoxa.networking/Runtime/Plugins/'),
     ]
     for index, (kind, title, body, where) in enumerate(rows):
         y = 30 + index * 66
         fill, stroke, ink = KINDS[kind]
-        canvas.rect(30, y, 600, 50, fill, stroke, 10)
+        canvas.rect(30, y, 570, 50, fill, stroke, 10)
         canvas.text(50, y + 22, title, 13.5, 700, color=ink)
-        canvas.text(50, y + 40, body, 12, 500, color=MUTED, mono=index > 0)
-        if where:
-            canvas.text(650, y + 30, where, 12, 500, color=MUTED, mono=True)
+        canvas.text(50, y + 40, body, 12, 500, color=MUTED, mono=index > 1)
+        canvas.text(620, y + 30, where, 12, 500, color=MUTED, mono=True)
         if index:
-            canvas.arrow([(330, y - 16), (330, y)], LINE)
-    canvas.text(650, 18 + 66, 'com.fomoxa.networking/', 11, 600, color=MUTED, mono=True)
-    canvas.text(30, 300, t('The Unity project stays the source of the models, the prefab ids and fingerprints, and the scene files.',
+            canvas.arrow([(315, y - 16), (315, y)], LINE)
+    canvas.text(30, 370, t('The Unity project stays the source of the models, the prefab ids and fingerprints, and the scene files.',
                            'Project Unity vẫn là nguồn của model, prefab id, fingerprint và scene file.'), 12, color=MUTED)
-    canvas.text(30, 318, t('A console project compiles all of this together with the generated code of the Unity project.',
-                           'Project console biên dịch tất cả những thứ này cùng code sinh ra của project Unity.'), 12, color=MUTED)
+    canvas.text(30, 388, t('Fomoxa.Networking.Console.props builds the console implementation and Core into the assembly Fomoxa.Networking.',
+                           'Fomoxa.Networking.Console.props dựng bản console và Core thành assembly Fomoxa.Networking.'), 12, color=MUTED)
     return canvas

@@ -2,37 +2,45 @@
 
 Server console là một chương trình .NET chạy server của game mà không cần Unity Engine. Client Unity kết nối tới nó như kết nối tới một server Unity: cùng transport, cùng handshake và cùng message. Máy chủ chỉ cần .NET runtime, và tiến trình server không mang theo gì của player Unity.
 
-Logic game phải viết hai lần cho nó, một lần thành component `NetworkBehaviour` cho Unity và một lần thành class `EntityBehaviour` cho console, hoặc chuyển vào một thư viện không tham chiếu Unity mà cả hai cùng gọi. Hãy đọc phần này nếu cái giá đó đáng với game của bạn. Nếu không, hãy chạy server như một player Unity, như mô tả trong [dedicated server](../deploy/dedicated-server.md).
+Bạn viết logic server một lần, dưới dạng class `NetworkBehaviour`, rồi biên dịch cùng các file đó trong project Unity và trong project console. Package có hai bản cài của các class mà những file này dùng, gồm `NetworkBehaviour`, `NetworkObject`, `NetworkManager` và các component dựng sẵn: trong Unity chúng là component trên GameObject, còn trong project console chúng chạy trên Core của package, phần không phụ thuộc engine. Tập kiểu này là API server. Nó dùng `System.Numerics` cho vector và phép quay, có tên và quy tắc riêng, nên class dùng chung không gọi `transform`, `Rigidbody2D` hay `Debug.Log`.
+
+API server có những gì một server game cần: tư thế và cây của network object, spawn, RPC, state, input, physics qua [Rapier](../rapier/overview.md), tham số animator, hẹn giờ, số ngẫu nhiên và log. Code vẽ, phát âm thanh hay đọc input nằm ở file thứ hai của cùng class `partial`, và chỉ Unity biên dịch file đó.
+
+Hãy chọn server console khi logic của server viết được bằng API server và một tiến trình server nhỏ hơn, khởi động nhanh hơn đáng với công sức đó. Nếu không, hãy chạy server như một player Unity, như mô tả trong [dedicated server](../deploy/dedicated-server.md); khi đó code server dùng được mọi API của Unity.
 
 ## Nó gồm những gì <a href="#what-it-is-made-of" id="what-it-is-made-of"></a>
 
-<figure><img src="../.gitbook/assets/diagrams/console-stack.svg" alt="Bốn tầng. Chương trình console của bạn: Main và luật game dạng class EntityBehaviour. Console backend: StandaloneRuntime và StandaloneEntity, đi kèm dạng source trong com.fomoxa.networking/Standalone~. Tầng 1, Fomoxa.Networking, dạng source trong Runtime/Core. Các thư viện Fomoxa.Net và Fomoxa.Attributes trong Runtime/Plugins. Project Unity vẫn là nguồn của model, prefab id, fingerprint và scene file, và project console biên dịch tất cả cùng code sinh ra của project Unity."><figcaption><p>Console server được dựng từ source của package và code sinh ra của project Unity.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/diagrams/console-stack.svg" alt="Năm tầng. Chương trình server của bạn: Main, ServerRunner và phần đăng ký prefab, trong Server~. Code game dùng chung: các class NetworkBehaviour mà project Unity cũng biên dịch, trong Assets. API server bản console: ServerRunner, NetworkManager, NetworkObject, NetworkBehaviour, dạng source trong com.fomoxa.networking/Standalone~. Core, Fomoxa.Networking, dạng source trong Runtime/Core. Các thư viện Fomoxa.Net và Fomoxa.Attributes trong Runtime/Plugins. Project Unity vẫn là nguồn của model, prefab id, fingerprint và scene file."><figcaption><p>Server console biên dịch các class dùng chung và code sinh ra của project Unity với bản console của API server.</p></figcaption></figure>
 
-Package đóng gói backend console dưới dạng mã nguồn trong `Standalone~`, một thư mục Unity không import. Project console biên dịch nó cùng mã nguồn của tầng 1, code sinh ra của project Unity và code riêng của project. Project Unity vẫn là nguồn của model, prefab id và fingerprint, và scene file.
+Package đóng gói bản console dưới dạng mã nguồn trong `Standalone~`, một thư mục Unity không import. Một file project trong thư mục đó dựng nó cùng Core thành assembly tên `Fomoxa.Networking`, và project console của bạn tham chiếu assembly này qua `Fomoxa.Networking.Console.props`. Project của bạn biên dịch các class dùng chung, code sinh ra của project Unity và `Program.cs` của riêng nó. Project Unity vẫn là nguồn của model, prefab id, fingerprint và scene file.
 
 | Trong Unity | Trong server console |
 |---|---|
-| `NetworkManager` | `NetworkRuntime`, do `StandaloneRuntime.Create` tạo và vòng lặp của bạn điều khiển |
-| `NetworkObject` trên prefab | `StandaloneEntity` hoặc class con, do một factory đăng ký theo prefab id tạo ra |
-| `NetworkBehaviour` | `EntityBehaviour`, với cùng callback và cùng phần đăng ký |
-| `NetworkTransform` | `EntityBehaviour.SyncTransform` với một `TransformSync` |
-| `NetworkMessageBehaviour` | Handler trên `ServerManager.Dispatcher` và `Send` hoặc `Broadcast` với các [model message](runtime.md#raw-messages) được sinh |
-| Network scene và scene object | Scene file đọc từ một thư mục; scene object được dựng từ file |
-| `RigidbodyPhysics` | Không có physics của Unity. Physics đến từ một `IPhysicsScenes`, như `RapierScenes` của [Rapier](../rapier/overview.md) |
-
-Backend còn có phía client, nên một chương trình console có thể kết nối tới server như một client, ví dụ để chạy bot hoặc test.
+| `NetworkManager` trong scene | `ServerRunner.NetworkManager`, do một [`ServerRunner`](runtime.md#the-program) tạo từ `ServerRunnerOptions` |
+| Prefab có `NetworkObject` | Một prefab id đăng ký bằng [`PrefabRegistry.Register`](runtime.md#prefabs) cùng một hàm tạo các behaviour của nó |
+| Các trường của `NetworkObject` trong Inspector | `PrefabOptions` |
+| Component `NetworkBehaviour` | Cùng class đó, biên dịch từ cùng file |
+| `NetworkTransform`, `NetworkAnimator`, `ObserverRange` với giá trị trong Inspector | Cùng các class đó, tạo bằng tham số của hàm dựng |
+| Scene object | Scene file do Editor xuất, cùng một factory cho mỗi kiểu behaviour, đăng ký bằng [`RegisterSceneBehaviour`](runtime.md#scene-objects-and-boot-scenes) |
+| `RigidbodyPhysics` | Không có physics của Unity. [Rapier](physics.md) chạy physics, và client dùng `RapierPhysics` |
+| `Debug.Log` | `NetworkManager.Log`, ghi ra standard output hoặc vào file truyền bằng `-logFile` |
 
 ## Yêu cầu <a href="#requirements" id="requirements"></a>
 
-- .NET 8 SDK trở lên, trên nền tảng mà Fomoxa.Net chạy được. Với backend Rapier là Windows x64 hoặc Linux x64.
-- Một project Unity đã sinh code và xuất [scene file](../advanced/editor-integration.md#scene-files), với `com.fomoxa.networking` cài từ Git hoặc clone về, để project console có mã nguồn của nó.
-- C# 9. Tầng 1 và backend console được viết cho phiên bản C# mà Unity biên dịch, nên project console đặt `LangVersion` là 9.0.
+- .NET 8 SDK trở lên.
+- Một project Unity có `com.fomoxa.networking`, đã sinh code và xuất [scene file](../advanced/editor-integration.md#scene-files). Editor ghi `FomoxaStamp.cs` vào thư mục code sinh ra khi xuất scene file; thiếu file này thì project console không build được.
+- Một bản `com.fomoxa.networking` trên đĩa, cùng phiên bản với project Unity, ví dụ bản clone repo Git của nó ở tag phát hành. Bản console được build vào `Build~` bên trong thư mục đó, nên thư mục phải ghi được.
+- C# 9. Core và API server được viết cho phiên bản C# mà Unity biên dịch, nên project console dùng `LangVersion` 9.0.
+- Với physics: package `com.fomoxa.networking.rapier` trên đĩa, ở phiên bản khớp với project Unity.
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
-- Các luật game mà server chạy phải có dưới dạng class `EntityBehaviour`. Package không chạy được `NetworkBehaviour` khi không có Unity.
-- Entity của server phải khớp prefab của client: cùng prefab id, cùng fingerprint, và behaviour theo cùng thứ tự với cùng model, như mô tả trong [runtime](runtime.md#prefabs).
-- Console không có `NetworkAnimator` và không có host mode. Backend console không vẽ gì và không ẩn gì.
-- Không có physics backend thì entity không có body, và prediction physics không áp dụng.
+- Bản console của API server chỉ chạy server. Nó không có client và không có host mode.
+- Class dùng chung chỉ biên dịch được trong project console khi nó chỉ dùng API server, .NET và code của bạn. Mọi thứ khác nằm ở file mà chỉ Unity biên dịch, như mô tả trong [viết server](runtime.md#shared-classes).
+- Project console liệt kê behaviour của từng prefab bằng code. Không có gì so danh sách đó với prefab: behaviour sai thứ tự nhận nhầm message của nhau mà không báo lỗi, như mô tả trong [prefab](runtime.md#prefabs).
+- Prefab đăng ký ở console có nhiều nhất một body, là body gốc. Scene object lấy [nhiều body](physics.md#several-bodies) của nó từ scene file.
+- `NetworkAnimator` ở console lưu và gửi tham số, tốc độ và trọng số layer. Nó không có animation controller, nên không gửi animation state, không có root motion và không có animation event.
+- `NetworkHitboxes` chỉ có trong Unity. Ở console, các body của một object có lag compensation là hitbox của nó.
+- API server không cam kết cho cùng kết quả với các hàm Unity mà nó thay. Trang [tham chiếu](reference.md#fomoxamath) ghi công thức của từng hàm toán học.
 
 Tiếp tục với [project](project.md).

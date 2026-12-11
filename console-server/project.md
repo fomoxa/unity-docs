@@ -1,6 +1,6 @@
 # The project
 
-A console server is an ordinary .NET console project that compiles source files from the package and from the Unity project instead of referencing built assemblies. This page sets one up.
+A console server is an ordinary .NET console project. It imports a props file from the package, which builds the console implementation of the server API, and it compiles the shared classes and the generated code of the Unity project from their files. This page sets one up.
 
 ## Folder layout
 
@@ -9,6 +9,8 @@ The project needs three folders on disk: the `com.fomoxa.networking` package, th
 ```text
 com.fomoxa.networking/        clone of https://github.com/fomoxa/com.fomoxa.networking
 MyGame/                       the Unity project
+    Assets/Network/Player.cs          shared with the console project
+    Assets/Network/Player.Unity.cs    Unity only
     Assets/Network/Models/
     Assets/Network/Generated/
     Server~/                  the console project
@@ -16,7 +18,7 @@ MyGame/                       the Unity project
         Program.cs
 ```
 
-A folder whose name ends in `~` is ignored by Unity, so `Server~` inside the Unity project does not get imported and its `bin` and `obj` folders do not disturb the Editor.
+A folder whose name ends in `~` is ignored by Unity, so `Server~` inside the Unity project does not get imported and its `bin` and `obj` folders do not disturb the Editor. Check out the package clone at the tag of the version that the Unity project uses, and move it to the next tag when you update the package in Unity.
 
 ## The project file
 
@@ -26,36 +28,22 @@ A folder whose name ends in `~` is ignored by Unity, so `Server~` inside the Uni
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
-    <LangVersion>9.0</LangVersion>
-    <Nullable>disable</Nullable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-    <Game>..</Game>
+    <Game>$(MSBuildProjectDirectory)/..</Game>
     <Core Condition="'$(Core)' == ''">$(Game)/../com.fomoxa.networking</Core>
   </PropertyGroup>
 
+  <Import Project="$(Core)/Standalone~/Fomoxa.Networking.Console.props" />
+
   <ItemGroup>
-    <Compile Include="$(Core)/Runtime/Core/**/*.cs" />
-    <Compile Include="$(Core)/Standalone~/**/*.cs" />
+    <Compile Include="$(Game)/Assets/Network/Player.cs" />
     <Compile Include="$(Game)/Assets/Network/Models/**/*.cs" />
-    <Compile Include="$(Game)/Assets/Network/Generated/**/*.cs" />
+    <Compile Include="$(Game)/Assets/Network/Generated/**/*.cs" Exclude="$(Game)/Assets/Network/Generated/UnityCodecs/**" />
     <Compile Include="*.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="$(Game)/Assets/Network/Generated/*.fomoxascene" Link="Scenes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="Fomoxa.Attributes">
-      <HintPath>$(Core)/Runtime/Plugins/Fomoxa.Attributes.dll</HintPath>
-    </Reference>
-    <Reference Include="Fomoxa.Net">
-      <HintPath>$(Core)/Runtime/Plugins/Fomoxa.Net.dll</HintPath>
-    </Reference>
-    <Reference Include="Fomoxa.Net.WebSockets">
-      <HintPath>$(Core)/Runtime/Plugins/Fomoxa.Net.WebSockets.dll</HintPath>
-    </Reference>
-    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" />
   </ItemGroup>
 
 </Project>
@@ -64,18 +52,36 @@ A folder whose name ends in `~` is ignored by Unity, so `Server~` inside the Uni
 | Part | Why |
 |---|---|
 | `EnableDefaultCompileItems` false | The project lists its sources itself, so it does not pick up the Unity project's scripts |
-| `Core` | The folder of the package. The condition lets you pass another one with `-p:Core=<folder>` |
-| `Runtime/Core/**` and `Standalone~/**` | Layer 1 and the console backend, as source |
-| Models and Generated | Your models, the models generated from your behaviours in `RpcModels/`, `StateModels/` and `MessageModels/`, the generated codecs and adapters, and the `FomoxaPrefabs` and `FomoxaScenes` constants |
-| `*.fomoxascene` | The scene files, copied to a `Scenes` folder next to the executable |
-| `Fomoxa.Attributes`, `Fomoxa.Net`, `Fomoxa.Net.WebSockets` | The bundled DLLs, referenced from the package |
-| `BouncyCastle.Cryptography` | The NuGet package of the BouncyCastle DLL in `Runtime/Plugins`, at the same version; encrypted UDP and client TLS use it |
+| `Core` | The folder of the package. The condition lets you pass another one with `-p:Core=<folder>`. Define it before the `Import`, which uses it |
+| `Fomoxa.Networking.Console.props` | Adds everything the package provides, listed below |
+| `Player.cs` | The shared classes. List each file, or a folder that holds only shared files. Leave out every file that uses Unity, such as `Player.Unity.cs` |
+| Models and Generated | Your models, the models generated from your behaviours in `RpcModels/`, `StateModels/` and `MessageModels/`, the generated codecs and adapters, the `FomoxaPrefabs` and `FomoxaScenes` constants and `FomoxaStamp.cs`. `UnityCodecs/` holds the codecs of Unity types and does not compile without Unity |
+| `*.fomoxascene` | The scene files, copied to a `Scenes` folder next to the executable, where `ServerRunner` reads them |
 
-The generated `FomoxaUnityRegistration.cs` compiles to nothing outside Unity, so the console program calls `FomoxaAdapters.RegisterAll` itself, as the next page shows. Models that use Unity types such as `UnityEngine.Vector3`, and their codecs in `UnityCodecs/`, cannot compile without Unity. The same holds for a generated model whose RPC parameter, message parameter or state field has a Unity type. Give the models, parameters and fields that the console server needs plain types instead.
+The props file adds:
+
+- a project reference to `Standalone~/Fomoxa.Networking.Console.csproj`, which compiles Core and the console implementation of the server API into an assembly named `Fomoxa.Networking`. Its build output goes to `Build~` inside the package folder;
+- the source generator of the package as an analyzer, so `[ServerRpc]`, `[NetworkState]`, `[NetworkInput]` and the other attributes generate the same code as in Unity;
+- references to `Fomoxa.Attributes`, `Fomoxa.Net` and `Fomoxa.Net.WebSockets` in `Runtime/Plugins`, and the NuGet package `BouncyCastle.Cryptography` 2.6.2, the version of the BouncyCastle DLL that the package ships for Unity;
+- `LangVersion` 9.0 and `Nullable` disabled, unless your project sets them;
+- the Rapier assembly and its native library when you set `FomoxaRapier`, as described in [physics](physics.md#adding-rapier-to-the-project).
+
+## Generated code
+
+The console project compiles the code that the Unity Editor generated, so build it after the Editor has run. The generated `FomoxaUnityRegistration.cs` compiles to nothing outside Unity, so `Main` calls `FomoxaAdapters.RegisterAll` itself, as [writing the server](runtime.md#the-program) shows.
+
+`FomoxaStamp.cs` records the package version and the fingerprints of the scene file format and of the schema that the scene files were exported with. The source generator checks it when the project builds:
+
+| Error | Cause | Fix |
+|---|---|---|
+| `FOMOXA034` | The project compiles generated code but no `FomoxaStamp.cs` | Open the Unity project so that the Editor exports the scene files and writes `FomoxaStamp.cs`, or run **Tools > Fomoxa > Generate** |
+| `FOMOXA035` | The scene files were exported with another package version or another schema than this build has | The same: let the Editor export the scene files again |
+
+Models that use Unity types such as `UnityEngine.Vector3`, and their codecs in `UnityCodecs/`, cannot compile without Unity. The same holds for a generated model whose RPC parameter, message parameter or state field has a Unity type. Give the fields and parameters of shared classes plain types instead: numbers, `bool`, `string` and your own models.
 
 ## Game code shared with Unity
 
-Code that both the Unity game and the console server run, such as movement rules or a level generator, can live in an assembly of the Unity project whose assembly definition sets `noEngineReferences`. The console project then compiles that folder too:
+The shared classes of the server, the `NetworkBehaviour` classes, are the main shared code; [writing the server](runtime.md#shared-classes) explains them. Other code that both the Unity game and the console server run, such as movement rules or a level generator, can live in an assembly of the Unity project whose assembly definition sets `noEngineReferences`. The console project then compiles that folder too:
 
 ```xml
 <Compile Include="$(Game)/Assets/Scripts/Simulation/**/*.cs" />
@@ -83,24 +89,63 @@ Code that both the Unity game and the console server run, such as movement rules
 
 Such code must not use `UnityEngine` and must be written in C# 9.
 
-## RPCs declared with attributes
-
-The RPC source generator handles `EntityBehaviour` as well as `NetworkBehaviour`. On an `EntityBehaviour`, an RPC takes no argument or a single model, as listed in the [attributes reference](../reference/attributes.md#serverrpcattribute). To use `[ServerRpc]` and `[ClientRpc]` in the console project, reference it as an analyzer:
-
-```xml
-<ItemGroup>
-  <Analyzer Include="$(Core)/Runtime/Core/Generators/Fomoxa.Networking.Generators.dll" />
-</ItemGroup>
-```
-
-Without it, register the RPCs in `OnRegisterRpcs`, as the [runtime](runtime.md) page does.
-
 ## Building and running
 
 ```
 dotnet run --project Server~ -c Release
 ```
 
-With the package elsewhere, pass its folder: `dotnet run --project Server~ -c Release -p:Core=/path/to/com.fomoxa.networking`. Each time the models or scenes change in Unity, let the Editor generate the code and export the scene files, then build the console project again; a server and a client whose models differ other than by fields added at the end fail the handshake with `SchemaConflict`.
+The server writes `server listening on port 7777` when it accepts connections. With the package elsewhere, pass its folder: `dotnet run --project Server~ -c Release -p:Core=/path/to/com.fomoxa.networking`. Arguments after `--` go to the server: `-port <number>` sets the port and `-logFile <path>` writes the log to a file, as described in [the program](runtime.md#the-program).
 
-[The runtime](runtime.md) writes `Program.cs`.
+Each time the models, prefabs or scenes change in Unity, let the Editor generate the code and export the scene files, then build the console project again. A server and a client whose models differ other than by fields added at the end fail the handshake with `SchemaConflict`.
+
+## Publishing
+
+The console implementation of the server API can be trimmed and compiled with Native AOT, which gives an executable that runs on a machine without the .NET runtime:
+
+```
+dotnet publish Server~ -c Release -p:PublishAot=true -o publish
+```
+
+Native AOT needs the platform's C toolchain, for example `clang` and `zlib1g-dev` on Debian or Ubuntu. A container image can do this in a build stage. Save this as `MyGame/Server~/Dockerfile`:
+
+```dockerfile
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends clang zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY com.fomoxa.networking com.fomoxa.networking
+COPY MyGame/Assets MyGame/Assets
+COPY MyGame/Server~ MyGame/Server~
+RUN dotnet publish MyGame/Server~/MyGame.Server.csproj -c Release -p:PublishAot=true -o /app
+
+FROM mcr.microsoft.com/dotnet/runtime-deps:8.0
+WORKDIR /app
+COPY --from=build /app .
+EXPOSE 7777/udp
+ENTRYPOINT ["./MyGame.Server"]
+```
+
+Next to it, `MyGame/Server~/Dockerfile.dockerignore` keeps the build context to the folders the build needs:
+
+```text
+*
+!com.fomoxa.networking
+!MyGame/Assets
+!MyGame/Server~
+com.fomoxa.networking/Build~
+MyGame/Server~/bin
+MyGame/Server~/obj
+```
+
+Build the image from the folder that contains both `com.fomoxa.networking` and `MyGame`:
+
+```
+docker build -f MyGame/Server~/Dockerfile -t mygame-server .
+docker run --rm -p 7777:7777/udp mygame-server
+```
+
+`docker stop` sends `SIGTERM`, which stops `ServerRunner` cleanly.
+
+[Writing the server](runtime.md) writes `Player.cs` and `Program.cs`.

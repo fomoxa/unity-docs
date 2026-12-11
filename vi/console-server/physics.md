@@ -1,90 +1,173 @@
 # Physics
 
-Server console không có physics của Unity. Nó mô phỏng physics qua một `IPhysicsScenes` truyền vào `StandaloneRuntime.Create`, và [backend Rapier](../rapier/overview.md) cung cấp một cái, `RapierScenes`. Client Unity khi đó dùng `RapierPhysics`, nên hai phía chạy cùng các world Rapier từ cùng scene file.
+Server console không có physics của Unity. Nó mô phỏng physics bằng [backend Rapier](../rapier/overview.md): `RapierScenes` ở server, `RapierPhysics` ở client Unity, nên hai phía chạy cùng các world Rapier từ cùng scene file và cùng mô tả body. Vì vậy project có server console cũng dùng Rapier ở client.
+
+Class dùng chung tới được body và world qua API server: `NetworkObject.PhysicsBody2D`, `PhysicsWorld2D`, các component tiếp xúc và các truy vấn của `IPhysicsWorld2D`, cùng bản 3D của chúng. Khi đó cùng một đoạn code chạy với `RapierPhysics` trong Unity và với `RapierScenes` ở console.
 
 ## Thêm Rapier vào project <a href="#adding-rapier-to-the-project" id="adding-rapier-to-the-project"></a>
 
-Assembly `Fomoxa.Networking.Rapier`, trong `Runtime/Rapier` của package `com.fomoxa.networking.rapier`, không tham chiếu Unity. Project console biên dịch nó như tầng 1 và copy thư viện native cạnh file chạy:
+Đặt property `FomoxaRapier` là thư mục của package `com.fomoxa.networking.rapier`, trước `Import` của file props:
 
 ```xml
 <PropertyGroup>
   <Rapier Condition="'$(Rapier)' == ''">$(Game)/../networking-rapier/com.fomoxa.networking.rapier</Rapier>
+  <FomoxaRapier>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(Rapier)'))</FomoxaRapier>
 </PropertyGroup>
 
-<ItemGroup>
-  <Compile Include="$(Rapier)/Runtime/Rapier/**/*.cs" />
-</ItemGroup>
-
-<ItemGroup>
-  <None Include="$(Rapier)/Runtime/Plugins/Linux/x86_64/libfomoxa_rapier.so" Link="libfomoxa_rapier.so" CopyToOutputDirectory="PreserveNewest" />
-  <None Include="$(Rapier)/Runtime/Plugins/Windows/x86_64/fomoxa_rapier.dll" Link="fomoxa_rapier.dll" CopyToOutputDirectory="PreserveNewest" />
-</ItemGroup>
+<Import Project="$(Core)/Standalone~/Fomoxa.Networking.Console.props" />
 ```
 
-Ở đây `$(Rapier)` là một bản clone của [networking-rapier](https://github.com/fomoxa/networking-rapier) nằm cạnh các thư mục khác.
+Ở đây `$(Rapier)` là bản clone của [networking-rapier](https://github.com/fomoxa/networking-rapier) đặt cạnh các thư mục khác, checkout ở phiên bản mà project Unity dùng. Khi `FomoxaRapier` được đặt, file props dựng assembly `Fomoxa.Networking.Rapier` từ `Runtime/Rapier` của package đó và chép thư viện native cạnh file thực thi. Nó chọn thư viện theo runtime identifier mà bạn publish, hoặc theo máy đang build: Windows x64 và arm64, Linux x64 và arm64, hoặc macOS.
 
-## Tạo runtime <a href="#creating-the-runtime" id="creating-the-runtime"></a>
-
-```csharp
-var physics = new RapierScenes(new Vector3(0f, -9.81f, 0f));
-var settings = new NetworkSettings { PhysicsBackend = PhysicsBackend.Rapier };
-NetworkRuntime runtime = StandaloneRuntime.Create(
-    registry, settings, new UdpTransportFactory(), prefabs, behaviours,
-    new SceneFileDirectory(scenesFolder), () => clock.Elapsed, NetworkLog.Console,
-    physics, new[] { FomoxaScenes.GameId });
-```
-
-`NetworkSettings.PhysicsBackend` phải là `Rapier`, vì server báo cho mỗi client backend của nó và client có `RapierPhysics` sẽ dừng với `PhysicsBackendMismatch` nếu không khớp. Hãy dùng trọng lực của `RapierPhysics` trên client. Dispose `RapierScenes` khi chương trình kết thúc, sau `ServerManager.StopConnection()`, để giải phóng các world native.
-
-`RapierScenes` giữ một world cho mỗi bản scene và mỗi chiều, khóa theo `NetworkScene`. Khi server load một bản, scene file của scene đó thêm các collider tĩnh, ma trận va chạm layer và [effector 2D](../rapier/effectors.md) trên collider tĩnh của nó vào các world của bản, nên hai phòng của một map có hai world, và unload bản thì giải phóng các world đó. Boot scene và entity nằm ngoài network scene dùng các world của `default(NetworkScene)`, giữ vai world mặc định của Unity: file của mọi boot scene đều thêm geometry vào đó. Ma trận va chạm layer lấy từ cài đặt của project, nên mọi scene file của một bản build mang cùng một ma trận.
-
-## Body của entity <a href="#bodies-of-entities" id="bodies-of-entities"></a>
-
-Khi một entity spawn, backend console hỏi nó về body và thêm body đó vào các world của `Scene` của entity, hoặc vào các world mặc định khi `Scene` là `default`:
-
-- Scene object dùng body được mô tả trong scene file, do Editor ghi từ collider và `Rigidbody` hoặc `Rigidbody2D` của nó.
-- Entity từ prefab override `TryGetBody` hoặc `TryGetBody2D` và trả về một `BodyDesc` hoặc `BodyDesc2D`. Backend đặt nó tại vị trí và góc xoay của entity.
-
-Sau khi spawn, `StandaloneEntity.Body` và `Body2D` trả về body, còn `Position` và `Rotation` đọc và ghi nó, nên transform sync và code game thấy tư thế đã mô phỏng. Despawn gỡ body.
-
-`ServerManager.MoveToScene(entity, scene)` gỡ các body rồi hỏi lại entity để tạo chúng trong các world của bản mới, nên `TryGetBody`, `TryGetBody2D` và các method child body chạy lại. Body mới nhận vị trí, góc xoay, vận tốc, vận tốc góc và loại body của body cũ. Joint và effector mà code game thêm qua `RapierScenes` mất đi cùng body cũ.
+## Tạo physics <a href="#creating-the-physics" id="creating-the-physics"></a>
 
 ```csharp
-public override bool TryGetBody2D(out BodyDesc2D body)
+ServerRunnerOptions options = ServerRunnerOptions.Parse(args);
+using (var physics = new RapierScenes(new Vector3(0f, -9.81f, 0f)))
 {
-    var collider = new ColliderDesc2D(BodyShape2D.Capsule(0.3f, 0.4f), Vector2.Zero, 0f, ColliderMaterial.Default, 0, false);
-    body = new BodyDesc2D(BodyKind.Dynamic, new[] { collider }, Vector2.Zero, 0f, 1f, new BodyMotion2D(BodyLocks2D.Rotation, 1f, 0f, 0f));
-    return true;
+    options.Registry = new FomoxaRegistry();
+    FomoxaAdapters.RegisterAll(options.Registry);
+    options.Settings = new NetworkSettings { TickRate = 50, PhysicsBackend = PhysicsBackend.Rapier };
+    options.Physics = physics;
+    options.BootScenes = new[] { FomoxaScenes.PlayId };
+    var runner = new ServerRunner(options);
+    NetworkManager manager = runner.NetworkManager;
+    manager.Prefabs.Register(FomoxaPrefabs.RunnerId, FomoxaPrefabs.RunnerFingerprint, () => new NetworkBehaviour[] { new NetworkTransform(), new Runner() },
+        new PrefabOptions { Body2D = RunnerBody.Description });
+    return runner.Run();
 }
 ```
 
-Mô tả phải khớp với mô tả mà client Unity dựng từ collider của prefab, nếu không server và client dự đoán mô phỏng hai body khác nhau. Một cách giữ chúng bằng nhau là xuất các mô tả từ Editor bằng `BodyDescriptions.TryDescribe2D` vào một file mà server console đọc, như [ví dụ Red Runner](../examples/redrunner/rapier-and-console/step-12-level-catalogue.md) làm.
+`RapierScenes` nằm trong namespace `Fomoxa.Networking.Rapier`. Hãy dùng đúng trọng lực của `RapierPhysics` ở client. `NetworkSettings.PhysicsBackend` phải là `Rapier`, vì server báo backend của nó cho từng client, và client dùng `RapierPhysics` sẽ dừng với `PhysicsBackendMismatch` nếu khác. `ServerRunner` không sở hữu physics: hãy dispose `RapierScenes` sau khi `Run` trả về, như khối `using` làm, để giải phóng các world native.
+
+`RapierScenes` giữ một world cho mỗi scene instance và mỗi chiều không gian. Khi server load một network scene instance, scene file của scene đó thêm collider tĩnh, ma trận va chạm giữa các layer và các [effector 2D](../rapier/effectors.md) trên collider tĩnh vào các world của instance đó, nên hai phòng của cùng một bản đồ có hai world riêng, và unload instance thì các world đó bị dispose. Boot scene và object nằm ngoài network scene dùng các world mặc định, đóng vai trò physics world mặc định của Unity: file của mọi boot scene thêm hình học của chúng vào các world này. Ma trận va chạm giữa các layer lấy từ project settings, nên mọi scene file của cùng một bản build mang cùng các ma trận đó.
+
+## Body của prefab <a href="#bodies-of-prefabs" id="bodies-of-prefabs"></a>
+
+Trong Unity, body của prefab đến từ `Rigidbody2D` hoặc `Rigidbody` và các collider của nó. Ở console, phần đăng ký prefab cung cấp body đó, dưới dạng một `BodyDesc2D` hoặc `BodyDesc` trong `PrefabOptions`. Hãy giữ mô tả trong một class static dùng chung, để phần đăng ký ở console và test trong Unity dùng cùng một giá trị:
+
+```csharp
+using System.Numerics;
+using Fomoxa.Networking.Simulation;
+
+namespace MyGame.Network
+{
+    public static class RunnerBody
+    {
+        public const int PlayerLayer = 8;
+
+        public static readonly BodyDesc2D Description = new BodyDesc2D(
+            BodyKind.Dynamic,
+            new[] { new ColliderDesc2D(BodyShape2D.Capsule(0.3f, 0.4f), Vector2.Zero, 0f, ColliderMaterial.Default, PlayerLayer, false) },
+            Vector2.Zero,
+            0f,
+            1f,
+            new BodyMotion2D(BodyLocks2D.Rotation, 1f, 0f, 0f));
+    }
+}
+```
+
+Khi object spawn, console thêm body ở tư thế của object vào các world của scene instance chứa object, hoặc vào các world mặc định. Sau đó `NetworkObject.PhysicsBody2D` trả về body này, còn `Position` và `Rotation` đọc và ghi vào nó, nên `NetworkTransform` và code của bạn thấy tư thế đã mô phỏng. Despawn sẽ gỡ body. `ServerManager.MoveToScene` chuyển body sang các world của instance mới cùng vị trí, góc quay, vận tốc, vận tốc góc, loại body và cờ `Enabled`.
+
+Mô tả phải khớp với prefab, nếu không server và client đang predict sẽ mô phỏng hai body khác nhau. Lúc spawn không có gì kiểm việc này. `BodyDescriptions.Compare(prefab, body2D, body)` trong namespace `Fomoxa.Unity` liệt kê các chỗ khác nhau, nên một test EditMode trong project Unity có thể kiểm:
+
+```csharp
+using System.Collections.Generic;
+using Fomoxa.Unity;
+using MyGame.Network;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+public sealed class RunnerBodyTest
+{
+    [Test]
+    public void TheConsoleBodyMatchesThePrefab()
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Runner.prefab");
+        IReadOnlyList<string> differences = BodyDescriptions.Compare(prefab, RunnerBody.Description, null);
+        Assert.That(differences, Is.Empty, string.Join("\n", differences));
+    }
+}
+```
+
+`Compare` so loại body, khối lượng, chuyển động và từng collider theo thứ tự: hình dạng, vị trí, góc quay, vật liệu, layer và cờ trigger. Nó không so vị trí và góc quay của chính body. Hai số được coi là khớp khi chênh nhau không quá `1e-5 × max(1, |a|, |b|)`. Mô tả `null` nghĩa là prefab không có body ở chiều không gian đó. Mỗi dòng kết quả nêu một chỗ khác nhau theo dạng `<path>: prefab <value>, description <value>`.
+
+Layer là các số từ 0 tới 31 do code của bạn khai báo, như `PlayerLayer` ở trên; API server không có tên layer. Trong Unity, `Compare` kiểm chúng với layer của các collider trên prefab.
 
 ## Nhiều body <a href="#several-bodies" id="several-bodies"></a>
 
-Prefab Unity có `Rigidbody` trên nhiều GameObject thì có [nhiều body](../physics/overview.md#several-bodies). Entity console khai cùng các body đó bằng cách override `GetChildBodies` hoặc `GetChildBodies2D`. Mỗi `ChildBodyDesc` giữ một `BodyDesc` và pose của body con so với entity, không tính scale; `ChildBodyDesc2D` nhận một `BodyDesc2D`, vị trí `Vector2` và góc theo radian:
+Prefab hoặc scene object trong Unity có `Rigidbody` trên nhiều GameObject thì có [nhiều body](../physics/overview.md#several-bodies). Ở console chỉ scene object có được nhiều body: scene file mang các body con mà Editor ghi từ các `Rigidbody` bên dưới mỗi scene object, và console tạo chúng cùng body gốc. `NetworkObject.PhysicsBodies2D` và `PhysicsBodies` liệt kê body gốc trước, nếu có, rồi tới các body con theo thứ tự trong hierarchy.
+
+Behaviour của scene object mà GameObject của nó mang một body con thì làm việc với body đó: `NetworkTransform` ở đó gửi tư thế của body con so với object, và component tiếp xúc ở đó theo dõi body con này. `NetworkTransform` trên body con phải được tạo với `syncScale: false`, vì body không có scale.
+
+Prefab đăng ký ở console có nhiều nhất là body gốc. Prefab có nhiều body không chạy được ở console.
+
+## Tiếp xúc <a href="#contacts" id="contacts"></a>
+
+`NetworkTrigger2D`, `NetworkCollision2D`, `NetworkTrigger` và `NetworkCollision` báo các tiếp xúc của một body. Chúng là component `NetworkBehaviour`: đặt chúng trên prefab trong Unity và trong danh sách behaviour của phần đăng ký ở console, ở cùng index. Ở console chúng theo dõi body của object, hoặc body con của GameObject chứa chúng trên một scene object. Component trigger báo các collider trigger của body đó, component collision báo các collider còn lại.
 
 ```csharp
-public override void GetChildBodies2D(List<ChildBodyDesc2D> into)
+using Fomoxa.Networking;
+
+namespace MyGame.Network
 {
-    var wheel = new ColliderDesc2D(BodyShape2D.Circle(0.25f), Vector2.Zero, 0f, ColliderMaterial.Default, 0, false);
-    into.Add(new ChildBodyDesc2D(new BodyDesc2D(BodyKind.Dynamic, new[] { wheel }, Vector2.Zero, 0f, 0.5f), new Vector2(-0.6f, -0.4f), 0f));
-    into.Add(new ChildBodyDesc2D(new BodyDesc2D(BodyKind.Dynamic, new[] { wheel }, Vector2.Zero, 0f, 0.5f), new Vector2(0.6f, -0.4f), 0f));
+    public sealed partial class Spike : NetworkBehaviour
+    {
+        private NetworkTrigger2D trigger;
+
+        public override void OnStartServer()
+        {
+            trigger = GetBehaviour<NetworkTrigger2D>();
+            trigger.OnContactEnter += Touched;
+        }
+
+        public override void OnStopServer()
+        {
+            trigger.OnContactEnter -= Touched;
+        }
+
+        private void Touched(NetworkContact contact)
+        {
+            if (contact.Object != null && contact.Object.TryGetBehaviour(out Runner runner))
+            {
+                runner.Die();
+            }
+        }
+    }
 }
 ```
 
-Backend đọc danh sách một lần, khi tạo body, và đặt mỗi body con ở pose của entity kết hợp với pose cục bộ của body con. Sau đó `Bodies` và `Bodies2D` liệt kê body gốc trước, nếu có, rồi tới các body con theo thứ tự của danh sách, như `NetworkObject.Bodies` trong Unity. Hãy giữ thứ tự đó trùng với thứ tự trong hierarchy của các component `Rigidbody` của prefab.
+`OnContactEnter` chạy khi một body khác bắt đầu chạm vào các collider đang được theo dõi, và `OnContactExit` khi nó không còn chạm collider nào trong số đó. `NetworkContact.Body` là body kia, còn `NetworkContact.Object` là network object sở hữu body đó, hoặc `null` với collider tĩnh của level. Component collision còn trả về các điểm tiếp xúc qua `GetContactPoints(contact, list)`. Console báo tiếp xúc từ `OnStartServer` tới `OnStopServer`. Trang [tiếp xúc](../physics/contacts.md) mô tả phía Unity của các component này.
 
-Behaviour gửi pose của một body con bằng `SyncTransform(sync, ChildBody.Of2D(index), receiver)`, với `index` là vị trí trong `GetChildBodies2D` (`ChildBody.Of` cho 3D). Lời gọi này thay cho `NetworkTransform` trên GameObject con trong Unity. Pose được gửi tương đối với entity, và `SyncScale` phải tắt vì body không có scale. Body con không có slot như vậy thì client console tự mô phỏng, như trên client Unity.
+## Truy vấn, công tắc và hình học level <a href="#queries-switches-and-level-geometry" id="queries-switches-and-level-geometry"></a>
 
-Scene object lấy body con từ scene file, do Editor ghi từ các component `Rigidbody` dưới mỗi scene object theo cùng quy tắc với [nhiều body](../physics/overview.md#several-bodies). Behaviour của chúng biết được GameObject của mình mang body nào qua overload `BehaviourSite` của `StandaloneBehaviours.Register`, mô tả ở mục [scene object](runtime.md#scene-objects-and-boot-scenes).
+`NetworkObject.PhysicsWorld2D` và `PhysicsWorld` trả về các world của scene instance chứa object, hoặc `null` khi không có physics backend. Các [truy vấn](../physics/queries.md) của những world này nhận một `QueryFilter` với layer mask dựng từ số layer của bạn:
 
-## Geometry level và body không chủ <a href="#level-geometry-and-unowned-bodies" id="level-geometry-and-unowned-bodies"></a>
+```csharp
+IPhysicsWorld2D world = NetworkObject.PhysicsWorld2D;
+var filter = new QueryFilter(1 << RunnerBody.PlayerLayer, NetworkObject.PhysicsBody2D.Handle, false);
+if (world.Raycast(FomoxaMath.XY(NetworkObject.Position), Vector2.UnitX, 5f, filter, out RayHit2D hit)
+    && NetworkManager.TryGetObject(world, hit.Body, out NetworkObject other))
+{
+    Log.Info($"object {other.ObjectId} is {hit.Distance} ahead");
+}
+```
 
-`RapierScenes` có cùng các member lúc chạy như `NetworkPhysics`, theo `NetworkScene` thay vì `Scene`: `AddStatic(scene, colliders)`, `AddStatic2D`, `RemoveStatic`, `AddBody(scene, body)`, `AddBody2D`, `RemoveBody` và `RemoveBody2D`. `WorldOf(scene)` và `WorldOf2D(scene)` trả về các world, `WorldOf(default)` trả về world mặc định, mà method `Touching` của chúng đọc tập contact như mô tả trong [body và collider của Rapier](../rapier/bodies.md#reading-the-worlds). Hãy dựng geometry lúc chạy theo cùng thứ tự như client.
+`NetworkManager.TryGetObject` tìm network object của một body. Nó trả `false` cho body tĩnh của level và cho body của world không thuộc manager này.
 
-Backend console không chạy các component contact event, vì chúng là component của Unity. Luật server phụ thuộc contact thì đọc tập contact của các world.
+Các world còn thay một số thành viên của `Rigidbody2D` và `Collider2D`:
 
-## Prediction trên client console <a href="#prediction-on-console-clients" id="prediction-on-console-clients"></a>
+| Unity | API server |
+|---|---|
+| `Rigidbody2D.simulated`, `Collider2D.enabled` | `PhysicsBody2D.Enabled`, hoặc `world.SetEnabled(body, enabled)`. Body bị tắt không di chuyển, không va chạm và không xuất hiện trong truy vấn |
+| `Physics2D.IgnoreCollision` | `world.SetCollisionIgnored(a, b, ignored)`, cho một cặp body |
+| `Collider2D.bounds` | `world.GetBounds(body)`, hộp bao mọi collider của body |
+| `Rigidbody2D.bodyType` | `world.SetKind(body, kind)` |
+| `Rigidbody2D.MovePosition` trên body kinematic | `PhysicsBody2D.Velocity = (target - PhysicsBody2D.Position) / (float)TimeManager.TickDelta` |
 
-Client console tạo với một `RapierScenes` dự đoán và rollback entity của nó như client Unity, qua `IPhysicsScenes.HistoryOf`, `PlaceProxy` và `EndProxy`.
+Hình học level mà game dựng lúc chạy, như một level được sinh, đi qua `RapierScenes`: `AddStatic2D(scene, colliders)`, `AddBody2D(scene, body)` và bản 3D của chúng, với `default(NetworkScene)` cho các world mặc định. Code dùng chung không thấy `RapierScenes` của `Main`, nên hãy đưa cho nó một interface mà console cài bằng `RapierScenes` và Unity cài bằng `RapierPhysics`, như [ví dụ Red Runner](../examples/redrunner/README.md) làm với level của nó. Hãy dựng hình học lúc chạy theo cùng thứ tự ở server và ở client.
+
+## Lag compensation <a href="#lag-compensation" id="lag-compensation"></a>
+
+Đặt `LagCompensated` trong `PrefabOptions` cho các prefab mà một phát bắn có thể trúng. Khi đó `ServerManager.Rewind` đưa body của chúng lùi lại như mô tả trong [lag compensation](../physics/lag-compensation.md); ở console các body đó là hitbox.

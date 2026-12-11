@@ -15,7 +15,7 @@ In step 10 the level's colliders and bodies come from the block prefabs that `Te
 ## Fomoxa concepts
 
 - [Models and codecs](../../../messaging/models.md)
-- [Console physics: bodies of entities](../../../console-server/physics.md#bodies-of-entities)
+- [Console physics: bodies of prefabs](../../../console-server/physics.md#bodies-of-prefabs)
 - [Scene files](../../../advanced/editor-integration.md#scene-files), whose collider models the catalogue reuses
 
 ## Design

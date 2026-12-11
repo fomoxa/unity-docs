@@ -118,9 +118,9 @@
 
 * [Tổng quan](console-server/overview.md)
 * [Project](console-server/project.md)
-* [Runtime](console-server/runtime.md)
+* [Viết server](console-server/runtime.md)
 * [Physics](console-server/physics.md)
-* [Tham chiếu](console-server/reference.md)
+* [Tham chiếu API server](console-server/reference.md)
 
 ## Ví dụ
 

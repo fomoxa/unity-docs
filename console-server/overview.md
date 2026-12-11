@@ -2,37 +2,45 @@
 
 A console server is a .NET program that runs the server of a game without the Unity Engine. Unity clients connect to it as they connect to a Unity server: the same transports, the same handshake and the same messages. The host only needs the .NET runtime, and the server process carries nothing of Unity's player.
 
-The game logic has to be written twice for it, once as `NetworkBehaviour` components for Unity and once as `EntityBehaviour` classes for the console, or moved into a library without Unity references that both call. Read this section if that trade is worth it for your game. Otherwise run the server as a Unity player, as described in [dedicated server](../deploy/dedicated-server.md).
+You write the server logic once, as `NetworkBehaviour` classes, and compile the same files in the Unity project and in the console project. The package has two implementations of the classes these files use, `NetworkBehaviour`, `NetworkObject`, `NetworkManager` and the built-in components: in Unity they are components on GameObjects, and in a console project they run on the engine-independent Core of the package. This set of types is the server API. It uses `System.Numerics` for vectors and rotations and has its own names and rules, so a shared class does not call `transform`, `Rigidbody2D` or `Debug.Log`.
+
+The server API covers what a game server needs: the pose and tree of network objects, spawning, RPCs, state, input, physics through [Rapier](../rapier/overview.md), animator parameters, timers, random numbers and logging. Code that draws, plays sound or reads input stays in a second file of the same `partial` class, which only Unity compiles.
+
+Choose a console server when the server's logic can be written against the server API and a smaller, faster-starting server process is worth that work. Otherwise run the server as a Unity player, as described in [dedicated server](../deploy/dedicated-server.md); then the server code can use any Unity API.
 
 ## What it is made of
 
-<figure><img src="../.gitbook/assets/diagrams/console-stack.svg" alt="Four levels. Your console program: Main and the game rules as EntityBehaviour classes. The console backend: StandaloneRuntime and StandaloneEntity, shipped as source in com.fomoxa.networking/Standalone~. Layer 1, Fomoxa.Networking, as source in Runtime/Core. The libraries Fomoxa.Net and Fomoxa.Attributes in Runtime/Plugins. The Unity project stays the source of the models, the prefab ids and fingerprints, and the scene files, and a console project compiles all of this together with the generated code of the Unity project."><figcaption><p>A console server is built from the package source and the Unity project's generated code.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/diagrams/console-stack.svg" alt="Five levels. Your server program: Main, ServerRunner and the prefab registrations, in Server~. Shared game code: NetworkBehaviour classes that the Unity project compiles too, in Assets. The server API for the console: ServerRunner, NetworkManager, NetworkObject, NetworkBehaviour, in com.fomoxa.networking/Standalone~ as source. Core, Fomoxa.Networking, as source in Runtime/Core. The libraries Fomoxa.Net and Fomoxa.Attributes in Runtime/Plugins. The Unity project stays the source of the models, the prefab ids and fingerprints, and the scene files."><figcaption><p>A console server compiles the shared classes and the generated code of the Unity project against the console implementation of the server API.</p></figcaption></figure>
 
-The package ships the console backend as source in `Standalone~`, a folder that Unity does not import. A console project compiles it together with the source of layer 1, the generated code of the Unity project and its own code. The Unity project stays the source of the models, the prefab ids and fingerprints, and the scene files.
+The package ships the console implementation as source in `Standalone~`, a folder that Unity does not import. A project file in that folder builds it together with Core into an assembly named `Fomoxa.Networking`, and your console project references it through `Fomoxa.Networking.Console.props`. Your project compiles the shared classes, the generated code of the Unity project and its own `Program.cs`. The Unity project stays the source of the models, the prefab ids and fingerprints, and the scene files.
 
 | In Unity | In a console server |
 |---|---|
-| `NetworkManager` | `NetworkRuntime`, created by `StandaloneRuntime.Create` and driven by your own loop |
-| `NetworkObject` on a prefab | `StandaloneEntity` or a subclass, created by a factory registered for the prefab id |
-| `NetworkBehaviour` | `EntityBehaviour`, with the same callbacks and registrations |
-| `NetworkTransform` | `EntityBehaviour.SyncTransform` with a `TransformSync` |
-| `NetworkMessageBehaviour` | Handlers on `ServerManager.Dispatcher` and `Send` or `Broadcast` with the generated [message models](runtime.md#raw-messages) |
-| Network scenes and scene objects | Scene files read from a folder; scene objects are built from the file |
-| `RigidbodyPhysics` | No Unity physics. Physics comes from an `IPhysicsScenes` such as [Rapier](../rapier/overview.md)'s `RapierScenes` |
-
-The backend also has a client side, so a console program can connect to a server as a client, for example to run bots or tests.
+| `NetworkManager` in the scene | `ServerRunner.NetworkManager`, created by a [`ServerRunner`](runtime.md#the-program) from `ServerRunnerOptions` |
+| A prefab with a `NetworkObject` | A prefab id registered with [`PrefabRegistry.Register`](runtime.md#prefabs) and a function that creates its behaviours |
+| The fields of `NetworkObject` in the Inspector | `PrefabOptions` |
+| A `NetworkBehaviour` component | The same class, compiled from the same file |
+| `NetworkTransform`, `NetworkAnimator`, `ObserverRange` with Inspector values | The same classes, created with constructor arguments |
+| Scene objects | Scene files that the Editor exports, and a factory per behaviour type registered with [`RegisterSceneBehaviour`](runtime.md#scene-objects-and-boot-scenes) |
+| `RigidbodyPhysics` | No Unity physics. [Rapier](physics.md) runs the physics, and the clients use `RapierPhysics` |
+| `Debug.Log` | `NetworkManager.Log`, written to standard output or to the file given with `-logFile` |
 
 ## Requirements
 
-- The .NET 8 SDK or later, on any platform where Fomoxa.Net runs. With the Rapier backend, Windows x64 or Linux x64.
-- A Unity project that has generated its code and exported its [scene files](../advanced/editor-integration.md#scene-files), with `com.fomoxa.networking` installed from Git or cloned, so that its source is available to the console project.
-- C# 9. Layer 1 and the console backend are written for the C# version Unity compiles, so the console project sets `LangVersion` to 9.0.
+- The .NET 8 SDK or later.
+- A Unity project with `com.fomoxa.networking` that has generated its code and exported its [scene files](../advanced/editor-integration.md#scene-files). The Editor writes `FomoxaStamp.cs` into the generated folder when it exports them; the console project does not build without it.
+- A copy of `com.fomoxa.networking` on disk at the same version as the Unity project, such as a clone of its Git repository at the release tag. The console implementation builds into `Build~` inside that folder, so the folder must be writable.
+- C# 9. Core and the server API are written for the C# version that Unity compiles, so the console project uses `LangVersion` 9.0.
+- For physics, the `com.fomoxa.networking.rapier` package on disk at the version that matches the Unity project.
 
 ## Limitations
 
-- The game rules that the server runs have to exist as `EntityBehaviour` classes. The package cannot run a `NetworkBehaviour` without Unity.
-- The server's entities must match the client's prefabs: same prefab id, same fingerprint, and behaviours in the same order with the same models, as described in [runtime](runtime.md#prefabs).
-- There is no `NetworkAnimator` and no host mode on the console. The console backend draws nothing and hides nothing.
-- Without a physics backend, entities have no bodies, and prediction of physics does not apply.
+- The console implementation of the server API runs a server only. It has no client and no host mode.
+- A shared class compiles in the console project only if it uses the server API, .NET and your own code. Anything else goes into the file that only Unity compiles, as described in [writing the server](runtime.md#shared-classes).
+- The console project lists the behaviours of each prefab in code. Nothing checks that list against the prefab: behaviours in the wrong order receive each other's messages without an error, as described in [prefabs](runtime.md#prefabs).
+- A prefab registered on the console has at most one body, its root body. Scene objects get their [several bodies](physics.md#several-bodies) from the scene file.
+- `NetworkAnimator` on the console stores and sends parameters, speed and layer weights. It has no animation controller, so it sends no animation states and has no root motion or animation events.
+- `NetworkHitboxes` exists only in Unity. On the console, the bodies of a lag-compensated object are its hitboxes.
+- The server API does not promise the results of the Unity functions it replaces. The [reference](reference.md#fomoxamath) gives the formula of every math function.
 
 Continue with [the project](project.md).

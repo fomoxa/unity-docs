@@ -15,7 +15,7 @@ Game với luật nằm trong `RedRunner.Simulation`, commit `d8a30c4`.
 ## Khái niệm Fomoxa <a href="#fomoxa-concepts" id="fomoxa-concepts"></a>
 
 - [Model và codec](../../../messaging/models.md)
-- [Physics của console: body của entity](../../../console-server/physics.md#bodies-of-entities)
+- [Physics của console: body của prefab](../../../console-server/physics.md#bodies-of-prefabs)
 - [Scene file](../../../advanced/editor-integration.md#scene-files), mà các model collider của nó catalogue dùng lại
 
 ## Thiết kế <a href="#design" id="design"></a>

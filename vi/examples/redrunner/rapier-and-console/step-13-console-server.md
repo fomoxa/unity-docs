@@ -16,7 +16,7 @@ Sau bước 12, mọi luật server áp dụng đều nằm trong `RedRunner.Sim
 
 - [Server console](../../../console-server/overview.md)
 - [Project](../../../console-server/project.md)
-- [Runtime](../../../console-server/runtime.md), đặc biệt là [prefab](../../../console-server/runtime.md#prefabs) và [boot scene](../../../console-server/runtime.md#scene-objects-and-boot-scenes)
+- [Viết server](../../../console-server/runtime.md), đặc biệt là [prefab](../../../console-server/runtime.md#prefabs) và [boot scene](../../../console-server/runtime.md#scene-objects-and-boot-scenes)
 - [Physics của console](../../../console-server/physics.md)
 
 ## Thiết kế <a href="#design" id="design"></a>

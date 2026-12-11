@@ -16,7 +16,7 @@ After step 12, every rule the server applies is in `RedRunner.Simulation`, and t
 
 - [Console server](../../../console-server/overview.md)
 - [The project](../../../console-server/project.md)
-- [The runtime](../../../console-server/runtime.md), in particular [prefabs](../../../console-server/runtime.md#prefabs) and [boot scenes](../../../console-server/runtime.md#scene-objects-and-boot-scenes)
+- [Writing the server](../../../console-server/runtime.md), in particular [prefabs](../../../console-server/runtime.md#prefabs) and [boot scenes](../../../console-server/runtime.md#scene-objects-and-boot-scenes)
 - [Console physics](../../../console-server/physics.md)
 
 ## Design
