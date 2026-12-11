@@ -155,4 +155,4 @@ Source generator báo các lỗi biên dịch sau cho RPC trên một `NetworkBe
 
 RPC luôn gửi tới một behaviour của một object đã spawn. Để gửi message không gắn với object, dùng [raw message](messages.md).
 
-Các model sinh ra đi trên [channel](channels.md) của RPC. [Tham chiếu attribute](../reference/attributes.md) liệt kê mọi attribute và property của RPC, và [NetworkBehaviour](../objects/network-behaviour.md) tóm tắt các method gửi. [Console server](../console-server/runtime.md) khai báo và đăng ký RPC trên `EntityBehaviour`, với model viết tay.
+Các model sinh ra đi trên [channel](channels.md) của RPC. [Tham chiếu attribute](../reference/attributes.md) liệt kê mọi attribute và property của RPC, và [NetworkBehaviour](../objects/network-behaviour.md) tóm tắt các method gửi. [Console server](../console-server/runtime.md) dùng cùng các attribute: class `NetworkBehaviour` mà project Unity và chương trình server dùng chung nhận cùng các model sinh ra ở cả hai bên.

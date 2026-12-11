@@ -1,22 +1,33 @@
 # Danh mục API
 
-Trang này liệt kê các public type của package theo namespace. Type đánh dấu "building block" là public để tầng 1 có thể được dùng và test riêng, còn type đánh dấu "backend contract" là thứ một backend khác Unity hiện thực hoặc gọi tới. Code game truy cập các tính năng tương ứng qua manager và component, và thường không dùng trực tiếp các type này.
+Trang này liệt kê các public type của package theo namespace. Type đánh dấu "building block" là public để tầng 1 có thể được dùng và test riêng, còn type đánh dấu "backend contract" là thứ một backend khác Unity hiện thực hoặc gọi tới. Code game truy cập các tính năng tương ứng qua manager và component, và thường không dùng trực tiếp các type này. Các component mà [chương trình server](../console-server/runtime.md) dùng chung với project Unity nằm trong namespace `Fomoxa.Networking` nhưng thuộc assembly `Fomoxa.Unity`, nên có mục riêng.
+
+## Fomoxa.Networking (tầng 2, assembly Fomoxa.Unity) <a href="#fomoxanetworking-layer-2-assembly-fomoxaunity" id="fomoxanetworking-layer-2-assembly-fomoxaunity"></a>
+
+| Type | Loại | Trang |
+|---|---|---|
+| `NetworkManager` | Component | [Tham chiếu](network-manager.md) |
+| `NetworkObject` | Component | [Tham chiếu](network-object.md) |
+| `NetworkBehaviour` | Component trừu tượng | [Tham chiếu](network-object.md#networkbehaviour) |
+| `NetworkMessageBehaviour` | Component trừu tượng | [Messaging API](messaging.md#networkmessagebehaviour) |
+| `NetworkTransform`, `NetworkAnimator` | Component | [Component](components.md) |
+| `NetworkCollision`, `NetworkTrigger`, `NetworkCollision2D`, `NetworkTrigger2D` | Component | [Component](components.md#contact-components) |
+| `NetworkContact` | Struct | [Tham chiếu API server](../console-server/reference.md#built-in-components) |
+| `ObserverRange` | Component | [Component](components.md#observerrange) |
+| `NetworkAuthenticator` | Component trừu tượng | [Xác thực](../connections/authentication.md) |
+| `PrefabRegistry` | Class | [Tham chiếu NetworkManager](network-manager.md#prefabregistry) |
 
 ## Fomoxa.Unity (tầng 2, assembly Fomoxa.Unity) <a href="#fomoxaunity-layer-2-assembly-fomoxaunity" id="fomoxaunity-layer-2-assembly-fomoxaunity"></a>
 
 | Type | Loại | Trang |
 |---|---|---|
-| `NetworkManager` | Component | [Tham chiếu](network-manager.md) |
 | `TransportManager` | Class | [Tham chiếu NetworkManager](network-manager.md#transportmanager) |
-| `NetworkObject` | Component | [Tham chiếu](network-object.md) |
-| `NetworkBehaviour` | Component trừu tượng | [Tham chiếu](network-object.md#networkbehaviour) |
-| `NetworkTransform`, `NetworkAnimator`, `TransformCorrection`, `NetworkTransformSample`, `NetworkOwnerSampleFilter` | Component, struct, delegate | [Component](components.md) |
+| `TransformCorrection`, `NetworkTransformSample`, `NetworkOwnerSampleFilter` | Struct, delegate | [Component](components.md#networktransform) |
 | `NetworkHitboxes` | Component | [Component](components.md#networkhitboxes) |
 | `NetworkStatsDisplay`, `ScreenCorner` | Component, enum | [Component](components.md#networkstatsdisplay) |
-| `NetworkCollision`, `NetworkTrigger`, `NetworkCollision2D`, `NetworkTrigger2D`, `IContactQuery`, `IContactQuery2D` | Component, interface | [Component](components.md#contact-components) |
-| `ObserverRule`, `DistanceRule`, `ObserverRange` | Type asset, component | [Component](components.md#observers) |
-| `NetworkAuthenticator` | Component trừu tượng | [Xác thực](../connections/authentication.md) |
-| `PrefabRegistry`, `SceneRegistry`, `ISceneLoader`, `SceneLoadRequest`, `NetworkScenesExtensions` | Class, interface, struct, extension method | [Tham chiếu NetworkManager](network-manager.md#prefabregistry) |
+| `IContactQuery`, `IContactQuery2D`, `NetworkContactPoint`, `NetworkContactPoint2D` | Interface, struct | [Component](components.md#contact-components) |
+| `ObserverRule`, `DistanceRule` | Type asset | [Component](components.md#observers) |
+| `SceneRegistry`, `ISceneLoader`, `SceneLoadRequest`, `NetworkScenesExtensions` | Class, interface, struct, extension method | [Tham chiếu NetworkManager](network-manager.md#sceneregistry) |
 | `NetworkPrefabList`, `NetworkSceneList` | Type asset được sinh | [Tích hợp Editor](../advanced/editor-integration.md) |
 | `NetworkTransport`, `UdpNetworkTransport`, `EncryptedUdpNetworkTransport`, `EncryptedWebSocketNetworkTransport`, `TcpNetworkTransport`, `WebSocketNetworkTransport`, `MultiNetworkTransport`, `SimulatedNetworkTransport` | Component | [Component](components.md#transports) |
 | `NetworkPhysics`, `RigidbodyPhysics` | Component | [Physics API](physics.md#physics-components) |
@@ -40,13 +51,15 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 | `ServerRpcAttribute`, `ClientRpcAttribute`, `NetworkRpcAttribute`, `NetworkChannelAttribute`, `MessageAdapterAttribute` | Attribute | [Attribute](attributes.md) |
 | `Channel` | Enum | [Channel](../messaging/channels.md) |
 | `FomoxaRegistry`, `RpcMessageIds` | Class | [Messaging API](messaging.md) |
+| `FomoxaMath`, `BoundingBox`, `BoundingBox2D`, `TickTimer`, `SeededRandom` | Static class, struct, class | [Tham chiếu API server](../console-server/reference.md#helpers) |
 | `INetworkEntity` | Interface | Type của các giá trị trong `Spawned`; `NetworkObject` hiện thực nó |
 | `IObserverRule`, `ObserverContext`, `DistanceObserverRule` | Interface, class | Rule nằm sau `ObserverRule` và `DistanceRule` |
 | `ObserverGroups` | Class | [Tham chiếu ServerManager](server-manager.md#observergroups) |
 | `IServerAuthenticator`, `IClientAuthenticator`, `ServerAuthentication`, `ClientAuthentication`, `ServerAuthenticationContext`, `ClientAuthenticationContext` | Interface, class | [Xác thực](../connections/authentication.md) |
 | `TransferTickets`, `IUsedTicketStore`, `MemoryUsedTicketStore` | Class, interface, class | [Chuyển server](../connections/transfer.md#transfertickets) |
 | `ConnectTokens` | Class | [UDP mã hóa](../connections/transports/encrypted-udp.md#issuing-grants) |
-| `EntityBehaviour`, `EntityRecord`, `NetworkRuntime`, `NetworkSettings`, `NetworkBackends`, `NetworkLog`, `ITransformSource`, `ITransformReceiver`, `ITransformWriter`, `TransformSample`, `TransformSync`, `TransformSyncSettings`, `OwnerSampleFilter` | Backend contract | [Tham chiếu backend console](../console-server/reference.md) |
+| `EntityRecord`, `NetworkRuntime`, `NetworkSettings`, `NetworkBackends`, `ITransformSource`, `ITransformReceiver`, `ITransformWriter`, `TransformSample`, `TransformSync`, `TransformSyncSettings`, `OwnerSampleFilter` | Backend contract | |
+| `NetworkLog` | Class | [Tham chiếu API server](../console-server/reference.md#networklog) |
 
 ## Fomoxa.Networking.Messaging <a href="#fomoxanetworkingmessaging" id="fomoxanetworkingmessaging"></a>
 
@@ -74,14 +87,14 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 | Type | Loại | Trang |
 |---|---|---|
 | `ObjectMismatchKind`, `ObjectMismatchArgs`, `ObjectOwnerChangedArgs`, `ObjectSceneMovedArgs`, `ObserverAddedArgs`, `ServerRpcRejectedArgs`, `SpawnResult` | Enum, tham số event | [Lỗi](errors.md), [Callback](callbacks.md) |
-| `IServerEntityBackend`, `IClientEntityBackend`, `IServerSceneHost`, `ISceneHost`, `SceneFileFormat`, `SceneFileGeometry` | Backend contract | [Tham chiếu backend console](../console-server/reference.md) |
+| `IServerEntityBackend`, `IClientEntityBackend`, `IServerSceneHost`, `ISceneHost`, `SceneFileFormat`, `SceneFileGeometry` | Backend contract | |
 | `ServerObjects`, `ClientObjects`, `ServerScenes`, `ObjectTable`, `ObjectRow`, `SpawnedObject`, `SpawnData`, `SpawnSource`, `IObjectSpawner`, `ObjectProtocol`, `StateProtocol`, `CollectionProtocol`, `TransformProtocol`, `SceneProtocol`, `SpawnTransform` | Building block | |
 
 ## Fomoxa.Networking.Timing và Fomoxa.Networking.Prediction <a href="#fomoxanetworkingtiming-and-fomoxanetworkingprediction" id="fomoxanetworkingtiming-and-fomoxanetworkingprediction"></a>
 
 | Type | Loại | Trang |
 |---|---|---|
-| `IClientPredictionBackend` | Backend contract | [Tham chiếu backend console](../console-server/reference.md) |
+| `IClientPredictionBackend` | Backend contract | |
 | `InputRejectedArgs` | Tham số event | [Event và callback](callbacks.md) |
 | `ClientClock`, `ClockEstimator`, `ClockProtocol`, `ClockSettings`, `ServerClock`, `ServerInputs`, `InputProtocol` | Building block | [Tick và thời gian](../concepts/tick.md) |
 

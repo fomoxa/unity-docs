@@ -1,22 +1,33 @@
 # API index
 
-This page lists the public types of the package by namespace. Types marked "building block" are public so that layer 1 can be used and tested on its own, and types marked "backend contract" are what a backend other than Unity implements or calls. Game code reaches the same features through the managers and components and normally does not use these types directly.
+This page lists the public types of the package by namespace. Types marked "building block" are public so that layer 1 can be used and tested on its own, and types marked "backend contract" are what a backend other than Unity implements or calls. Game code reaches the same features through the managers and components and normally does not use these types directly. The components that a [server program](../console-server/runtime.md) shares with the Unity project are in namespace `Fomoxa.Networking` but in assembly `Fomoxa.Unity`, so they have a section of their own.
+
+## Fomoxa.Networking (layer 2, assembly Fomoxa.Unity)
+
+| Type | Kind | Page |
+|---|---|---|
+| `NetworkManager` | Component | [Reference](network-manager.md) |
+| `NetworkObject` | Component | [Reference](network-object.md) |
+| `NetworkBehaviour` | Abstract component | [Reference](network-object.md#networkbehaviour) |
+| `NetworkMessageBehaviour` | Abstract component | [Messaging API](messaging.md#networkmessagebehaviour) |
+| `NetworkTransform`, `NetworkAnimator` | Components | [Components](components.md) |
+| `NetworkCollision`, `NetworkTrigger`, `NetworkCollision2D`, `NetworkTrigger2D` | Components | [Components](components.md#contact-components) |
+| `NetworkContact` | Struct | [Server API reference](../console-server/reference.md#built-in-components) |
+| `ObserverRange` | Component | [Components](components.md#observerrange) |
+| `NetworkAuthenticator` | Abstract component | [Authentication](../connections/authentication.md) |
+| `PrefabRegistry` | Class | [NetworkManager reference](network-manager.md#prefabregistry) |
 
 ## Fomoxa.Unity (layer 2, assembly Fomoxa.Unity)
 
 | Type | Kind | Page |
 |---|---|---|
-| `NetworkManager` | Component | [Reference](network-manager.md) |
 | `TransportManager` | Class | [NetworkManager reference](network-manager.md#transportmanager) |
-| `NetworkObject` | Component | [Reference](network-object.md) |
-| `NetworkBehaviour` | Abstract component | [Reference](network-object.md#networkbehaviour) |
-| `NetworkTransform`, `NetworkAnimator`, `TransformCorrection`, `NetworkTransformSample`, `NetworkOwnerSampleFilter` | Components, structs, delegate | [Components](components.md) |
+| `TransformCorrection`, `NetworkTransformSample`, `NetworkOwnerSampleFilter` | Structs, delegate | [Components](components.md#networktransform) |
 | `NetworkHitboxes` | Component | [Components](components.md#networkhitboxes) |
 | `NetworkStatsDisplay`, `ScreenCorner` | Component, enum | [Components](components.md#networkstatsdisplay) |
-| `NetworkCollision`, `NetworkTrigger`, `NetworkCollision2D`, `NetworkTrigger2D`, `IContactQuery`, `IContactQuery2D` | Components, interfaces | [Components](components.md#contact-components) |
-| `ObserverRule`, `DistanceRule`, `ObserverRange` | Asset types, component | [Components](components.md#observers) |
-| `NetworkAuthenticator` | Abstract component | [Authentication](../connections/authentication.md) |
-| `PrefabRegistry`, `SceneRegistry`, `ISceneLoader`, `SceneLoadRequest`, `NetworkScenesExtensions` | Classes, interface, struct, extension methods | [NetworkManager reference](network-manager.md#prefabregistry) |
+| `IContactQuery`, `IContactQuery2D`, `NetworkContactPoint`, `NetworkContactPoint2D` | Interfaces, structs | [Components](components.md#contact-components) |
+| `ObserverRule`, `DistanceRule` | Asset types | [Components](components.md#observers) |
+| `SceneRegistry`, `ISceneLoader`, `SceneLoadRequest`, `NetworkScenesExtensions` | Class, interface, struct, extension methods | [NetworkManager reference](network-manager.md#sceneregistry) |
 | `NetworkPrefabList`, `NetworkSceneList` | Generated asset types | [Editor integration](../advanced/editor-integration.md) |
 | `NetworkTransport`, `UdpNetworkTransport`, `EncryptedUdpNetworkTransport`, `EncryptedWebSocketNetworkTransport`, `TcpNetworkTransport`, `WebSocketNetworkTransport`, `MultiNetworkTransport`, `SimulatedNetworkTransport` | Components | [Components](components.md#transports) |
 | `NetworkPhysics`, `RigidbodyPhysics` | Components | [Physics API](physics.md#physics-components) |
@@ -40,13 +51,15 @@ This page lists the public types of the package by namespace. Types marked "buil
 | `ServerRpcAttribute`, `ClientRpcAttribute`, `NetworkRpcAttribute`, `NetworkChannelAttribute`, `MessageAdapterAttribute` | Attributes | [Attributes](attributes.md) |
 | `Channel` | Enum | [Channels](../messaging/channels.md) |
 | `FomoxaRegistry`, `RpcMessageIds` | Classes | [Messaging API](messaging.md) |
+| `FomoxaMath`, `BoundingBox`, `BoundingBox2D`, `TickTimer`, `SeededRandom` | Static class, structs, class | [Server API reference](../console-server/reference.md#helpers) |
 | `INetworkEntity` | Interface | The type of the values of `Spawned`; `NetworkObject` implements it |
 | `IObserverRule`, `ObserverContext`, `DistanceObserverRule` | Interface, classes | The rule behind `ObserverRule` and `DistanceRule` |
 | `ObserverGroups` | Class | [ServerManager reference](server-manager.md#observergroups) |
 | `IServerAuthenticator`, `IClientAuthenticator`, `ServerAuthentication`, `ClientAuthentication`, `ServerAuthenticationContext`, `ClientAuthenticationContext` | Interfaces, classes | [Authentication](../connections/authentication.md) |
 | `TransferTickets`, `IUsedTicketStore`, `MemoryUsedTicketStore` | Class, interface, class | [Server transfer](../connections/transfer.md#transfertickets) |
 | `ConnectTokens` | Class | [Encrypted UDP](../connections/transports/encrypted-udp.md#issuing-grants) |
-| `EntityBehaviour`, `EntityRecord`, `NetworkRuntime`, `NetworkSettings`, `NetworkBackends`, `NetworkLog`, `ITransformSource`, `ITransformReceiver`, `ITransformWriter`, `TransformSample`, `TransformSync`, `TransformSyncSettings`, `OwnerSampleFilter` | Backend contract | [Console backend reference](../console-server/reference.md) |
+| `EntityRecord`, `NetworkRuntime`, `NetworkSettings`, `NetworkBackends`, `ITransformSource`, `ITransformReceiver`, `ITransformWriter`, `TransformSample`, `TransformSync`, `TransformSyncSettings`, `OwnerSampleFilter` | Backend contract | |
+| `NetworkLog` | Class | [Server API reference](../console-server/reference.md#networklog) |
 
 ## Fomoxa.Networking.Messaging
 
@@ -74,14 +87,14 @@ This page lists the public types of the package by namespace. Types marked "buil
 | Type | Kind | Page |
 |---|---|---|
 | `ObjectMismatchKind`, `ObjectMismatchArgs`, `ObjectOwnerChangedArgs`, `ObjectSceneMovedArgs`, `ObserverAddedArgs`, `ServerRpcRejectedArgs`, `SpawnResult` | Enums, event arguments | [Errors](errors.md), [Callbacks](callbacks.md) |
-| `IServerEntityBackend`, `IClientEntityBackend`, `IServerSceneHost`, `ISceneHost`, `SceneFileFormat`, `SceneFileGeometry` | Backend contract | [Console backend reference](../console-server/reference.md) |
+| `IServerEntityBackend`, `IClientEntityBackend`, `IServerSceneHost`, `ISceneHost`, `SceneFileFormat`, `SceneFileGeometry` | Backend contract | |
 | `ServerObjects`, `ClientObjects`, `ServerScenes`, `ObjectTable`, `ObjectRow`, `SpawnedObject`, `SpawnData`, `SpawnSource`, `IObjectSpawner`, `ObjectProtocol`, `StateProtocol`, `CollectionProtocol`, `TransformProtocol`, `SceneProtocol`, `SpawnTransform` | Building blocks | |
 
 ## Fomoxa.Networking.Timing and Fomoxa.Networking.Prediction
 
 | Type | Kind | Page |
 |---|---|---|
-| `IClientPredictionBackend` | Backend contract | [Console backend reference](../console-server/reference.md) |
+| `IClientPredictionBackend` | Backend contract | |
 | `InputRejectedArgs` | Event arguments | [Events and callbacks](callbacks.md) |
 | `ClientClock`, `ClockEstimator`, `ClockProtocol`, `ClockSettings`, `ServerClock`, `ServerInputs`, `InputProtocol` | Building blocks | [Ticks and timing](../concepts/tick.md) |
 

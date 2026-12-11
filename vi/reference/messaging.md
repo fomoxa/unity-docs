@@ -78,7 +78,7 @@ public delegate void ObjectPayloadHandler(ulong peerId, uint objectId, byte beha
 
 ## NetworkMessageBehaviour <a href="#networkmessagebehaviour" id="networkmessagebehaviour"></a>
 
-`public abstract class NetworkMessageBehaviour : MonoBehaviour` trong `Fomoxa.Unity` là lớp gốc của component khai báo [raw message](../messaging/messages.md) bằng `[ServerMessage]` và `[ClientMessage]`. Class con phải là `partial`.
+`public abstract class NetworkMessageBehaviour : MonoBehaviour` trong namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`, là lớp gốc của component khai báo [raw message](../messaging/messages.md) bằng `[ServerMessage]` và `[ClientMessage]`. Class con phải là `partial`.
 
 | Member | Mô tả |
 |---|---|

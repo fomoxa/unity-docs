@@ -1,6 +1,6 @@
 # NetworkManager reference
 
-`public sealed class NetworkManager : MonoBehaviour` in `Fomoxa.Unity`, marked `[DisallowMultipleComponent]`. The [NetworkManager](../connections/network-manager.md) guide explains how to use it, and its fields are listed in [configuration](configuration.md#networkmanager).
+`public sealed class NetworkManager : MonoBehaviour` in namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`, marked `[DisallowMultipleComponent]`. The [NetworkManager](../connections/network-manager.md) guide explains how to use it, and its fields are listed in [configuration](configuration.md#networkmanager).
 
 ## Purpose
 
@@ -42,7 +42,7 @@ Every member must be called from Unity's main thread, and the package does not c
 
 ## PrefabRegistry
 
-`public sealed class PrefabRegistry` in `Fomoxa.Unity`.
+`public sealed class PrefabRegistry` in namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`.
 
 | Member | Description |
 |---|---|

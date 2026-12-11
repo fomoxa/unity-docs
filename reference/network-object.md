@@ -2,7 +2,7 @@
 
 ## NetworkObject
 
-`public sealed class NetworkObject : MonoBehaviour, INetworkEntity, IRewindTargets` in `Fomoxa.Unity`, marked `[DisallowMultipleComponent]` and explained in the [NetworkObject](../objects/network-object.md) guide. `INetworkEntity` is the interface through which layer 1 handles the object, so a `NetworkObject` can be passed wherever the managers take an `INetworkEntity`. `IRewindTargets` gives layer 1 the poses that [lag compensation](../physics/lag-compensation.md) rewinds.
+`public sealed class NetworkObject : MonoBehaviour, INetworkEntity, IRewindTargets` in namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`, marked `[DisallowMultipleComponent]` and explained in the [NetworkObject](../objects/network-object.md) guide. `INetworkEntity` is the interface through which layer 1 handles the object, so a `NetworkObject` can be passed wherever the managers take an `INetworkEntity`. `IRewindTargets` gives layer 1 the poses that [lag compensation](../physics/lag-compensation.md) rewinds.
 
 | Member | Type | Description |
 |---|---|---|
@@ -38,7 +38,7 @@ Whatever the value, the owner always observes its objects, and network scenes re
 
 ## NetworkBehaviour
 
-`public abstract class NetworkBehaviour : MonoBehaviour` in `Fomoxa.Unity`, explained in the [NetworkBehaviour](../objects/network-behaviour.md) guide.
+`public abstract class NetworkBehaviour : MonoBehaviour` in namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`, explained in the [NetworkBehaviour](../objects/network-behaviour.md) guide.
 
 ### Properties
 
@@ -93,11 +93,11 @@ All send methods are `protected`. For each RPC the source generator adds `Send<M
 
 ## Registration types
 
-A `NetworkBehaviour` registers its RPCs, state and input through attributes. The types below are the registration API of `EntityBehaviour`, which a [console server](../console-server/runtime.md) uses.
+A `NetworkBehaviour` registers its RPCs, state and input through attributes. The source generator turns them into calls on the types below, which it receives in the protected `OnRegisterGeneratedRpcs`, `OnRegisterGeneratedState` and `OnRegisterGeneratedInput` methods of `NetworkBehaviour`. Game code does not call these methods.
 
 ### NetworkRpcs
 
-`public sealed class NetworkRpcs` is passed to `EntityBehaviour.OnRegisterRpcs`.
+`public sealed class NetworkRpcs` is passed to `NetworkBehaviour.OnRegisterGeneratedRpcs`.
 
 | Member | Description |
 |---|---|
@@ -110,7 +110,7 @@ Registering the same message id twice on one behaviour throws `HandlerRegistrati
 
 ### NetworkState
 
-`public sealed class NetworkState` is passed to `EntityBehaviour.OnRegisterState`.
+`public sealed class NetworkState` is passed to `NetworkBehaviour.OnRegisterGeneratedState`.
 
 | Member | Description |
 |---|---|
@@ -136,7 +136,7 @@ The collection types are in `Fomoxa.Networking`. Their operations and callbacks 
 
 ### NetworkInput
 
-`public sealed class NetworkInput` is passed to `EntityBehaviour.OnRegisterInput`.
+`public sealed class NetworkInput` is passed to `NetworkBehaviour.OnRegisterGeneratedInput`.
 
 | Member | Description |
 |---|---|

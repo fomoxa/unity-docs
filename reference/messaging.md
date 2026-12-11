@@ -78,7 +78,7 @@ public delegate void ObjectPayloadHandler(ulong peerId, uint objectId, byte beha
 
 ## NetworkMessageBehaviour
 
-`public abstract class NetworkMessageBehaviour : MonoBehaviour` in `Fomoxa.Unity` is the base of a component that declares [raw messages](../messaging/messages.md) with `[ServerMessage]` and `[ClientMessage]`. The derived class must be `partial`.
+`public abstract class NetworkMessageBehaviour : MonoBehaviour` in namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`, is the base of a component that declares [raw messages](../messaging/messages.md) with `[ServerMessage]` and `[ClientMessage]`. The derived class must be `partial`.
 
 | Member | Description |
 |---|---|

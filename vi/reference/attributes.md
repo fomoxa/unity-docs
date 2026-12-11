@@ -31,9 +31,9 @@ Các attribute này đến từ `Fomoxa.Attributes.dll`, trong namespace `Fomoxa
 | `Model` | `string` | `<Type><Method>` | Tên model được sinh; đặt qua constructor |
 | `Channel` | `Channel` | `ReliableOrdered` | Channel của RPC |
 | `RequireOwnership` | `bool` | `true` | Chỉ owner được gọi |
-| `Codec` | `string` | codec duy nhất của model | Trên `EntityBehaviour`, codec của tham số model |
+| `Codec` | `string` | codec duy nhất của model | Không áp dụng trên `NetworkBehaviour`; đặt nó là lỗi biên dịch `FOMOXA009` |
 
-Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ, và tham số đầu tiên có type `ulong` nhận peer id của bên gọi. Trên `EntityBehaviour`, method là `void M()`, `void M(ulong peerId)`, `void M(TModel value)` hoặc `void M(ulong peerId, TModel value)`, và `Model`, `Channel` chỉ áp dụng cho hai dạng đầu.
+Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ, và tham số đầu tiên có type `ulong` nhận peer id của bên gọi.
 
 ## ClientRpcAttribute <a href="#clientrpcattribute" id="clientrpcattribute"></a>
 
@@ -43,9 +43,9 @@ Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ, v
 |---|---|---|---|
 | `Model` | `string` | `<Type><Method>` | Tên model được sinh |
 | `Channel` | `Channel` | `ReliableOrdered` | Channel của RPC |
-| `Codec` | `string` | codec duy nhất của model | Trên `EntityBehaviour`, codec của tham số model |
+| `Codec` | `string` | codec duy nhất của model | Không áp dụng trên `NetworkBehaviour`; đặt nó là lỗi biên dịch `FOMOXA009` |
 
-Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ. Trên `EntityBehaviour`, method là `void M()` hoặc `void M(TModel value)`.
+Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ.
 
 ## ServerMessageAttribute và ClientMessageAttribute <a href="#servermessageattribute-and-clientmessageattribute" id="servermessageattribute-and-clientmessageattribute"></a>
 
@@ -102,7 +102,7 @@ Method `[ServerAuthenticationMessage]` là `void M(ServerAuthenticationContext c
 
 ## NetworkRpcAttribute <a href="#networkrpcattribute" id="networkrpcattribute"></a>
 
-`[NetworkRpc]` hoặc `[NetworkRpc("ModelName")]`, trong namespace `Fomoxa.Networking`, đặt trên method không tham số của một `EntityBehaviour` mà RPC được đăng ký thủ công trong `OnRegisterRpcs`. Trên `NetworkBehaviour` nó là lỗi biên dịch `FOMOXA022`; ở đó hãy dùng `[ServerRpc]` hoặc `[ClientRpc]`.
+`[NetworkRpc]` hoặc `[NetworkRpc("ModelName")]` nằm trong namespace `Fomoxa.Networking`, nhưng `NetworkBehaviour` không dùng được nó: ở đó nó là lỗi biên dịch `FOMOXA022`. Hãy dùng `[ServerRpc]` hoặc `[ClientRpc]`.
 
 | Property | Type | Mặc định | Ý nghĩa |
 |---|---|---|---|

@@ -40,3 +40,7 @@ Package còn có client-side prediction với input, reconciliation và replay, 
 ## Ngoài physics của Unity và server Unity <a href="#beyond-unitys-physics-and-unity-servers" id="beyond-unitys-physics-and-unity-servers"></a>
 
 Có hai phần tùy chọn xây trên package, dùng khi game đã chạy được trong Unity. [Rapier physics](rapier/overview.md) là một package riêng thay physics của Unity bằng Rapier, để rollback phát lại physics của server một cách chính xác. [Server console](console-server/overview.md) chạy server của game như một chương trình .NET, không cần Unity. Phần còn lại của tài liệu không phụ thuộc vào hai phần này, và phần thứ hai của [ví dụ Red Runner](examples/redrunner/rapier-and-console/README.md) dùng cả hai.
+
+Fomoxa không được Unity Technologies hay các công ty liên kết của Unity Technologies tài trợ và không liên kết với họ. Unity là nhãn hiệu hoặc nhãn hiệu đã đăng ký của Unity Technologies hoặc các công ty liên kết của Unity Technologies tại Hoa Kỳ và các nơi khác.
+
+Fomoxa is not sponsored by or affiliated with Unity Technologies or its affiliates. Unity is a trademark or registered trademark of Unity Technologies or its affiliates in the U.S. and elsewhere.

@@ -76,4 +76,4 @@ The Rigidbody backend follows Unity: a child's colliders without their own `Rigi
 
 ## Console server
 
-`StandaloneEntity` has `Parent` and `SetParent(parent, worldPositionStays = true)`, like a `Transform`. With a parent, `Position` and `Rotation` stay world values and `LocalPosition`, `LocalRotation` hold the pose relative to the parent. Calling `SetParent` on the entity directly is not replicated; use `ServerManager.SetParent`. A factory builds nested entities with `AddNested(child)` before the root is spawned, and `Nested` lists them in order. See [console server](../console-server/runtime.md).
+The console `NetworkObject` has `Parent` and `SetParent(parent, keepWorldPose = true)`. `SetParent` goes through `ServerManager.SetParent`, so the change reaches the clients, and it throws `InvalidOperationException` when the object is not spawned on the server. With a parent, `Position` and `Rotation` stay world values and `LocalPosition`, `LocalRotation` hold the pose relative to the parent. See [console server](../console-server/runtime.md).

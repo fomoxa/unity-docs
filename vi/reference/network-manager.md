@@ -1,6 +1,6 @@
 # Tham chiếu NetworkManager
 
-`public sealed class NetworkManager : MonoBehaviour` trong `Fomoxa.Unity`, đánh dấu `[DisallowMultipleComponent]`. Hướng dẫn [NetworkManager](../connections/network-manager.md) giải thích cách dùng nó, và các field của nó được liệt kê trong [cấu hình](configuration.md#networkmanager).
+`public sealed class NetworkManager : MonoBehaviour` trong namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`, đánh dấu `[DisallowMultipleComponent]`. Hướng dẫn [NetworkManager](../connections/network-manager.md) giải thích cách dùng nó, và các field của nó được liệt kê trong [cấu hình](configuration.md#networkmanager).
 
 ## Mục đích <a href="#purpose" id="purpose"></a>
 
@@ -42,7 +42,7 @@ Mọi member phải được gọi từ main thread của Unity, và package kh�
 
 ## PrefabRegistry <a href="#prefabregistry" id="prefabregistry"></a>
 
-`public sealed class PrefabRegistry` trong `Fomoxa.Unity`.
+`public sealed class PrefabRegistry` trong namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`.
 
 | Member | Mô tả |
 |---|---|

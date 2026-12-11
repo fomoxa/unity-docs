@@ -283,7 +283,7 @@ A scene object is described by the scene file of its scene: its scene object id,
 manager.Prefabs.RegisterSceneBehaviour(() => new Door());
 ```
 
-The full name of the type, `MyGame.Network.Door` here, is the key, and the shared class has the same full name in both projects. Register every behaviour type that a scene object uses. A type without a factory throws `InvalidOperationException` with `behaviour type ... is not registered with StandaloneBehaviours` when the scene loads. Registering the same type twice throws `ArgumentException`.
+The full name of the type, `MyGame.Network.Door` here, is the key, and the shared class has the same full name in both projects. Register every behaviour type that a scene object uses. A type without a factory throws `InvalidOperationException` with `behaviour type ... has no factory; register one with Prefabs.RegisterSceneBehaviour` when the scene loads. Registering the same type twice throws `ArgumentException`.
 
 A network scene that the server loads with `ServerManager.Scenes` reads its file when it loads. The scene that clients open before they connect, such as the game scene of the tutorial, is not loaded through the network. Put its scene id in `BootScenes` when it has scene objects or physics geometry:
 

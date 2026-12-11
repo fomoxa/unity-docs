@@ -283,7 +283,7 @@ Scene object được mô tả trong scene file của scene chứa nó: scene ob
 manager.Prefabs.RegisterSceneBehaviour(() => new Door());
 ```
 
-Tên đầy đủ của kiểu, ở đây là `MyGame.Network.Door`, là khóa, và class dùng chung có cùng tên đầy đủ ở cả hai project. Hãy đăng ký mọi kiểu behaviour mà scene object dùng. Một kiểu không có factory sẽ ném `InvalidOperationException` với `behaviour type ... is not registered with StandaloneBehaviours` khi scene load. Đăng ký cùng một kiểu hai lần ném `ArgumentException`.
+Tên đầy đủ của kiểu, ở đây là `MyGame.Network.Door`, là khóa, và class dùng chung có cùng tên đầy đủ ở cả hai project. Hãy đăng ký mọi kiểu behaviour mà scene object dùng. Một kiểu không có factory sẽ ném `InvalidOperationException` với `behaviour type ... has no factory; register one with Prefabs.RegisterSceneBehaviour` khi scene load. Đăng ký cùng một kiểu hai lần ném `ArgumentException`.
 
 Network scene mà server load bằng `ServerManager.Scenes` đọc file của nó khi load. Scene mà client mở trước khi kết nối, như scene game của tutorial, không được load qua mạng. Hãy đưa scene id của nó vào `BootScenes` khi nó có scene object hoặc hình học physics:
 

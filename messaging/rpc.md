@@ -155,4 +155,4 @@ The source generator reports these compile errors for RPCs on a `NetworkBehaviou
 
 An RPC is always addressed to one behaviour of one spawned object. To send a message without an object, use [raw messages](messages.md).
 
-The generated models travel on the RPC's [channel](channels.md). The [attributes reference](../reference/attributes.md) lists every RPC attribute and property, and [NetworkBehaviour](../objects/network-behaviour.md) summarizes the send methods. A [console server](../console-server/runtime.md) declares and registers RPCs on `EntityBehaviour`, with models written by hand.
+The generated models travel on the RPC's [channel](channels.md). The [attributes reference](../reference/attributes.md) lists every RPC attribute and property, and [NetworkBehaviour](../objects/network-behaviour.md) summarizes the send methods. A [console server](../console-server/runtime.md) uses the same attributes: a `NetworkBehaviour` class that the Unity project and the server program share gets the same generated models in both.

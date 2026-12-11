@@ -31,9 +31,9 @@ These attributes come from `Fomoxa.Attributes.dll`, in the namespace `Fomoxa`, a
 | `Model` | `string` | `<Type><Method>` | Name of the generated model; set with the constructor |
 | `Channel` | `Channel` | `ReliableOrdered` | Channel of the RPC |
 | `RequireOwnership` | `bool` | `true` | Only the owner may call it |
-| `Codec` | `string` | the model's only codec | On an `EntityBehaviour`, the codec of the model argument |
+| `Codec` | `string` | the model's only codec | Does not apply on a `NetworkBehaviour`; setting it is the compile error `FOMOXA009` |
 
-On a `NetworkBehaviour` the method is `void M(...)` with any parameters, and a first parameter of type `ulong` receives the caller's peer id. On an `EntityBehaviour` it is `void M()`, `void M(ulong peerId)`, `void M(TModel value)` or `void M(ulong peerId, TModel value)`, and `Model` and `Channel` apply only to the first two.
+On a `NetworkBehaviour` the method is `void M(...)` with any parameters, and a first parameter of type `ulong` receives the caller's peer id.
 
 ## ClientRpcAttribute
 
@@ -43,9 +43,9 @@ On a `NetworkBehaviour` the method is `void M(...)` with any parameters, and a f
 |---|---|---|---|
 | `Model` | `string` | `<Type><Method>` | Name of the generated model |
 | `Channel` | `Channel` | `ReliableOrdered` | Channel of the RPC |
-| `Codec` | `string` | the model's only codec | On an `EntityBehaviour`, the codec of the model argument |
+| `Codec` | `string` | the model's only codec | Does not apply on a `NetworkBehaviour`; setting it is the compile error `FOMOXA009` |
 
-On a `NetworkBehaviour` the method is `void M(...)` with any parameters. On an `EntityBehaviour` it is `void M()` or `void M(TModel value)`.
+On a `NetworkBehaviour` the method is `void M(...)` with any parameters.
 
 ## ServerMessageAttribute and ClientMessageAttribute
 
@@ -102,7 +102,7 @@ A `[ServerAuthenticationMessage]` method is `void M(ServerAuthenticationContext 
 
 ## NetworkRpcAttribute
 
-`[NetworkRpc]` or `[NetworkRpc("ModelName")]`, in the namespace `Fomoxa.Networking`, goes on a parameterless method of an `EntityBehaviour` whose RPC is registered by hand in `OnRegisterRpcs`. On a `NetworkBehaviour` it is the compile error `FOMOXA022`; use `[ServerRpc]` or `[ClientRpc]` there.
+`[NetworkRpc]` or `[NetworkRpc("ModelName")]` is in the namespace `Fomoxa.Networking`, but a `NetworkBehaviour` cannot use it: there it is the compile error `FOMOXA022`. Use `[ServerRpc]` or `[ClientRpc]`.
 
 | Property | Type | Default | Meaning |
 |---|---|---|---|

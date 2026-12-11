@@ -76,4 +76,4 @@ Backend Rigidbody làm theo Unity: collider của object con không có `Rigidbo
 
 ## Console server <a href="#console-server" id="console-server"></a>
 
-`StandaloneEntity` có `Parent` và `SetParent(parent, worldPositionStays = true)`, như một `Transform`. Khi có cha, `Position` và `Rotation` vẫn là giá trị trong thế giới, còn `LocalPosition`, `LocalRotation` giữ pose so với cha. Gọi trực tiếp `SetParent` trên entity thì không được replicate; hãy dùng `ServerManager.SetParent`. Factory dựng các entity lồng bằng `AddNested(child)` trước khi object gốc spawn, và `Nested` liệt kê chúng theo thứ tự. Xem [console server](../console-server/runtime.md).
+`NetworkObject` của console có `Parent` và `SetParent(parent, keepWorldPose = true)`. `SetParent` đi qua `ServerManager.SetParent`, nên thay đổi tới được client, và ném `InvalidOperationException` khi object chưa spawn ở server. Khi có cha, `Position` và `Rotation` vẫn là giá trị trong thế giới, còn `LocalPosition`, `LocalRotation` giữ pose so với cha. Xem [console server](../console-server/runtime.md).

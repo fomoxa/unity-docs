@@ -149,7 +149,7 @@ def rapier_stack(language):
             canvas.arrow([(230, y - 18), (230, y)], LINE)
 
     canvas.text(490, 38, t('Console server, without Unity', 'Console server, không có Unity'), 15, 700)
-    canvas.box(490, 56, 400, 58, 'code', t('Your console program', 'Chương trình console của bạn'), [t('EntityBehaviour classes, the same models', 'các class EntityBehaviour, cùng model')])
+    canvas.box(490, 56, 400, 58, 'code', t('Your server program', 'Chương trình server của bạn'), [t('shared NetworkBehaviour classes, the same models', 'các class NetworkBehaviour dùng chung, cùng model')])
     canvas.box(490, 208, 400, 58, 'host', 'RapierScenes', [t('the same worlds, built from the same scene file', 'cùng world, dựng từ cùng scene file')], title_mono=True)
     canvas.arrow([(690, 114), (690, 208)], LINE)
 

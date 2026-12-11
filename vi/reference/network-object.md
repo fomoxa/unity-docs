@@ -2,7 +2,7 @@
 
 ## NetworkObject <a href="#networkobject" id="networkobject"></a>
 
-`public sealed class NetworkObject : MonoBehaviour, INetworkEntity, IRewindTargets` trong `Fomoxa.Unity`, đánh dấu `[DisallowMultipleComponent]` và được giải thích trong hướng dẫn [NetworkObject](../objects/network-object.md). `INetworkEntity` là interface mà tầng 1 dùng để xử lý object, nên có thể truyền một `NetworkObject` vào mọi chỗ manager nhận `INetworkEntity`. `IRewindTargets` đưa cho tầng 1 các pose mà [lag compensation](../physics/lag-compensation.md) rewind.
+`public sealed class NetworkObject : MonoBehaviour, INetworkEntity, IRewindTargets` trong namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`, đánh dấu `[DisallowMultipleComponent]` và được giải thích trong hướng dẫn [NetworkObject](../objects/network-object.md). `INetworkEntity` là interface mà tầng 1 dùng để xử lý object, nên có thể truyền một `NetworkObject` vào mọi chỗ manager nhận `INetworkEntity`. `IRewindTargets` đưa cho tầng 1 các pose mà [lag compensation](../physics/lag-compensation.md) rewind.
 
 | Member | Type | Mô tả |
 |---|---|---|
@@ -38,7 +38,7 @@ Dù giá trị là gì, owner luôn observe object của nó, và network scene 
 
 ## NetworkBehaviour <a href="#networkbehaviour" id="networkbehaviour"></a>
 
-`public abstract class NetworkBehaviour : MonoBehaviour` trong `Fomoxa.Unity`, được giải thích trong hướng dẫn [NetworkBehaviour](../objects/network-behaviour.md).
+`public abstract class NetworkBehaviour : MonoBehaviour` trong namespace `Fomoxa.Networking`, assembly `Fomoxa.Unity`, được giải thích trong hướng dẫn [NetworkBehaviour](../objects/network-behaviour.md).
 
 ### Property <a href="#properties" id="properties"></a>
 
@@ -93,11 +93,11 @@ Mọi method gửi đều là `protected`. Với mỗi RPC, source generator th�
 
 ## Type đăng ký <a href="#registration-types" id="registration-types"></a>
 
-`NetworkBehaviour` đăng ký RPC, state và input qua attribute. Các type dưới đây là API đăng ký của `EntityBehaviour`, mà [console server](../console-server/runtime.md) dùng.
+`NetworkBehaviour` đăng ký RPC, state và input qua attribute. Source generator biến chúng thành lời gọi trên các type dưới đây, nhận qua các method protected `OnRegisterGeneratedRpcs`, `OnRegisterGeneratedState` và `OnRegisterGeneratedInput` của `NetworkBehaviour`. Code game không gọi các method này.
 
 ### NetworkRpcs <a href="#networkrpcs" id="networkrpcs"></a>
 
-`public sealed class NetworkRpcs` được truyền vào `EntityBehaviour.OnRegisterRpcs`.
+`public sealed class NetworkRpcs` được truyền vào `NetworkBehaviour.OnRegisterGeneratedRpcs`.
 
 | Member | Mô tả |
 |---|---|
@@ -110,7 +110,7 @@ Mọi method gửi đều là `protected`. Với mỗi RPC, source generator th�
 
 ### NetworkState <a href="#networkstate" id="networkstate"></a>
 
-`public sealed class NetworkState` được truyền vào `EntityBehaviour.OnRegisterState`.
+`public sealed class NetworkState` được truyền vào `NetworkBehaviour.OnRegisterGeneratedState`.
 
 | Member | Mô tả |
 |---|---|
@@ -136,7 +136,7 @@ Các type collection nằm trong `Fomoxa.Networking`. Thao tác và callback c�
 
 ### NetworkInput <a href="#networkinput" id="networkinput"></a>
 
-`public sealed class NetworkInput` được truyền vào `EntityBehaviour.OnRegisterInput`.
+`public sealed class NetworkInput` được truyền vào `NetworkBehaviour.OnRegisterGeneratedInput`.
 
 | Member | Mô tả |
 |---|---|
