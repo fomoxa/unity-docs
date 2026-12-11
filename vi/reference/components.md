@@ -40,7 +40,7 @@ Trang này nói về các component và asset trong `Fomoxa.Unity` ngoài `Netwo
 |---|---|---|
 | `Animator` | `Animator` | `Animator` được replicate |
 | `FloatStep` | `float` | Bước làm tròn parameter float; chỉ đọc |
-| `SetTrigger(string triggerName)`, `SetTrigger(int hash)` | `void` | Kích hoạt một trigger và replicate nó từ bên đang quyết định animation. Ném `ArgumentException` với trigger không tồn tại, và `InvalidOperationException` trên server trong lúc owner quyết định. |
+| `SetTrigger(string name)`, `SetTrigger(int hash)` | `void` | Kích hoạt một trigger và replicate nó từ bên đang quyết định animation. Ném `ArgumentException` với trigger không tồn tại, và `InvalidOperationException` trên server trong lúc owner quyết định. |
 | `OwnerAuthority` | `bool` | Client của owner có quyết định animation hay không, xem [cho owner quyết định](../synchronization/animator.md#letting-the-owner-decide). Trước khi spawn nó đặt giá trị ban đầu; sau khi spawn chỉ server đặt được, và đặt nó trên client ném `InvalidOperationException`. |
 | `OwnerStateFilter` | `AnimatorStateFilter` | Đọc và ghi trên server. Được gọi cho mỗi state từ owner; trả `false` để bỏ nó. `null` chấp nhận mọi state. |
 

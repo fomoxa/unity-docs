@@ -40,7 +40,7 @@ This page covers the components and assets in `Fomoxa.Unity` other than `Network
 |---|---|---|
 | `Animator` | `Animator` | The replicated `Animator` |
 | `FloatStep` | `float` | Rounding step of float parameters; read only |
-| `SetTrigger(string triggerName)`, `SetTrigger(int hash)` | `void` | Fires a trigger and replicates it from the side that decides the animation. Throws `ArgumentException` for an unknown trigger, and `InvalidOperationException` on the server while the owner decides. |
+| `SetTrigger(string name)`, `SetTrigger(int hash)` | `void` | Fires a trigger and replicates it from the side that decides the animation. Throws `ArgumentException` for an unknown trigger, and `InvalidOperationException` on the server while the owner decides. |
 | `OwnerAuthority` | `bool` | Whether the owner's client decides the animation, see [letting the owner decide](../synchronization/animator.md#letting-the-owner-decide). Before spawn it sets the starting value; after spawn only the server can set it, and setting it on a client throws `InvalidOperationException`. |
 | `OwnerStateFilter` | `AnimatorStateFilter` | Get and set on the server. Called for each state from the owner; returning `false` drops it. `null` accepts every state. |
 
