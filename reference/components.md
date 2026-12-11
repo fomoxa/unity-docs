@@ -1,6 +1,6 @@
 # Components reference
 
-This page covers the components and assets in `Fomoxa.Unity` other than `NetworkManager`, `NetworkObject` and `NetworkBehaviour`. Their Inspector fields are listed in [configuration](configuration.md).
+This page covers the components and assets other than `NetworkManager`, `NetworkObject` and `NetworkBehaviour`. `NetworkTransform`, `NetworkAnimator`, the contact components and `ObserverRange` are in `Fomoxa.Networking`; the others are in `Fomoxa.Unity`. Their Inspector fields are listed in [configuration](configuration.md).
 
 ## NetworkTransform
 

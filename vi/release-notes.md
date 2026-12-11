@@ -1,5 +1,46 @@
 # Ghi chú phát hành
 
+## 0.9.0 <a href="#090" id="090"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.9.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.9.0` |
+| `com.fomoxa.rpc` | 0.1.12; cần `com.fomoxa.networking` 0.9.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.12` |
+| `com.fomoxa.networking.rapier` | 0.6.0; cần `com.fomoxa.networking` 0.9.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.6.0` |
+| `com.fomoxa.networking.steam` | 0.1.7; cần `com.fomoxa.networking` 0.9.0 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.7` |
+
+`Fomoxa.Backend.Templates` 0.1.1, directory và gateway ở tag `0.2.0` không có phiên bản mới.
+
+### Nâng cấp từ 0.8.0 <a href="#upgrading-from-080" id="upgrading-from-080"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.12, `com.fomoxa.networking.rapier` lên 0.6.0 và `com.fomoxa.networking.steam` lên 0.1.7 cùng lúc với package. Với package 0.9.0, `com.fomoxa.rpc` 0.1.11 báo lỗi khi sinh code, Steam 0.1.6 ném lỗi phiên bản khi `NetworkManager` tạo transport, còn Rapier 0.5.0 không biên dịch được vì `RapierPhysics` của nó thiếu các member abstract mới của `NetworkPhysics`.
+
+`NetworkManager`, `NetworkObject`, `NetworkBehaviour`, `NetworkMessageBehaviour`, `NetworkAuthenticator`, `NetworkTransform`, `NetworkAnimator`, `NetworkCollision`, `NetworkTrigger`, `NetworkCollision2D`, `NetworkTrigger2D`, `ObserverRange` và `PrefabRegistry` chuyển từ namespace `Fomoxa.Unity` sang `Fomoxa.Networking`, để class dùng chúng biên dịch được cả trong Unity lẫn ở console server. Chúng vẫn thuộc assembly `Fomoxa.Unity`, và các type khác của `Fomoxa.Unity`, như các transport, `NetworkBody` và `RigidbodyPhysics`, giữ namespace cũ. Các attribute message `[ServerMessage]`, `[ClientMessage]`, `[ServerAuthenticationMessage]` và `[ClientAuthenticationMessage]` cũng chuyển từ `Fomoxa.Unity` sang `Fomoxa.Networking`, vào assembly `Fomoxa.Networking`. File nào chỉ dùng các type này qua `using Fomoxa.Unity;` sẽ hết biên dịch được với lỗi CS0246; hãy thêm `using Fomoxa.Networking;`. [Danh mục API](reference/api.md) liệt kê mọi type cùng namespace và assembly của nó.
+
+`Fomoxa.Networking` có các type mới: `FomoxaMath`, `BoundingBox`, `BoundingBox2D`, `TickTimer`, `SeededRandom` và `NetworkContact`. Nếu một file cũng import một type cùng tên từ namespace khác, trình biên dịch báo CS0104; hãy viết tên đầy đủ của type bạn muốn dùng.
+
+Editor sinh cùng các model và codec như 0.8.0. Sau lần biên dịch đầu với 0.9.0, nó còn ghi `FomoxaStamp.cs` vào thư mục sinh; hãy commit file này cùng phần code sinh còn lại. Chỉ build ngoài Unity mới kiểm file này.
+
+System message không đổi, nên schema fingerprint của project giữ nguyên và build 0.8.0 với build 0.9.0 qua được handshake của nhau. Bản phát hành chưa được kiểm với các phiên bản trộn lẫn.
+
+`EntityBehaviour`, `StandaloneEntity`, `StandalonePrefabs`, `StandaloneBehaviours` và `StandaloneRuntime` giờ là internal, nên console server viết trên chúng không còn biên dịch được. Hãy viết lại nó trên API server, với các class behaviour mà project Unity đã có, như mô tả ở [viết server](console-server/runtime.md). Build console lỗi `FOMOXA034` khi code sinh không có `FomoxaStamp.cs`, và lỗi `FOMOXA035` khi file đó đến từ phiên bản package hay schema khác; hãy mở project Unity một lần hoặc chạy **Tools > Fomoxa > Generate**. Xem [code sinh ra](console-server/project.md#generated-code).
+
+Các thay đổi khác có thể cần sửa code:
+
+- Physics backend tự viết phải cài các member mới. `IPhysicsWorld` và `IPhysicsWorld2D` có `SetEnabled`, `IsEnabled`, `SetCollisionIgnored` và `GetBounds`; `IPhysicsScenes` có `WorldOf`, `WorldOf2D`, `EntityOf`, `SetContactTracker` và `CollectTouching`; `NetworkPhysics` có các member abstract `WorldOf`, `WorldOf2D`, `ObjectOf` và `ForgetBodies`. Xem [physics API](reference/physics.md#interfaces).
+- `INetworkEntity.EntityBehaviours` đã bị bỏ. Các manager lấy behaviour của object qua một interface internal, nên chỉ backend Unity và backend console của package spawn được object.
+
+### Bổ sung <a href="#added" id="added"></a>
+
+- API server: một class `NetworkBehaviour` biên dịch được trong Unity và ở console server chạy không cần Unity. Ở console, `ServerRunner` và `ServerRunnerOptions` khởi động server, `Listen` và `StopOnSignal` cho chương trình tự bắt đầu lắng nghe và tự xử lý tín hiệu dừng, còn `Prefabs.Register` và `Prefabs.RegisterSceneBehaviour` đưa prefab và scene object cho server. Xem [console server](console-server/overview.md) và [viết server](console-server/runtime.md).
+- Các member mà code dùng chung cần, có cả trong Unity: pose, cha và các hàm tìm behaviour của `NetworkObject`, `NetworkBehaviour.Log`, `NetworkManager.FindBehaviours` và `TryGetObject`, `Prefabs.Take` theo prefab id, `TimeManager.TickTime`, `NetworkLog.Info`, và `OnContactEnter`, `OnContactExit` với `NetworkContact` trên các component contact. Xem [type dùng chung](console-server/reference.md#shared-types).
+- `FomoxaMath`, `BoundingBox`, `BoundingBox2D`, `TickTimer` và `SeededRandom`, cho code chạy ở cả hai phía. Xem [hàm hỗ trợ](console-server/reference.md#helpers).
+- Console server có thể trim và biên dịch bằng Native AOT. Xem [phát hành](console-server/project.md#publishing).
+- Trang [chuyển code server Unity](console-server/converting.md) sang class dùng chung, có ví dụ và các bảng ghi thứ thay cho từng API Unity.
+- Lỗi của console về prefab hay scene behaviour chưa có factory nêu `Prefabs.Register` và `Prefabs.RegisterSceneBehaviour`.
+
 ## 0.8.0 <a href="#080" id="080"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:

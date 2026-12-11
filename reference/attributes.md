@@ -49,7 +49,7 @@ On a `NetworkBehaviour` the method is `void M(...)` with any parameters.
 
 ## ServerMessageAttribute and ClientMessageAttribute
 
-`[ServerMessage]`, `[ServerMessage("ModelName")]`, `[ClientMessage]` and `[ClientMessage("ModelName")]`, in the namespace `Fomoxa.Unity`, go on a method of a `NetworkMessageBehaviour`. [Raw messages](../messaging/messages.md#declaring-messages) explains how they are used.
+`[ServerMessage]`, `[ServerMessage("ModelName")]`, `[ClientMessage]` and `[ClientMessage("ModelName")]`, in the namespace `Fomoxa.Networking`, go on a method of a `NetworkMessageBehaviour`. [Raw messages](../messaging/messages.md#declaring-messages) explains how they are used.
 
 | Property | Type | Default | Meaning |
 |---|---|---|---|
@@ -60,7 +60,7 @@ A `[ServerMessage]` method is `void M(...)`, and a first parameter of type `ulon
 
 ## ServerAuthenticationMessageAttribute and ClientAuthenticationMessageAttribute
 
-`[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]` and their forms with a model name, in the namespace `Fomoxa.Unity`, go on a method of a `NetworkAuthenticator`. [Authentication](../connections/authentication.md#declare-messages) explains how they are used. `Model` and `Channel` work as on `[ServerMessage]`.
+`[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]` and their forms with a model name, in the namespace `Fomoxa.Networking`, go on a method of a `NetworkAuthenticator`. [Authentication](../connections/authentication.md#declare-messages) explains how they are used. `Model` and `Channel` work as on `[ServerMessage]`.
 
 A `[ServerAuthenticationMessage]` method is `void M(ServerAuthenticationContext context, ...)`, and a `[ClientAuthenticationMessage]` method is `void M(ClientAuthenticationContext context, ...)`. Every parameter after the context is sent.
 

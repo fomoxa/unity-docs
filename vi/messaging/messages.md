@@ -61,7 +61,7 @@ sequenceDiagram
 | `[ServerMessage]` | Server | `void M(ulong peerId, ...)` hoặc `void M(...)`. Tham số đầu tiên có type `ulong` nhận peer id của bên gửi và không được gửi |
 | `[ClientMessage]` | Các client | `void M(...)`. Mọi tham số đều được gửi |
 
-Cả hai attribute nằm trong namespace `Fomoxa.Unity`. Method có thể là private, nhưng không được là static hay generic, không được trả về giá trị, và không có tham số `ref`, `out`, `in` hay `params`. Tham số được gửi như tham số của [RPC](rpc.md#parameter-types), và `[NetworkType("...")]` đặt wire type cho một tham số.
+Cả hai attribute nằm trong namespace `Fomoxa.Networking`. Method có thể là private, nhưng không được là static hay generic, không được trả về giá trị, và không có tham số `ref`, `out`, `in` hay `params`. Tham số được gửi như tham số của [RPC](rpc.md#parameter-types), và `[NetworkType("...")]` đặt wire type cho một tham số.
 
 Bước Editor ghi một model cho mỗi message vào thư mục con `MessageModels` của Generated Folder, trong namespace `FomoxaMessageModels`. Tên model là tên class theo sau là tên method, trong ví dụ là `ChatPost` và `ChatShow`, và model có một property cho mỗi tham số được gửi. Message đi trên `ReliableOrdered`; đặt channel khác trên attribute, ví dụ `[ClientMessage(Channel = Channel.Unreliable)]`.
 

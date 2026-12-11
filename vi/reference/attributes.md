@@ -49,7 +49,7 @@ Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ.
 
 ## ServerMessageAttribute và ClientMessageAttribute <a href="#servermessageattribute-and-clientmessageattribute" id="servermessageattribute-and-clientmessageattribute"></a>
 
-`[ServerMessage]`, `[ServerMessage("ModelName")]`, `[ClientMessage]` và `[ClientMessage("ModelName")]`, trong namespace `Fomoxa.Unity`, đặt trên method của một `NetworkMessageBehaviour`. [Raw message](../messaging/messages.md#declaring-messages) giải thích cách dùng chúng.
+`[ServerMessage]`, `[ServerMessage("ModelName")]`, `[ClientMessage]` và `[ClientMessage("ModelName")]`, trong namespace `Fomoxa.Networking`, đặt trên method của một `NetworkMessageBehaviour`. [Raw message](../messaging/messages.md#declaring-messages) giải thích cách dùng chúng.
 
 | Property | Type | Mặc định | Ý nghĩa |
 |---|---|---|---|
@@ -60,7 +60,7 @@ Method `[ServerMessage]` là `void M(...)`, và tham số đầu tiên có type 
 
 ## ServerAuthenticationMessageAttribute và ClientAuthenticationMessageAttribute <a href="#serverauthenticationmessageattribute-and-clientauthenticationmessageattribute" id="serverauthenticationmessageattribute-and-clientauthenticationmessageattribute"></a>
 
-`[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]` và dạng có tên model của chúng, trong namespace `Fomoxa.Unity`, đặt trên method của một `NetworkAuthenticator`. [Xác thực](../connections/authentication.md#declare-messages) giải thích cách dùng chúng. `Model` và `Channel` hoạt động như trên `[ServerMessage]`.
+`[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]` và dạng có tên model của chúng, trong namespace `Fomoxa.Networking`, đặt trên method của một `NetworkAuthenticator`. [Xác thực](../connections/authentication.md#declare-messages) giải thích cách dùng chúng. `Model` và `Channel` hoạt động như trên `[ServerMessage]`.
 
 Method `[ServerAuthenticationMessage]` là `void M(ServerAuthenticationContext context, ...)`, còn method `[ClientAuthenticationMessage]` là `void M(ClientAuthenticationContext context, ...)`. Mọi tham số sau context đều được gửi.
 

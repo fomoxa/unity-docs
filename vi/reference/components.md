@@ -1,6 +1,6 @@
 # Tham chiếu component
 
-Trang này nói về các component và asset trong `Fomoxa.Unity` ngoài `NetworkManager`, `NetworkObject` và `NetworkBehaviour`. Các field Inspector của chúng được liệt kê trong [cấu hình](configuration.md).
+Trang này nói về các component và asset ngoài `NetworkManager`, `NetworkObject` và `NetworkBehaviour`. `NetworkTransform`, `NetworkAnimator`, các component contact và `ObserverRange` nằm trong `Fomoxa.Networking`; số còn lại nằm trong `Fomoxa.Unity`. Các field Inspector của chúng được liệt kê trong [cấu hình](configuration.md).
 
 ## NetworkTransform <a href="#networktransform" id="networktransform"></a>
 

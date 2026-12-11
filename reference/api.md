@@ -48,7 +48,7 @@ This page lists the public types of the package by namespace. Types marked "buil
 | `IRewindTargets`, `IRewindTarget` | Interfaces | [Physics API](physics.md#interfaces) |
 | `NetworkRpcs`, `NetworkState`, `NetworkInput`, `InputContext` | Registration types | [Reference](network-object.md#registration-types) |
 | `NetworkList<T>`, `NetworkDictionary<TKey, TValue>`, `NetworkSet<T>`, `NetworkCollections`, `NetworkListOperation`, `NetworkDictionaryOperation`, `NetworkSetOperation`, `NetworkListChanged<T>`, `NetworkDictionaryChanged<TKey, TValue>`, `NetworkSetChanged<T>` | Collection types | [Collections](../synchronization/collections.md) |
-| `ServerRpcAttribute`, `ClientRpcAttribute`, `NetworkRpcAttribute`, `NetworkChannelAttribute`, `MessageAdapterAttribute` | Attributes | [Attributes](attributes.md) |
+| `ServerRpcAttribute`, `ClientRpcAttribute`, `NetworkRpcAttribute`, `NetworkChannelAttribute`, `MessageAdapterAttribute`, `ServerMessageAttribute`, `ClientMessageAttribute`, `ServerAuthenticationMessageAttribute`, `ClientAuthenticationMessageAttribute` | Attributes | [Attributes](attributes.md) |
 | `Channel` | Enum | [Channels](../messaging/channels.md) |
 | `FomoxaRegistry`, `RpcMessageIds` | Classes | [Messaging API](messaging.md) |
 | `FomoxaMath`, `BoundingBox`, `BoundingBox2D`, `TickTimer`, `SeededRandom` | Static class, structs, class | [Server API reference](../console-server/reference.md#helpers) |

@@ -48,7 +48,7 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 | `IRewindTargets`, `IRewindTarget` | Interface | [Physics API](physics.md#interfaces) |
 | `NetworkRpcs`, `NetworkState`, `NetworkInput`, `InputContext` | Type đăng ký | [Tham chiếu](network-object.md#registration-types) |
 | `NetworkList<T>`, `NetworkDictionary<TKey, TValue>`, `NetworkSet<T>`, `NetworkCollections`, `NetworkListOperation`, `NetworkDictionaryOperation`, `NetworkSetOperation`, `NetworkListChanged<T>`, `NetworkDictionaryChanged<TKey, TValue>`, `NetworkSetChanged<T>` | Type collection | [Collection](../synchronization/collections.md) |
-| `ServerRpcAttribute`, `ClientRpcAttribute`, `NetworkRpcAttribute`, `NetworkChannelAttribute`, `MessageAdapterAttribute` | Attribute | [Attribute](attributes.md) |
+| `ServerRpcAttribute`, `ClientRpcAttribute`, `NetworkRpcAttribute`, `NetworkChannelAttribute`, `MessageAdapterAttribute`, `ServerMessageAttribute`, `ClientMessageAttribute`, `ServerAuthenticationMessageAttribute`, `ClientAuthenticationMessageAttribute` | Attribute | [Attribute](attributes.md) |
 | `Channel` | Enum | [Channel](../messaging/channels.md) |
 | `FomoxaRegistry`, `RpcMessageIds` | Class | [Messaging API](messaging.md) |
 | `FomoxaMath`, `BoundingBox`, `BoundingBox2D`, `TickTimer`, `SeededRandom` | Static class, struct, class | [Tham chiếu API server](../console-server/reference.md#helpers) |

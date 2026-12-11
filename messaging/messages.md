@@ -61,7 +61,7 @@ sequenceDiagram
 | `[ServerMessage]` | The server | `void M(ulong peerId, ...)` or `void M(...)`. A first parameter of type `ulong` receives the sender's peer id and is not sent |
 | `[ClientMessage]` | The clients | `void M(...)`. Every parameter is sent |
 
-Both attributes are in the namespace `Fomoxa.Unity`. The method may be private, but it must not be static or generic, return a value, or have `ref`, `out`, `in` or `params` parameters. Parameters travel as they do for [RPCs](rpc.md#parameter-types), and `[NetworkType("...")]` sets the wire type of a parameter.
+Both attributes are in the namespace `Fomoxa.Networking`. The method may be private, but it must not be static or generic, return a value, or have `ref`, `out`, `in` or `params` parameters. Parameters travel as they do for [RPCs](rpc.md#parameter-types), and `[NetworkType("...")]` sets the wire type of a parameter.
 
 The Editor step writes a model for each message into the `MessageModels` subfolder of the Generated Folder, in the namespace `FomoxaMessageModels`. Its name is the class followed by the method, `ChatPost` and `ChatShow` in the example, with one property per sent parameter. A message travels on `ReliableOrdered`; set another channel on the attribute, for example `[ClientMessage(Channel = Channel.Unreliable)]`.
 

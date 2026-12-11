@@ -1,5 +1,46 @@
 # Release notes
 
+## 0.9.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.9.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.9.0` |
+| `com.fomoxa.rpc` | 0.1.12; needs `com.fomoxa.networking` 0.9.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.12` |
+| `com.fomoxa.networking.rapier` | 0.6.0; needs `com.fomoxa.networking` 0.9.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.6.0` |
+| `com.fomoxa.networking.steam` | 0.1.7; needs `com.fomoxa.networking` 0.9.0 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.7` |
+
+`Fomoxa.Backend.Templates` 0.1.1 and the directory and gateway at tag `0.2.0` have no new version.
+
+### Upgrading from 0.8.0
+
+Update `com.fomoxa.rpc` to 0.1.12, `com.fomoxa.networking.rapier` to 0.6.0 and `com.fomoxa.networking.steam` to 0.1.7 together with the package. With the 0.9.0 package, `com.fomoxa.rpc` 0.1.11 reports an error when it generates code, Steam 0.1.6 throws a version error when the `NetworkManager` creates the transport, and Rapier 0.5.0 does not compile, because its `RapierPhysics` lacks the new abstract members of `NetworkPhysics`.
+
+`NetworkManager`, `NetworkObject`, `NetworkBehaviour`, `NetworkMessageBehaviour`, `NetworkAuthenticator`, `NetworkTransform`, `NetworkAnimator`, `NetworkCollision`, `NetworkTrigger`, `NetworkCollision2D`, `NetworkTrigger2D`, `ObserverRange` and `PrefabRegistry` moved from the namespace `Fomoxa.Unity` to `Fomoxa.Networking`, so that a class that uses them compiles in Unity and in a console server. They stay in the assembly `Fomoxa.Unity`, and the other types of `Fomoxa.Unity`, such as the transports, `NetworkBody` and `RigidbodyPhysics`, keep their namespace. The message attributes `[ServerMessage]`, `[ClientMessage]`, `[ServerAuthenticationMessage]` and `[ClientAuthenticationMessage]` moved from `Fomoxa.Unity` to `Fomoxa.Networking` too, into the assembly `Fomoxa.Networking`. A file that reaches these types through `using Fomoxa.Unity;` alone stops compiling with CS0246; add `using Fomoxa.Networking;`. The [API index](reference/api.md) lists every type with its namespace and assembly.
+
+`Fomoxa.Networking` has new types: `FomoxaMath`, `BoundingBox`, `BoundingBox2D`, `TickTimer`, `SeededRandom` and `NetworkContact`. If a file also imports a type of the same name from another namespace, the compiler reports CS0104; write the full name of the one you mean.
+
+The Editor generates the same models and codecs as 0.8.0. After the first compilation with 0.9.0 it also writes `FomoxaStamp.cs` into the generated folder; commit it with the rest of the generated code. Only a build outside Unity checks the file.
+
+System messages did not change, so the schema fingerprint of a project stays the same and a 0.8.0 build and a 0.9.0 build pass each other's handshake. Mixed versions were not tested.
+
+`EntityBehaviour`, `StandaloneEntity`, `StandalonePrefabs`, `StandaloneBehaviours` and `StandaloneRuntime` are internal now, so a console server written on them does not compile. Write it on the server API instead, with the behaviour classes that the Unity project already has, as [writing the server](console-server/runtime.md) describes. A console build fails with `FOMOXA034` when the generated code has no `FomoxaStamp.cs`, and with `FOMOXA035` when the file comes from another package version or schema; open the Unity project once or run **Tools > Fomoxa > Generate**. See [generated code](console-server/project.md#generated-code).
+
+Other changes that can need code:
+
+- A physics backend of your own must implement the new members. `IPhysicsWorld` and `IPhysicsWorld2D` have `SetEnabled`, `IsEnabled`, `SetCollisionIgnored` and `GetBounds`; `IPhysicsScenes` has `WorldOf`, `WorldOf2D`, `EntityOf`, `SetContactTracker` and `CollectTouching`; `NetworkPhysics` has the abstract members `WorldOf`, `WorldOf2D`, `ObjectOf` and `ForgetBodies`. See the [physics API](reference/physics.md#interfaces).
+- `INetworkEntity.EntityBehaviours` is gone. The managers reach the behaviours of an object through an internal interface, so only the Unity and console backends of the package can spawn objects.
+
+### Added
+
+- The server API: one `NetworkBehaviour` class compiles in Unity and in a console server that runs without Unity. On the console, `ServerRunner` and `ServerRunnerOptions` start the server, `Listen` and `StopOnSignal` let a program start listening and handle stop signals itself, and `Prefabs.Register` and `Prefabs.RegisterSceneBehaviour` give it the prefabs and scene objects. See [console server](console-server/overview.md) and [writing the server](console-server/runtime.md).
+- Members that shared code uses, in Unity too: the pose, parent and behaviour lookups of `NetworkObject`, `NetworkBehaviour.Log`, `NetworkManager.FindBehaviours` and `TryGetObject`, `Prefabs.Take` with a prefab id, `TimeManager.TickTime`, `NetworkLog.Info`, and `OnContactEnter` and `OnContactExit` with a `NetworkContact` on the contact components. See [shared types](console-server/reference.md#shared-types).
+- `FomoxaMath`, `BoundingBox`, `BoundingBox2D`, `TickTimer` and `SeededRandom`, for code that runs on both sides. See [helpers](console-server/reference.md#helpers).
+- A console server can be trimmed and compiled with Native AOT. See [publishing](console-server/project.md#publishing).
+- A page on [converting Unity server code](console-server/converting.md) to shared classes, with an example and tables of what replaces each Unity API.
+- The console errors about a prefab or a scene behaviour that has no factory name `Prefabs.Register` and `Prefabs.RegisterSceneBehaviour`.
+
 ## 0.8.0
 
 This release ships these parts together:
