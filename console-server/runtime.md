@@ -125,6 +125,8 @@ C# removes the call where no file implements the method, so on the console `Jump
 
 Angles in the server API are in radians, and rotations follow the conventions of `System.Numerics`. A field with `[SerializeField]` and the attributes `Header`, `Range` or `Tooltip` belongs in the Unity file, because the console does not compile them.
 
+[Converting Unity server code](converting.md) has the full list and an example of a class before and after.
+
 ## The program
 
 `Server~/Program.cs`:

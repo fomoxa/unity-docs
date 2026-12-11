@@ -125,6 +125,8 @@ C# bỏ lời gọi ở nơi không có file nào cài method đó, nên ở con
 
 Góc trong API server tính bằng radian, và phép quay theo quy ước của `System.Numerics`. Trường có `[SerializeField]` và các attribute `Header`, `Range` hay `Tooltip` thuộc về file Unity, vì console không biên dịch chúng.
 
+[Chuyển mã server Unity](converting.md) có danh sách đầy đủ và một ví dụ class trước và sau khi chuyển.
+
 ## Chương trình <a href="#the-program" id="the-program"></a>
 
 `Server~/Program.cs`:
