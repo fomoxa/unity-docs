@@ -23,8 +23,8 @@ Thao tác:
 Ý nghĩa: `Packages/manifest.json` khai báo hai package lấy thẳng từ GitHub:
 
 ```json
-"com.fomoxa.networking": "https://github.com/fomoxa/com.fomoxa.networking.git#0.8.0",
-"com.fomoxa.rpc":        "https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.11"
+"com.fomoxa.networking": "https://github.com/fomoxa/com.fomoxa.networking.git#0.9.0",
+"com.fomoxa.rpc":        "https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.12"
 ```
 
 Unity gọi `git` để clone chúng về `Library/PackageCache/`; commit chính xác được ghim trong `packages-lock.json`.
@@ -198,8 +198,8 @@ Luật chơi: 18 bục xếp xoắn ốc, mỗi bục cao hơn bục trước 1,
 3. `Launcher.Start()` trong `Game` lấy ticket ra (`MatchSession.TryTake`) và `ClientManager.StartConnection(address, port, ticket)` nối UDP vào gateway/pod.
 4. Thoát phòng (nút, hoặc mất kết nối) → `MatchSession.ReturnToLobby` tải lại `Lobby`, vẫn đăng nhập.
 
-Mã chính (đều trong `MyGame/Assets/Network/`): `RoomJoiner.cs`, `LobbyScreen.cs`, `MatchHudScreen.cs`, `MatchSession.cs`, `Launcher.cs`, `Player.cs`, `PlayerCamera.cs`, `BootRouter.cs`;
-dùng chung với server: `Models/Course.cs` (hình học bục + vật lý nhảy), `Generated/StateModels/MoveInput.cs` (đầu vào gửi lên server, do Unity Editor sinh từ các trường `[NetworkInput]` của `Player`).
+Mã chính (đều trong `MyGame/Assets/Network/`): `RoomJoiner.cs`, `LobbyScreen.cs`, `MatchHudScreen.cs`, `MatchSession.cs`, `Launcher.cs`, `Player.cs`, `Player.Unity.cs`, `PlayerCamera.cs`, `BootRouter.cs`;
+dùng chung với server: `Player.cs` (di chuyển và số bậc; phần chỉ Unity là `Player.Unity.cs`), `Models/Course.cs` (hình học bục + vật lý nhảy), `Generated/StateModels/MoveInput.cs` (đầu vào gửi lên server, do Unity Editor sinh từ các trường `[NetworkInput]` của `Player`).
 
 ## Chỉnh giao diện <a href="#editing-the-ui" id="editing-the-ui"></a>
 

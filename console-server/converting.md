@@ -254,6 +254,50 @@ protected override void OnApplyInput(InputContext context)
 - **The motion** runs on the object's Rapier body, `NetworkObject.PhysicsBody2D`, with the game's `RunnerMotion` class, and the facing direction is the X scale of `NetworkObject.LocalScale`.
 - **The jump and roll effects** go through the partial method `Simulated`, which the Unity file implements with `RedCharacter.Present`.
 
+## Example: the infra demo player
+
+The [infra demo](../examples/infra-demo/README.md) converts its `Player` class the same way, in commit [`c7c64ff`](https://github.com/fomoxa/fomoxa-infra-demo/commit/c7c64ff5ffe66aae166e566a7c63d564ce32921f). `MyGame/Assets/Network/Player.cs` is compiled by the Unity client and by the [pod](../examples/infra-demo/architecture/game-server.md), and `Player.Unity.cs` keeps the keyboard and bot input, the client's spawn log and the `[Pos]` trace. The pod's `PlayerEntity.cs`, a second copy of the movement code, is removed. Before, the input step used the Unity transform and math types:
+
+```csharp
+protected override void OnApplyInput(InputContext context)
+{
+    Vector3 direction = Vector3.ClampMagnitude(new Vector3(x, 0f, z), 1f);
+    if (direction.sqrMagnitude > 0.0001f)
+    {
+        transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+    }
+
+    Vector3 position = transform.position;
+    float positionX = position.x;
+    float positionZ = position.z;
+    float feet = position.y - Course.HalfHeight;
+    Course.Simulate(ref positionX, ref feet, ref positionZ, ref verticalSpeed, direction.x, direction.z, jump, (float)NetworkManager.TimeManager.TickDelta);
+    transform.position = new Vector3(positionX, feet + Course.HalfHeight, positionZ);
+```
+
+After, in the shared file:
+
+```csharp
+protected override void OnApplyInput(InputContext context)
+{
+    Vector3 direction = FomoxaMath.ClampLength(new Vector3(x, 0f, z), 1f);
+    if (direction.LengthSquared() > 0.0001f)
+    {
+        NetworkObject.Rotation = FomoxaMath.LookRotation(direction, Vector3.UnitY);
+    }
+
+    Vector3 position = NetworkObject.Position;
+    float positionX = position.X;
+    float positionZ = position.Z;
+    float feet = position.Y - Course.HalfHeight;
+    Course.Simulate(ref positionX, ref feet, ref positionZ, ref verticalSpeed, direction.X, direction.Z, jump, (float)NetworkManager.TimeManager.TickDelta);
+    NetworkObject.Position = new Vector3(positionX, feet + Course.HalfHeight, positionZ);
+```
+
+- **`transform`** became `NetworkObject.Position` and `NetworkObject.Rotation`, which the pod's `NetworkTransform` sends.
+- **`Vector3.ClampMagnitude` and `Quaternion.LookRotation`** became `FomoxaMath.ClampLength` and `FomoxaMath.LookRotation` on `System.Numerics` types.
+- **`OnGatherInput`** stays in the shared file and calls the partial method `GatherInput`, which `Player.Unity.cs` implements with the keys, the camera yaw or the bot.
+
 ## Correspondence tables
 
 Each row gives a Unity type or member that server code uses and what replaces it in a shared file. "Unity file" means that the code moves to the file that only Unity compiles, and the shared file reaches it through a `partial` method, as `PlaySpawnSound` does above. The [reference](reference.md) lists the members of the server API.

@@ -254,6 +254,50 @@ protected override void OnApplyInput(InputContext context)
 - **Chuyển động** chạy trên body Rapier của object, `NetworkObject.PhysicsBody2D`, bằng class `RunnerMotion` của game, và hướng mặt là scale X của `NetworkObject.LocalScale`.
 - **Hiệu ứng nhảy và lăn** đi qua partial method `Simulated`, mà file Unity cài bằng `RedCharacter.Present`.
 
+## Ví dụ: người chơi của infra demo <a href="#example-the-infra-demo-player" id="example-the-infra-demo-player"></a>
+
+[Infra demo](../examples/infra-demo/README.md) chuyển class `Player` của nó theo cùng cách, trong commit [`c7c64ff`](https://github.com/fomoxa/fomoxa-infra-demo/commit/c7c64ff5ffe66aae166e566a7c63d564ce32921f). `MyGame/Assets/Network/Player.cs` được client Unity và [pod](../examples/infra-demo/architecture/game-server.md) cùng biên dịch, còn `Player.Unity.cs` giữ input từ bàn phím và bot, log spawn của client và dòng `[Pos]`. `PlayerEntity.cs` của pod, bản thứ hai của code di chuyển, bị xoá. Trước đó, bước input dùng transform và kiểu toán của Unity:
+
+```csharp
+protected override void OnApplyInput(InputContext context)
+{
+    Vector3 direction = Vector3.ClampMagnitude(new Vector3(x, 0f, z), 1f);
+    if (direction.sqrMagnitude > 0.0001f)
+    {
+        transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+    }
+
+    Vector3 position = transform.position;
+    float positionX = position.x;
+    float positionZ = position.z;
+    float feet = position.y - Course.HalfHeight;
+    Course.Simulate(ref positionX, ref feet, ref positionZ, ref verticalSpeed, direction.x, direction.z, jump, (float)NetworkManager.TimeManager.TickDelta);
+    transform.position = new Vector3(positionX, feet + Course.HalfHeight, positionZ);
+```
+
+Sau đó, trong file dùng chung:
+
+```csharp
+protected override void OnApplyInput(InputContext context)
+{
+    Vector3 direction = FomoxaMath.ClampLength(new Vector3(x, 0f, z), 1f);
+    if (direction.LengthSquared() > 0.0001f)
+    {
+        NetworkObject.Rotation = FomoxaMath.LookRotation(direction, Vector3.UnitY);
+    }
+
+    Vector3 position = NetworkObject.Position;
+    float positionX = position.X;
+    float positionZ = position.Z;
+    float feet = position.Y - Course.HalfHeight;
+    Course.Simulate(ref positionX, ref feet, ref positionZ, ref verticalSpeed, direction.X, direction.Z, jump, (float)NetworkManager.TimeManager.TickDelta);
+    NetworkObject.Position = new Vector3(positionX, feet + Course.HalfHeight, positionZ);
+```
+
+- **`transform`** thành `NetworkObject.Position` và `NetworkObject.Rotation`, mà `NetworkTransform` của pod gửi đi.
+- **`Vector3.ClampMagnitude` và `Quaternion.LookRotation`** thành `FomoxaMath.ClampLength` và `FomoxaMath.LookRotation` trên kiểu `System.Numerics`.
+- **`OnGatherInput`** ở lại file dùng chung và gọi partial method `GatherInput`, mà `Player.Unity.cs` cài bằng phím, góc quay của camera hoặc bot.
+
 ## Bảng tương ứng <a href="#correspondence-tables" id="correspondence-tables"></a>
 
 Mỗi dòng nêu một type hoặc member của Unity mà code server dùng, và thứ thay nó trong file dùng chung. "File Unity" nghĩa là code chuyển sang file mà chỉ Unity biên dịch, và file dùng chung gọi tới nó qua một `partial` method, như `PlaySpawnSound` ở trên. [Trang tham chiếu](reference.md) liệt kê các member của API server.

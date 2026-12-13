@@ -25,7 +25,7 @@ Các scene được dựng bằng script editor, không dựng tay: **Tools > De
 | `MatchSession` | cầu nối giữa các scene: sảnh gọi `Begin(room, ticket)` để tải `Game`; `Launcher` lấy ticket bằng `TryTake` và `ReturnToLobby` quay về |
 | `Launcher` | nằm trong `Game`. Khởi động client, host hoặc server từ ticket, và quay về sảnh khi kết nối kết thúc |
 | `MatchHudScreen` | HUD trong trận từ `MatchHud.uxml`: tên phòng, trạng thái kết nối, nút thoát. Nó ẩn khi bạn đang chơi để phím Space không bấm nhầm nút, và hiện lại khi bấm Escape hoặc Tab |
-| `Player` | behaviour người chơi trên mạng: đọc input, chạy `Course.Simulate`, theo dõi `Steps`. Cùng mã chạy trên server |
+| `Player` | behaviour người chơi trên mạng: chạy `Course.Simulate` theo input và theo dõi `Steps`. `Player.cs` dùng chung với server; `Player.Unity.cs` đọc phím hoặc input của bot và in dòng `[Pos]` |
 | `PlayerCamera` | camera đuổi sau lưng nhân vật của bạn. Chuột phải hoặc Q và E để xoay, con lăn để zoom, bục chắn đường thì kéo camera lại gần. Di chuyển tính theo hướng camera |
 | `PinnedCertificateCheck` | kiểm tra pin TLS: so SHA-256 của chứng chỉ với `-tlspin:` |
 | `Models/Course.cs` | cách bố trí bục và luật di chuyển, nhảy, dùng chung với server ([hằng số](../reference.md#8-gameplay-constants)) |

@@ -8,15 +8,14 @@ Game server là một chương trình console .NET trong `MyGame/Server~/`. Nó 
 
 | File | Việc làm |
 |---|---|
-| `Program.cs` | khởi động, vòng lặp chính, tín hiệu, giữ phòng, metrics |
+| `Program.cs` | khởi động, `ServerRunner`, prefab người chơi, tín hiệu, giữ phòng, metrics |
 | `PodConfig.cs` | cấu hình: tham số dòng lệnh, rồi biến môi trường, rồi mặc định |
 | `PodTransport.cs` | listener UDP mã hoá, chỉ dựng sau khi directory cấp khoá ticket |
 | `PodAuthenticator.cs` | nhớ peer id nào là người chơi tên gì |
-| `PlayerEntity.cs` | bản console của prefab `Player`, cùng các behaviour theo cùng thứ tự |
 | `AgonesLifecycle.cs` | nói chuyện với sidecar Agones: `Ready`, `Allocated`, `Health`, `Shutdown` |
 | `BackendReporter.cs` | gửi số người trong phòng và điểm về backend |
 
-Mã mô phỏng không nằm ở đây. `Player` và `Course` ở `MyGame/Assets/Network/` và được biên dịch vào cả client Unity lẫn server này, nên hai bên chạy cùng luật di chuyển và nhảy.
+Mã mô phỏng không nằm ở đây. `Player.cs` và `Models/Course.cs` ở `MyGame/Assets/Network/` và được biên dịch vào cả client Unity lẫn server này, nên hai bên chạy cùng luật di chuyển và nhảy. `Player.cs` là một [class dùng chung](../../../console-server/runtime.md#shared-classes): phần chỉ Unity chạy (input từ bàn phím hoặc bot, dòng `[Pos]` của client) nằm ở `Player.Unity.cs`, file mà server không biên dịch.
 
 ## Trình tự khởi động <a href="#start-up-sequence" id="start-up-sequence"></a>
 
@@ -25,7 +24,7 @@ Mã mô phỏng không nằm ở đây. `Player` và `Course` ở `MyGame/Assets
 3. Đăng ký với directory bằng khoá `pod`, gửi tên pod, địa chỉ, cổng, phiên bản và vùng. Directory trả về khoá ticket.
 4. Mở listener UDP mã hoá ở cổng pod (7778 trong cụm). Nếu khoá ticket đổi về sau, listener khởi động lại với khoá mới.
 5. Giữ một phòng. Trong cụm `FOMOXA_CLAIM_ONE=true`, nên pod thử lần lượt các phòng trong `FOMOXA_ROOM` (`arena:1` đến `arena:16`) cho tới khi directory cấp một phòng. Phòng đã có pod khác giữ thì lỗi `FAILED_PRECONDITION`, pod thử phòng kế, rồi đợi 2 giây và thử lại.
-6. Chạy các vòng lặp: tick mô phỏng, reporter gửi backend, endpoint metrics và nhịp health của Agones.
+6. Chạy server bằng [`ServerRunner`](../../../console-server/runtime.md#serverrunner), tắt `Listen` và `StopOnSignal`: pod tự mở listener ở bước 4 và tự xả kết nối khi nhận `SIGTERM`. Một handler của `TimeManager.OnTick` chụp điểm mỗi giây, gửi nhịp health cho Agones mỗi 2 giây và, khi có `--trace`, in vị trí mỗi 2 giây. Reporter gửi backend và endpoint metrics chạy song song.
 
 Các dòng log cần tìm là `registered`, `listening on udp`, `claimed room from pool`, và `holding room ... (state stays Ready until first player)`.
 
@@ -33,7 +32,7 @@ Các dòng log cần tìm là `registered`, `listening on udp`, `claimed room fr
 
 Client đến với connect token mà backend lấy từ directory. Token mang tên người chơi như dữ liệu ứng dụng. `PodAuthenticator` chấp nhận mọi kết nối mà transport đã xác minh token, và ghi tên theo peer id, nhờ đó điểm được báo theo tên.
 
-Mỗi kết nối tạo một `PlayerEntity`. Behaviour `Player` của nó đọc `MoveInput` của client và đẩy vị trí bằng `Course.Simulate`. Server có thẩm quyền: client dự đoán, server quyết định, và transform được đồng bộ ngược lại. Bục cao nhất người chơi từng đứng lên là `Steps` của họ.
+Mỗi kết nối spawn prefab `Player`, mà `Program.cs` đăng ký với một `NetworkTransform` và class `Player` dùng chung, theo thứ tự component của prefab. `Player` đọc `MoveInput` của client và đẩy vị trí bằng `Course.Simulate`. Server có thẩm quyền: client dự đoán, server quyết định, và transform được đồng bộ ngược lại. Bục cao nhất người chơi từng đứng lên là `Steps` của họ.
 
 ## Trạng thái Agones <a href="#agones-states" id="agones-states"></a>
 
@@ -57,7 +56,7 @@ Với `SIGTERM` hoặc `SIGINT` lần đầu, pod xin directory drain: directory
 |---|---|---|
 | Số người trong phòng (`ReportRoom`) | khoảng 2 giây | backend, cổng 9602 |
 | Điểm (`ReportScores`) | khoảng 2 giây | backend, cổng 9602 |
-| Ảnh chụp điểm lấy từ các entity | mỗi giây | reporter đọc |
+| Ảnh chụp điểm lấy từ các người chơi | mỗi giây | reporter đọc |
 | Metrics | khi bị scrape | HTTP ở `FOMOXA_METRICS` (9611 trong cụm) |
 
 Reporter làm hết sức nhưng không bắt buộc. Nếu backend sập nó ghi log lỗi và trò chơi vẫn tiếp tục.

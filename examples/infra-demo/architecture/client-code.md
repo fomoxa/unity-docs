@@ -25,7 +25,7 @@ The scenes are built by the editor scripts, not by hand: **Tools > Demo > Rebuil
 | `MatchSession` | the hand-over between scenes: the lobby calls `Begin(room, ticket)`, which loads `Game`; `Launcher` takes the ticket with `TryTake` and `ReturnToLobby` goes back |
 | `Launcher` | in `Game`. Starts the client, host or server from the ticket, and returns to the lobby when the connection ends |
 | `MatchHudScreen` | the in-match HUD from `MatchHud.uxml`: room name, connection state, leave button. It hides while you play so Space cannot press a button, and returns when you press Escape or Tab |
-| `Player` | the networked player behaviour: reads input, runs `Course.Simulate`, tracks `Steps`. The same code runs on the server |
+| `Player` | the networked player behaviour: runs `Course.Simulate` on the input and tracks `Steps`. `Player.cs` is shared with the server; `Player.Unity.cs` reads the keys or the bot input and prints the `[Pos]` trace |
 | `PlayerCamera` | the chase camera behind your own character. Right mouse or Q and E rotate, the wheel zooms, platforms in the way pull the camera closer. Movement is relative to the camera yaw |
 | `PinnedCertificateCheck` | the TLS pin check: compares the SHA-256 of the certificate with `-tlspin:` |
 | `Models/Course.cs` | the platform layout and the movement and jump rules, shared with the server ([constants](../reference.md#8-gameplay-constants)) |

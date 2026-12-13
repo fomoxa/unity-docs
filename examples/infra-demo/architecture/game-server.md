@@ -8,15 +8,14 @@ The game server is a .NET console program in `MyGame/Server~/`. It replaces `MyG
 
 | File | What it does |
 |---|---|
-| `Program.cs` | start-up, the main loop, signals, room claiming, metrics |
+| `Program.cs` | start-up, the `ServerRunner`, the player prefab, signals, room claiming, metrics |
 | `PodConfig.cs` | settings: command-line arguments, then environment variables, then defaults |
 | `PodTransport.cs` | the encrypted UDP listener, built only after the directory has issued a ticket key |
 | `PodAuthenticator.cs` | remembers which peer id is which player name |
-| `PlayerEntity.cs` | the console copy of the `Player` prefab, with the same behaviours in the same order |
 | `AgonesLifecycle.cs` | talks to the Agones sidecar: `Ready`, `Allocated`, `Health`, `Shutdown` |
 | `BackendReporter.cs` | sends room counts and scores to the backend |
 
-The simulation code is not here. `Player` and `Course` live in `MyGame/Assets/Network/` and are compiled into both the Unity client and this server, so both run the same movement and jump rules.
+The simulation code is not here. `Player.cs` and `Models/Course.cs` live in `MyGame/Assets/Network/` and are compiled into both the Unity client and this server, so both run the same movement and jump rules. `Player.cs` is a [shared class](../../../console-server/runtime.md#shared-classes): what only Unity runs (keyboard or bot input, the `[Pos]` trace of the client) is in `Player.Unity.cs`, which the server does not compile.
 
 ## Start-up sequence
 
@@ -25,7 +24,7 @@ The simulation code is not here. `Player` and `Course` live in `MyGame/Assets/Ne
 3. Register with the directory using the `pod` key, sending the pod name, address, port, version and region. The directory answers with a ticket key.
 4. Start the encrypted UDP listener on the pod port (7778 in the cluster). If the ticket key later changes, the listener restarts with the new key.
 5. Claim a room. In the cluster `FOMOXA_CLAIM_ONE=true`, so the pod tries each room in `FOMOXA_ROOM` (`arena:1` to `arena:16`) until the directory grants one. A room already held by another pod fails with `FAILED_PRECONDITION`, and the pod tries the next, then waits 2 seconds and tries again.
-6. Start the loops: the simulation tick, the backend reporter, the metrics endpoint and the Agones health ping.
+6. Run the server with [`ServerRunner`](../../../console-server/runtime.md#serverrunner), with `Listen` and `StopOnSignal` turned off: the pod opens its own listener in step 4 and drains on `SIGTERM` itself. A `TimeManager.OnTick` handler takes the score snapshot every second, pings Agones health every 2 seconds and, with `--trace`, prints the positions every 2 seconds. The backend reporter and the metrics endpoint run beside it.
 
 The log lines to look for are `registered`, `listening on udp`, `claimed room from pool`, and `holding room ... (state stays Ready until first player)`.
 
@@ -33,7 +32,7 @@ The log lines to look for are `registered`, `listening on udp`, `claimed room fr
 
 A client arrives with a connect token the backend obtained from the directory. The token carries the player name as application data. `PodAuthenticator` accepts any connection whose token the transport has already verified, and records the name against the peer id, which is how scores can be reported by name.
 
-Each connection spawns a `PlayerEntity`. Its `Player` behaviour reads the client's `MoveInput` and advances the position with `Course.Simulate`. The server is authoritative: the client predicts, the server decides, and the transform is replicated back. The highest platform a player has stood on is their `Steps`.
+Each connection spawns the `Player` prefab, which `Program.cs` registers with a `NetworkTransform` and the shared `Player` class, in the order of the prefab's components. `Player` reads the client's `MoveInput` and advances the position with `Course.Simulate`. The server is authoritative: the client predicts, the server decides, and the transform is replicated back. The highest platform a player has stood on is their `Steps`.
 
 ## Agones states
 
@@ -57,7 +56,7 @@ On the first `SIGTERM` or `SIGINT` the pod asks the directory to drain: the dire
 |---|---|---|
 | Room player counts (`ReportRoom`) | about 2 seconds | backend, port 9602 |
 | Scores (`ReportScores`) | about 2 seconds | backend, port 9602 |
-| Score snapshot taken from the entities | every second | read by the reporter |
+| Score snapshot taken from the players | every second | read by the reporter |
 | Metrics | on scrape | HTTP on `FOMOXA_METRICS` (9611 in the cluster) |
 
 The reporter is best effort. If the backend is down it logs the failure and the game continues.
