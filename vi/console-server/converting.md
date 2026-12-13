@@ -207,6 +207,53 @@ manager.Prefabs.Register(FomoxaPrefabs.CoinId, FomoxaPrefabs.CoinFingerprint, ()
 manager.Prefabs.RegisterSceneBehaviour(() => new CoinSpawner());
 ```
 
+## Ví dụ: người chơi của Red Runner <a href="#example-the-red-runner-player" id="example-the-red-runner-player"></a>
+
+[Bước 14](../examples/redrunner/rapier-and-console/step-14-server-api.md) của ví dụ Red Runner chuyển một game thật theo cách này, trong commit [`39d292a`](https://github.com/fomoxa/RedRunner/commit/39d292a8efc627fc9b4f33231e8c39952daa470f). `NetworkPlayer` giữ luật của nó trong `Networking/NetworkPlayer.cs` và chuyển animation của nhân vật, phím bấm và màn hình bắt đầu sang `Networking/Unity/NetworkPlayer.Unity.cs`. Trước đó, bước input của nó chạy code chuyển động riêng của nhân vật:
+
+```csharp
+protected override void OnApplyInput(InputContext context)
+{
+    float tickDelta = (float)NetworkManager.TimeManager.TickDelta;
+    bool fresh = !context.Repeated;
+    float axis = context.RepeatedTicks > m_MaxRepeatedTicks ? 0f : move;
+    m_Character.Simulate(axis, fresh && jump, fresh && roll, tickDelta, !context.Replaying);
+    HoldWhileDead();
+}
+```
+
+Sau đó, trong file dùng chung:
+
+```csharp
+protected override void OnApplyInput(InputContext context)
+{
+    PhysicsBody2D body = NetworkObject.PhysicsBody2D;
+    if (!body.IsValid || !TryGetLevel(out CataloguePlayer player))
+    {
+        return;
+    }
+
+    float tickDelta = (float)NetworkManager.TimeManager.TickDelta;
+    bool fresh = !context.Repeated;
+    float axis = context.RepeatedTicks > player.MaxRepeatedTicks ? 0f : move;
+    bool jumping = fresh && jump;
+    RunnerActions actions = m_Motion.Simulate(body, SettingsOf(player), axis, jumping, fresh && roll, jumping && Grounded(), dead, tickDelta);
+    if (!dead)
+    {
+        Vector3 scale = NetworkObject.LocalScale;
+        scale.X = m_Motion.Facing;
+        NetworkObject.LocalScale = scale;
+    }
+
+    Simulated(actions, !context.Replaying);
+    HoldWhileDead();
+}
+```
+
+- **Giá trị trong Inspector,** `m_MaxRepeatedTicks` và các thông số chạy của `RedCharacter`, được đọc từ level catalogue mà game vốn đã xuất từ prefab người chơi. File Unity giữ field `m_MaxRepeatedTicks` để bước xuất đọc được nó.
+- **Chuyển động** chạy trên body Rapier của object, `NetworkObject.PhysicsBody2D`, bằng class `RunnerMotion` của game, và hướng mặt là scale X của `NetworkObject.LocalScale`.
+- **Hiệu ứng nhảy và lăn** đi qua partial method `Simulated`, mà file Unity cài bằng `RedCharacter.Present`.
+
 ## Bảng tương ứng <a href="#correspondence-tables" id="correspondence-tables"></a>
 
 Mỗi dòng nêu một type hoặc member của Unity mà code server dùng, và thứ thay nó trong file dùng chung. "File Unity" nghĩa là code chuyển sang file mà chỉ Unity biên dịch, và file dùng chung gọi tới nó qua một `partial` method, như `PlaySpawnSound` ở trên. [Trang tham chiếu](reference.md) liệt kê các member của API server.

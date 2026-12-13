@@ -144,6 +144,7 @@
     * [Step 11: Simulation library](examples/redrunner/rapier-and-console/step-11-simulation-library.md)
     * [Step 12: Level catalogue](examples/redrunner/rapier-and-console/step-12-level-catalogue.md)
     * [Step 13: Console server](examples/redrunner/rapier-and-console/step-13-console-server.md)
+    * [Step 14: Server API](examples/redrunner/rapier-and-console/step-14-server-api.md)
 * [Infra demo](examples/infra-demo/README.md)
   * [Prepare the environment (Ubuntu or WSL2)](examples/infra-demo/getting-started/prepare-environment.md)
   * [Quick start with the mock cluster (no Kubernetes)](examples/infra-demo/getting-started/quickstart-mock-cluster.md)

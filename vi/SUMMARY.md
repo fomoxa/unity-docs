@@ -144,6 +144,7 @@
     * [Bước 11: Thư viện mô phỏng](examples/redrunner/rapier-and-console/step-11-simulation-library.md)
     * [Bước 12: Catalogue level](examples/redrunner/rapier-and-console/step-12-level-catalogue.md)
     * [Bước 13: Server console](examples/redrunner/rapier-and-console/step-13-console-server.md)
+    * [Bước 14: API server](examples/redrunner/rapier-and-console/step-14-server-api.md)
 * [Infra demo](examples/infra-demo/README.md)
   * [Chuẩn bị môi trường (Ubuntu / WSL2)](examples/infra-demo/getting-started/prepare-environment.md)
   * [Chạy nhanh bằng cụm giả (không cần Kubernetes)](examples/infra-demo/getting-started/quickstart-mock-cluster.md)

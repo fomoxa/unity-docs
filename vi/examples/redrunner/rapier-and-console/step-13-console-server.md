@@ -4,6 +4,8 @@
 
 Bước này thêm một chương trình .NET trong `Server~/` chạy server Red Runner mà không cần Unity. Client build từ project Unity vào nó từ màn hình bắt đầu như khi vào server Unity, và game chơi giống nhau.
 
+[Bước 14](step-14-server-api.md) thay server này bằng một server viết trên API server, và code hiện tại của Red Runner là bản đó.
+
 ## Điểm xuất phát <a href="#starting-point" id="starting-point"></a>
 
 Game với level Rapier dựng từ catalogue, commit `c44bcfe`.
@@ -91,31 +93,7 @@ Runtime = StandaloneRuntime.Create(registry, settings, new UdpTransportFactory()
 
 ## Chạy thử <a href="#running-it" id="running-it"></a>
 
-Bạn cần .NET 8 SDK trên Windows x64 hoặc Linux x64. Clone ba repository cạnh nhau, hai package ở đúng tag mà `Packages/manifest.json` của Red Runner cài, để server và client chạy cùng code của package:
-
-```
-git clone --branch 0.8.0 https://github.com/fomoxa/com.fomoxa.networking.git
-git clone --branch 0.5.0 https://github.com/fomoxa/networking-rapier.git
-git clone https://github.com/fomoxa/RedRunner.git
-```
-
-Sau đó khởi động server từ thư mục `RedRunner`:
-
-```
-dotnet run --project Server~ -c Release -- -port 7777 -logFile server.log
-```
-
-Log hiện `[RedRunner] server listening on UDP port 7777`, rồi `[RedRunner] level seed <seed>`. Khởi động game trong Unity Editor hoặc bản build player, nhập địa chỉ server trên màn hình bắt đầu và bấm Play. Khi các package ở chỗ khác, hãy truyền thư mục của chúng bằng đường dẫn tuyệt đối với `-p:Core=<folder>` và `-p:Rapier=<folder>`.
-
-## Kiểm thử <a href="#test" id="test"></a>
-
-Mọi phép kiểm Play Mode vào một server riêng đều chạy với server console: `JoinCheck`, `MoveCheck`, `LifeCheck`, `PathCheck` (với `-log-paths`), `CrowdCheck` và `CrashCheck`. `Tools/unity-windows.sh play-console <check>` build `Server~` bằng .NET SDK của Windows, khởi động nó, chạy phép kiểm trong Editor rồi dừng nó. `PathCheck` so vị trí chướng ngại mà server log với vị trí trên client tại cùng các tick.
-
-## Kết quả mong đợi <a href="#expected-result" id="expected-result"></a>
-
-- `dotnet run` build không có warning và server lắng nghe trên UDP port 7777.
-- Client vào, chạy, nhảy, chết trong nước và hồi sinh ở điểm bắt đầu như với server Unity.
-- Hai client thấy nhân vật của nhau, và các chướng ngại ở cùng một chỗ trên cả hai tại cùng một tick.
+Nhánh `master` của Red Runner đã chuyển `Server~/` sang API server ở bước 14, nên clone repository sẽ có server của bước 14. [Bước 14](step-14-server-api.md#running-it) chỉ cách chạy nó, và cách [kiểm thử](step-14-server-api.md#test) nó bằng `play-console` và `play-docker`.
 
 ## Commit <a href="#commit" id="commit"></a>
 
@@ -124,4 +102,4 @@ Commit: 125e3b8
 Message: Add a .NET console server without Unity
 ```
 
-Xem [`125e3b8`](https://github.com/fomoxa/RedRunner/commit/125e3b8f34182d77bb9184f1a5e192460354bc6b) trên GitHub. Đây là bước cuối của ví dụ.
+Xem [`125e3b8`](https://github.com/fomoxa/RedRunner/commit/125e3b8f34182d77bb9184f1a5e192460354bc6b) trên GitHub. Tiếp theo: [bước 14: API server](step-14-server-api.md).

@@ -4,6 +4,8 @@
 
 This step adds a .NET program in `Server~/` that runs the Red Runner server without Unity. Clients built from the Unity project join it from the start screen as they join the Unity server, and the game plays the same.
 
+[Step 14](step-14-server-api.md) replaces this server with one written on the server API, and the current Red Runner code has that version.
+
 ## Starting point
 
 The game with its Rapier level built from the catalogue, commit `c44bcfe`.
@@ -91,31 +93,7 @@ Here `physics` is a `RapierScenes` with gravity (0, -9.81, 0), the same as the c
 
 ## Running it
 
-You need the .NET 8 SDK on Windows x64 or Linux x64. Clone the three repositories next to each other, the two packages at the tags that Red Runner's `Packages/manifest.json` installs, so that the server and the clients run the same package code:
-
-```
-git clone --branch 0.8.0 https://github.com/fomoxa/com.fomoxa.networking.git
-git clone --branch 0.5.0 https://github.com/fomoxa/networking-rapier.git
-git clone https://github.com/fomoxa/RedRunner.git
-```
-
-Then start the server from the `RedRunner` folder:
-
-```
-dotnet run --project Server~ -c Release -- -port 7777 -logFile server.log
-```
-
-The log shows `[RedRunner] server listening on UDP port 7777`, then `[RedRunner] level seed <seed>`. Start the game in the Unity Editor or a player build, type the server's address on the start screen and press Play. With the packages elsewhere, pass their folders as absolute paths with `-p:Core=<folder>` and `-p:Rapier=<folder>`.
-
-## Test
-
-Every Play Mode check that joins a separate server runs against the console server as well: `JoinCheck`, `MoveCheck`, `LifeCheck`, `PathCheck` (with `-log-paths`), `CrowdCheck` and `CrashCheck`. `Tools/unity-windows.sh play-console <check>` builds `Server~` with the Windows .NET SDK, starts it, runs the check in the Editor and stops it again. `PathCheck` compares the server's logged hazard positions with the client's at the same ticks.
-
-## Expected result
-
-- `dotnet run` builds without warnings and the server listens on UDP port 7777.
-- A client joins, runs, jumps, dies in water and respawns at the start as with the Unity server.
-- Two clients see each other's characters, and the hazards are at the same place on both at the same tick.
+The `master` branch of Red Runner moved `Server~/` to the server API in step 14, so cloning the repository gives you the server of step 14. [Step 14](step-14-server-api.md#running-it) shows how to run it, and how to [test](step-14-server-api.md#test) it with `play-console` and `play-docker`.
 
 ## Commit
 
@@ -124,4 +102,4 @@ Commit: 125e3b8
 Message: Add a .NET console server without Unity
 ```
 
-View [`125e3b8`](https://github.com/fomoxa/RedRunner/commit/125e3b8f34182d77bb9184f1a5e192460354bc6b) on GitHub. This is the last step of the example.
+View [`125e3b8`](https://github.com/fomoxa/RedRunner/commit/125e3b8f34182d77bb9184f1a5e192460354bc6b) on GitHub. Next: [step 14: Server API](step-14-server-api.md).

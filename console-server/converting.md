@@ -207,6 +207,53 @@ manager.Prefabs.Register(FomoxaPrefabs.CoinId, FomoxaPrefabs.CoinFingerprint, ()
 manager.Prefabs.RegisterSceneBehaviour(() => new CoinSpawner());
 ```
 
+## Example: the Red Runner player
+
+[Step 14](../examples/redrunner/rapier-and-console/step-14-server-api.md) of the Red Runner example converts a real game this way, in commit [`39d292a`](https://github.com/fomoxa/RedRunner/commit/39d292a8efc627fc9b4f33231e8c39952daa470f). `NetworkPlayer` keeps its rules in `Networking/NetworkPlayer.cs` and moves the character's animations, the keys and the start screen to `Networking/Unity/NetworkPlayer.Unity.cs`. Before, its input step ran the character's own motion code:
+
+```csharp
+protected override void OnApplyInput(InputContext context)
+{
+    float tickDelta = (float)NetworkManager.TimeManager.TickDelta;
+    bool fresh = !context.Repeated;
+    float axis = context.RepeatedTicks > m_MaxRepeatedTicks ? 0f : move;
+    m_Character.Simulate(axis, fresh && jump, fresh && roll, tickDelta, !context.Replaying);
+    HoldWhileDead();
+}
+```
+
+After, in the shared file:
+
+```csharp
+protected override void OnApplyInput(InputContext context)
+{
+    PhysicsBody2D body = NetworkObject.PhysicsBody2D;
+    if (!body.IsValid || !TryGetLevel(out CataloguePlayer player))
+    {
+        return;
+    }
+
+    float tickDelta = (float)NetworkManager.TimeManager.TickDelta;
+    bool fresh = !context.Repeated;
+    float axis = context.RepeatedTicks > player.MaxRepeatedTicks ? 0f : move;
+    bool jumping = fresh && jump;
+    RunnerActions actions = m_Motion.Simulate(body, SettingsOf(player), axis, jumping, fresh && roll, jumping && Grounded(), dead, tickDelta);
+    if (!dead)
+    {
+        Vector3 scale = NetworkObject.LocalScale;
+        scale.X = m_Motion.Facing;
+        NetworkObject.LocalScale = scale;
+    }
+
+    Simulated(actions, !context.Replaying);
+    HoldWhileDead();
+}
+```
+
+- **The Inspector values,** `m_MaxRepeatedTicks` and the run settings of `RedCharacter`, are read from the level catalogue, which the game already exports from the player prefab. The Unity file keeps the `m_MaxRepeatedTicks` field so that the export can read it.
+- **The motion** runs on the object's Rapier body, `NetworkObject.PhysicsBody2D`, with the game's `RunnerMotion` class, and the facing direction is the X scale of `NetworkObject.LocalScale`.
+- **The jump and roll effects** go through the partial method `Simulated`, which the Unity file implements with `RedCharacter.Present`.
+
 ## Correspondence tables
 
 Each row gives a Unity type or member that server code uses and what replaces it in a shared file. "Unity file" means that the code moves to the file that only Unity compiles, and the shared file reaches it through a `partial` method, as `PlaySpawnSound` does above. The [reference](reference.md) lists the members of the server API.
