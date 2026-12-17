@@ -1,5 +1,44 @@
 # Release notes
 
+## 0.10.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.10.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.10.0` |
+| `com.fomoxa.rpc` | 0.1.13; needs `com.fomoxa.networking` 0.10.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.13` |
+| `com.fomoxa.networking.rapier` | 0.7.0; needs `com.fomoxa.networking` 0.10.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.0` |
+| `com.fomoxa.networking.steam` | 0.1.8; needs `com.fomoxa.networking` 0.10.0 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.8` |
+
+`Fomoxa.Backend.Templates` 0.1.1 and the directory and gateway at tag `0.2.0` have no new version.
+
+### Upgrading from 0.9.0
+
+Update `com.fomoxa.rpc` to 0.1.13, `com.fomoxa.networking.rapier` to 0.7.0 and `com.fomoxa.networking.steam` to 0.1.8 together with the package. With the 0.10.0 package, `com.fomoxa.rpc` 0.1.12 reports an error when it generates code, Steam 0.1.7 throws a version error when the `NetworkManager` creates the transport, and Rapier 0.6.0 does not compile, because its `RapierScenes` lacks the new member `BodiesAttached` of `IPhysicsScenes`.
+
+The Editor generates the same models and codecs as 0.9.0. After the first compilation with 0.10.0 it rewrites `FomoxaStamp.cs` with the new version; commit it, or a console build fails with `FOMOXA035`. System messages did not change, so the schema fingerprint of a project stays the same and a 0.9.0 build and a 0.10.0 build pass each other's handshake. Mixed versions were not tested.
+
+The `NetworkManager` has a new field, Run In Background, which is on by default. When the server or the client of the manager starts, it sets `Application.runInBackground` to `true`, so a game whose player setting was off now keeps running while its window is in the background. Turn the field off to keep the player setting in charge. See [troubleshooting](getting-started/troubleshooting.md#the-game-stops-while-its-window-is-in-the-background).
+
+Other changes that can need code:
+
+- Console server: `PrefabOptions.Body2D` and `PrefabOptions.Body` are replaced by `PrefabOptions.Bodies`, a `PrefabBodies`. Write `Bodies = new PrefabBodies(body2D: ...)` or `new PrefabBodies(body: ...)`. See [bodies of prefabs](console-server/physics.md#bodies-of-prefabs).
+- Editor tests: `BodyDescriptions.Compare(prefab, body2D, body)` is now `BodyDescriptions.Compare(prefab, bodies)`, with the same `PrefabBodies` that the console code registers.
+- A physics backend of your own: the constructors of `RayHit` and `RayHit2D` take the index of the hit collider after the body, and `IPhysicsScenes` has `BodiesAttached`, which runs after the root body and every child body of an object were added. The constructors of `NetworkRayHit` and `NetworkRayHit2D` take the collider index too. See the [physics API](reference/physics.md#interfaces).
+- Rapier joints in code: `JointKind` is gone, and a `JointDesc` or `JointDesc2D` describes each axis. Replace `NetworkJoints.Create(JointKind.Revolute, ...)` with `NetworkJoints.Revolute(...)`, and likewise for the other kinds. `WithLimit(limit)`, `WithSwingLimits(y, z)` and `WithMotor(motor)` become `WithLimit(axis, min, max)` and `WithMotor(axis, motor)`; `WithLength` is gone, so create a rope with `Rope(anchorA, anchorB, maxLength)`. The properties `Kind`, `Limit`, `SwingLimitY`, `SwingLimitZ`, `Motor`, `Length`, `Stiffness` and `Damping` are replaced by `MotionOf`, `LimitOf` and `MotorOf`: the length of a rope is the upper limit of `JointAxis.LinearX`, and the stiffness and damping of a spring are in the motor of that axis. See [joints from code](rapier/joints.md#joints-from-code).
+
+### Added
+
+- **Tools > Fomoxa > Setup** opens a window that creates the settings asset and both folders and runs code generation, adds a `NetworkManager` with a UDP transport to the open scene, and assigns the generated prefab and scene lists to the managers of the open scene. See [installation](getting-started/installation.md#create-the-settings-asset).
+- The Quickstart sample, the game that the tutorial builds, with a `NetworkStatsDisplay`. Import it from the Package Manager. See [the Quickstart sample](getting-started/installation.md#the-quickstart-sample).
+- The tutorial moves the player with the arrow keys through input fields, and the server applies the input.
+- Prefabs on a console server can have child bodies: `PrefabBodies` declares the root body and the child bodies, and `BehaviourPlacement.OnBody` puts a behaviour on a child body. `BodyDescriptions.Compare` checks the child bodies against the prefab. See [several bodies](console-server/physics.md#several-bodies).
+- `ColliderIndex` on the hits of raycasts and shape casts tells which collider of a body was hit, in Unity and on a console server. See [physics queries](physics/queries.md#raycast-and-shapecast).
+- Rapier supports joints of prefabs on a console server, declared with `SetPrefabJoints`, `PrefabJoint` and `PrefabJoint2D` and compared with the prefab by `JointDescriptions.Compare`. See [joints of prefabs](rapier/joints.md#joints-of-prefabs-on-a-console-server).
+- Rapier joints can break. A joint component with a finite Break Force or Break Torque breaks when the force or torque that holds it is above the threshold. In code, `WithBreak` and `WithBreakReport` set the thresholds, and `IsBroken`, `CollectBrokenJoints` and the event `RapierScenes.JointBroken` report the joints that broke. See [breaking joints](rapier/joints.md#breaking-joints).
+- Rapier converts `ConfigurableJoint`, with its Motion settings, limits and drives per axis. See [ConfigurableJoint](rapier/joints.md#configurablejoint).
+
 ## 0.9.0
 
 This release ships these parts together:

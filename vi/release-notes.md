@@ -1,5 +1,44 @@
 # Ghi chú phát hành
 
+## 0.10.0 <a href="#0100" id="0100"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.10.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.10.0` |
+| `com.fomoxa.rpc` | 0.1.13; cần `com.fomoxa.networking` 0.10.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.13` |
+| `com.fomoxa.networking.rapier` | 0.7.0; cần `com.fomoxa.networking` 0.10.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.0` |
+| `com.fomoxa.networking.steam` | 0.1.8; cần `com.fomoxa.networking` 0.10.0 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.8` |
+
+`Fomoxa.Backend.Templates` 0.1.1, directory và gateway ở tag `0.2.0` không có phiên bản mới.
+
+### Nâng cấp từ 0.9.0 <a href="#upgrading-from-090" id="upgrading-from-090"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.13, `com.fomoxa.networking.rapier` lên 0.7.0 và `com.fomoxa.networking.steam` lên 0.1.8 cùng lúc với package. Với package 0.10.0, `com.fomoxa.rpc` 0.1.12 báo lỗi khi sinh code, Steam 0.1.7 ném lỗi phiên bản khi `NetworkManager` tạo transport, còn Rapier 0.6.0 không biên dịch vì `RapierScenes` của nó thiếu thành viên mới `BodiesAttached` của `IPhysicsScenes`.
+
+Editor sinh cùng model và codec như 0.9.0. Sau lần biên dịch đầu với 0.10.0, Editor ghi lại `FomoxaStamp.cs` với phiên bản mới; hãy commit tệp này, nếu không bản build console báo `FOMOXA035`. Message hệ thống không đổi, nên fingerprint schema của project giữ nguyên và một build 0.9.0 với một build 0.10.0 qua được handshake của nhau. Chưa thử nối hai phiên bản khác nhau.
+
+`NetworkManager` có field mới Run In Background, mặc định bật. Khi server hoặc client của manager khởi động, nó đặt `Application.runInBackground` thành `true`, nên một game có player setting tắt giờ vẫn chạy khi cửa sổ ở nền. Tắt field để player setting quyết định như trước. Xem [khắc phục sự cố](getting-started/troubleshooting.md#the-game-stops-while-its-window-is-in-the-background).
+
+Các thay đổi khác có thể cần sửa code:
+
+- Server console: `PrefabOptions.Body2D` và `PrefabOptions.Body` được thay bằng `PrefabOptions.Bodies`, kiểu `PrefabBodies`. Viết `Bodies = new PrefabBodies(body2D: ...)` hoặc `new PrefabBodies(body: ...)`. Xem [body của prefab](console-server/physics.md#bodies-of-prefabs).
+- Test Editor: `BodyDescriptions.Compare(prefab, body2D, body)` giờ là `BodyDescriptions.Compare(prefab, bodies)`, với cùng `PrefabBodies` mà code console đăng ký.
+- Physics backend tự viết: constructor của `RayHit` và `RayHit2D` nhận chỉ số collider bị trúng sau body, và `IPhysicsScenes` có `BodiesAttached`, chạy sau khi body gốc và mọi body con của một object đã được thêm. Constructor của `NetworkRayHit` và `NetworkRayHit2D` cũng nhận chỉ số collider. Xem [API physics](reference/physics.md#interfaces).
+- Joint Rapier trong code: `JointKind` bị bỏ, và một `JointDesc` hay `JointDesc2D` mô tả từng trục. Thay `NetworkJoints.Create(JointKind.Revolute, ...)` bằng `NetworkJoints.Revolute(...)`, tương tự với các loại khác. `WithLimit(limit)`, `WithSwingLimits(y, z)` và `WithMotor(motor)` thành `WithLimit(axis, min, max)` và `WithMotor(axis, motor)`; `WithLength` bị bỏ, nên tạo dây bằng `Rope(anchorA, anchorB, maxLength)`. Các property `Kind`, `Limit`, `SwingLimitY`, `SwingLimitZ`, `Motor`, `Length`, `Stiffness` và `Damping` được thay bằng `MotionOf`, `LimitOf` và `MotorOf`: chiều dài của dây là giới hạn trên của `JointAxis.LinearX`, còn độ cứng và độ tắt dần của lò xo nằm trong motor của trục đó. Xem [joint từ code](rapier/joints.md#joints-from-code).
+
+### Bổ sung <a href="#added" id="added"></a>
+
+- **Tools > Fomoxa > Setup** mở một cửa sổ tạo asset settings cùng hai thư mục rồi chạy sinh code, thêm một `NetworkManager` có transport UDP vào scene đang mở, và gán danh sách prefab và scene sinh ra cho các manager của scene đang mở. Xem [cài đặt](getting-started/installation.md#create-the-settings-asset).
+- Sample Quickstart, là game mà tutorial dựng, có thêm một `NetworkStatsDisplay`. Import nó từ Package Manager. Xem [sample Quickstart](getting-started/installation.md#the-quickstart-sample).
+- Tutorial di chuyển player bằng phím mũi tên qua các field input, và server áp input đó.
+- Prefab trên server console có thể có body con: `PrefabBodies` khai body gốc và các body con, `BehaviourPlacement.OnBody` đặt một behaviour lên một body con. `BodyDescriptions.Compare` so các body con với prefab. Xem [nhiều body](console-server/physics.md#several-bodies).
+- `ColliderIndex` trên kết quả của raycast và shape cast cho biết collider nào của body bị trúng, trong Unity và trên server console. Xem [truy vấn physics](physics/queries.md#raycast-and-shapecast).
+- Rapier hỗ trợ joint của prefab trên server console, khai bằng `SetPrefabJoints`, `PrefabJoint` và `PrefabJoint2D`, và được so với prefab bằng `JointDescriptions.Compare`. Xem [joint của prefab](rapier/joints.md#joints-of-prefabs-on-a-console-server).
+- Joint Rapier gãy được. Một joint component có Break Force hoặc Break Torque hữu hạn gãy khi lực hoặc mô-men giữ nó vượt ngưỡng. Trong code, `WithBreak` và `WithBreakReport` đặt ngưỡng, còn `IsBroken`, `CollectBrokenJoints` và event `RapierScenes.JointBroken` báo các joint đã gãy. Xem [joint gãy](rapier/joints.md#breaking-joints).
+- Rapier chuyển `ConfigurableJoint`, cùng thiết lập Motion, giới hạn và drive của từng trục. Xem [ConfigurableJoint](rapier/joints.md#configurablejoint).
+
 ## 0.9.0 <a href="#090" id="090"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:
