@@ -16,7 +16,7 @@ flowchart LR
 
 ## Settings
 
-Each project has one `FomoxaSettings` asset, created with Assets > Create > Fomoxa > Settings:
+Each project has one `FomoxaSettings` asset, created with Tools > Fomoxa > Setup or Assets > Create > Fomoxa > Settings:
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -29,6 +29,7 @@ The generated namespace is named after the last folder of Generated Folder.
 
 | Menu item | Runs |
 |---|---|
+| Tools > Fomoxa > Setup | The setup window: creates the settings asset and both folders, adds a `NetworkManager` to the open scene, and assigns the generated lists to the managers of the open scene |
 | Tools > Fomoxa > Generate | Code generation |
 | Tools > Fomoxa > Assign Prefab Ids | The prefab step |
 | Tools > Fomoxa > Collect Network Scenes | The scene step |

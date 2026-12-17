@@ -37,6 +37,10 @@ https://github.com/fomoxa/com.fomoxa.networking.git
 
 Package cần biết model của bạn nằm ở đâu và code sinh ra được ghi vào đâu. Cả hai thư mục được đặt trong một asset `FomoxaSettings`.
 
+Chọn **Tools > Fomoxa > Setup**. Cửa sổ đề xuất `Assets/Network/Models` và `Assets/Network/Generated`, hai thư mục mà tutorial dùng. Bấm **Setup**. Nút này tạo hai thư mục, một file `.gitkeep` trống trong thư mục model và `Assets/FomoxaSettings.asset` mang hai đường dẫn, rồi chạy sinh code một lần. Sau đó cửa sổ hiện đường dẫn của settings asset, và **Setup** tắt khi project đã có settings asset.
+
+Muốn tạo asset bằng tay thì làm như sau:
+
 1. Tạo một thư mục cho model, ví dụ `Assets/Network/Models`, và một thư mục cho code sinh ra, ví dụ `Assets/Network/Generated`.
 2. Bấm chuột phải vào một thư mục trong cửa sổ Project và chọn **Create > Fomoxa > Settings**.
 3. Chọn asset mới và đặt **Models Folder** và **Generated Folder** trong Inspector.
@@ -51,6 +55,19 @@ Package cần biết model của bạn nằm ở đâu và code sinh ra được
 Giữ đúng một asset `FomoxaSettings` trong project. Nếu có hai, package log `more than one FomoxaSettings asset exists; keep exactly one` và không sinh gì.
 
 Thư mục model phải tồn tại trước lần sinh code đầu tiên, kể cả khi còn trống, vì `fomoxac` dừng khi thiếu một thư mục nguồn. Git không giữ thư mục trống, nên hãy đặt một file `.gitkeep` trống vào đó. Unity bỏ qua các file có tên bắt đầu bằng dấu chấm.
+
+## Sample Quickstart <a href="#the-quickstart-sample" id="the-quickstart-sample"></a>
+
+Package có một sample, Quickstart: game mà [tutorial](tutorial/README.md) dựng, kèm một `NetworkStatsDisplay` ở góc trên bên phải hiện kết nối, tick và lưu lượng. Sample không mang settings asset và code sinh ra, nên hãy tạo settings asset trước.
+
+1. Mở **Window > Package Manager**, chọn Fomoxa Networking, mở **Samples** và bấm **Import** cạnh Quickstart. Unity chép sample vào `Assets/Samples`, và package sinh code cho script player của nó.
+2. Mở `Scenes/Game.unity` của sample và thêm nó vào **Scene List** trong **File > Build Profiles**.
+3. Trong **Tools > Fomoxa > Setup**, bấm **Assign generated lists to the open scene**, rồi lưu scene.
+4. Vào Play Mode và bấm **Host**. Cho capsule đi bằng phím mũi tên và bấm **Jump**.
+
+Người chơi thứ hai cần một bản build player, như [phần 3 của tutorial](tutorial/clients.md#3-add-a-second-client). Script player đọc phím bằng Input Manager, nên **Active Input Handling** trong **Project Settings > Player > Other Settings** phải là **Input Manager (Old)** hoặc **Both**.
+
+Sample dùng cùng tên class và tên model với tutorial: `MyGame.Network.Player`, `MyGame.Network.Launcher`, `PlayerStats`, `PlayerInput` và `PlayerJump`. Trong project đã có script của tutorial, Unity báo class bị trùng và package báo model bị trùng, nên hãy xoá `Player.cs` và `Launcher.cs` của tutorial trước khi import sample.
 
 ## Việc sinh code diễn ra thế nào <a href="#how-code-generation-works" id="how-code-generation-works"></a>
 

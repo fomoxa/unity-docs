@@ -14,6 +14,8 @@ Trước khi bắt đầu, hãy hoàn thành [cài đặt](../installation.md) v
 4. Thêm component **Udp Network Transport** vào nó.
 5. Thêm component **Network Manager** và kéo component `UdpNetworkTransport` vào field **Transport** của nó.
 
+**Tools > Fomoxa > Setup** có nút **Add NetworkManager to the open scene** làm sẵn bước 3 tới 5.
+
 Để các field khác ở giá trị mặc định: **Tick Rate** 30 và **Timing Mode** Tick. [NetworkManager](../../connections/network-manager.md) mô tả từng field. Một `NetworkManager` không có transport sẽ tự thêm `UdpNetworkTransport` cho mình khi khởi động, nhưng gán transport trong scene giúp lựa chọn đó hiện rõ.
 
 ## 2. Viết script cho player <a href="#2-write-the-player-script" id="2-write-the-player-script"></a>
@@ -30,8 +32,16 @@ namespace MyGame.Network
     [NetworkStateModel("PlayerStats")]
     public sealed partial class Player : NetworkBehaviour
     {
+        private const float Speed = 4f;
+
         [NetworkState(OnChanged = nameof(OnJumpsChanged))]
         private uint jumps;
+
+        [NetworkInput]
+        private float x;
+
+        [NetworkInput]
+        private float z;
 
         public override void OnStartClient()
         {
@@ -54,6 +64,18 @@ namespace MyGame.Network
             GUILayout.EndArea();
         }
 
+        protected override void OnGatherInput()
+        {
+            x = Input.GetAxisRaw("Horizontal");
+            z = Input.GetAxisRaw("Vertical");
+        }
+
+        protected override void OnApplyInput(InputContext context)
+        {
+            Vector3 direction = Vector3.ClampMagnitude(new Vector3(x, 0f, z), 1f);
+            transform.position += direction * (Speed * (float)NetworkManager.TimeManager.TickDelta);
+        }
+
         [ServerRpc]
         private void Jump()
         {
@@ -73,9 +95,11 @@ namespace MyGame.Network
 
 `[ServerRpc]` đánh dấu `Jump` là method server chạy khi một client gọi nó. Mặc định chỉ owner được gọi. `Jump` chạy trên server: nó dời transform, thứ mà `NetworkTransform` gửi xuống client, và thay đổi state, thứ mà package gửi đi ở cuối tick.
 
+`[NetworkInput]` biến `x` và `z` thành field input. Trên client sở hữu player, package gọi `OnGatherInput` mỗi tick một lần. Hàm này đọc phím mũi tên hoặc WASD vào hai field, và package gửi chúng tới server kèm số tick. Trên server, package ghi chúng lại vào đúng hai field đó rồi gọi `OnApplyInput`, hàm này dời transform. Sau đó `NetworkTransform` gửi vị trí mới tới mọi client, kể cả owner. `Vector3.ClampMagnitude` giữ bước đi chéo dài bằng bước đi thẳng, và cũng không cho một client gửi giá trị lớn hơn 1 đi nhanh hơn. Capsule của owner di chuyển khi vị trí từ server tới, khoảng một vòng khứ hồi sau khi bấm phím. [Input](../../prediction/input.md) mô tả field input, còn [prediction](../../prediction/overview.md) cho thấy cách để owner di chuyển capsule của mình ngay lập tức.
+
 `OnGUI` chỉ vẽ nút Jump trên client sở hữu player này. Bấm nút sẽ gọi `SendJumpServerRpc()`, tức là yêu cầu server chạy `Jump`. Bạn không viết `SendJumpServerRpc`: package sinh nó từ method `[ServerRpc]`.
 
-Class phải là `partial` vì package thêm method đó cùng code đăng ký RPC và state vào class. Khi Unity biên dịch file này, package viết model của state vào `Assets/Network/Generated/StateModels/PlayerStats.cs` và model của RPC vào `Assets/Network/Generated/RpcModels/PlayerJump.cs`, sinh codec cho chúng, rồi Unity biên dịch lần thứ hai với các file mới. Nếu Console hiện một cảnh báo `[Fomoxa]` có `+ new message`, đó là điều bình thường: package báo mọi thay đổi của schema.
+Class phải là `partial` vì package thêm method đó cùng code đăng ký RPC và state vào class. Khi Unity biên dịch file này, package viết model của state vào `Assets/Network/Generated/StateModels/PlayerStats.cs`, model của các field input vào `Assets/Network/Generated/StateModels/PlayerInput.cs` và model của RPC vào `Assets/Network/Generated/RpcModels/PlayerJump.cs`, sinh codec cho chúng, rồi Unity biên dịch lần thứ hai với các file mới. Nếu Console hiện một cảnh báo `[Fomoxa]` có `+ new message`, đó là điều bình thường: package báo mọi thay đổi của schema.
 
 ## 3. Tạo player prefab <a href="#3-make-the-player-prefab" id="3-make-the-player-prefab"></a>
 
@@ -97,14 +121,14 @@ Chọn `Network Manager` và kéo hai asset sinh ra vào nó:
 - `Assets/Network/Generated/FomoxaPrefabList.asset` vào **Collected Prefabs**.
 - `Assets/Network/Generated/FomoxaSceneList.asset` vào **Collected Scenes**.
 
-`NetworkManager` đăng ký mọi prefab trong danh sách khi khởi động. Bản build player tự gán cả hai danh sách trong lúc build, nhưng trong Editor việc đó sẽ diễn ra sau khi `NetworkManager` đã khởi động, nên hãy gán chúng trong scene. Thiếu chúng, việc spawn thất bại với `prefab id 0x... of Player(Clone) is not registered`.
+`NetworkManager` đăng ký mọi prefab trong danh sách khi khởi động. Bản build player tự gán cả hai danh sách trong lúc build, nhưng trong Editor việc đó sẽ diễn ra sau khi `NetworkManager` đã khởi động, nên hãy gán chúng trong scene. Thiếu chúng, việc spawn thất bại với `prefab id 0x... of Player(Clone) is not registered`. Nút **Assign generated lists to the open scene** trong **Tools > Fomoxa > Setup** gán cả hai danh sách cho mọi `NetworkManager` của scene đang mở.
 
 Lưu scene.
 
 ## Kiểm tra lại <a href="#check-your-work" id="check-your-work"></a>
 
 - Project biên dịch không lỗi.
-- `Assets/Network/Generated` có `StateModels/PlayerStats.cs`, `RpcModels/PlayerJump.cs`, `PlayerStatsNetAdapter.cs`, `PlayerJumpNetAdapter.cs`, `FomoxaPrefabList.asset` và `FomoxaPrefabs.cs`.
+- `Assets/Network/Generated` có `StateModels/PlayerStats.cs`, `StateModels/PlayerInput.cs`, `RpcModels/PlayerJump.cs`, `PlayerStatsNetAdapter.cs`, `PlayerInputNetAdapter.cs`, `PlayerJumpNetAdapter.cs`, `FomoxaPrefabList.asset` và `FomoxaPrefabs.cs`.
 - `FomoxaPrefabs.cs` có các hằng số `PlayerId` và `PlayerFingerprint`.
 - Vào Play Mode chưa thấy gì xảy ra, vì `NetworkManager` đứng yên cho tới khi code khởi động server hoặc client.
 

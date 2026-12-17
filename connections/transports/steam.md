@@ -157,7 +157,7 @@ Over the relay, an attempt sometimes times out and the next one connects. That n
 1. Both games call `SteamAPI.RunCallbacks()` every frame.
 2. Steam is online on both computers. `SteamAPI.InitEx` succeeds and the SteamID is known even when the Steam client cannot reach Steam's servers, but connecting needs those servers. If the Steam client shows Offline, keeps connecting, or shows error -101, fix the network first.
 3. The address is the host's SteamID64, and the virtual port is the one the host listens on.
-4. Run In Background is on in the host's build. A host whose window is in the background does not answer; see [troubleshooting](../../getting-started/troubleshooting.md#the-game-stops-while-its-window-is-in-the-background).
+4. Run In Background is on in the host's build: the Run In Background field of its `NetworkManager` is on, which is the default, or the player setting is on. A host whose window is in the background does not answer; see [troubleshooting](../../getting-started/troubleshooting.md#the-game-stops-while-its-window-is-in-the-background).
 
 To see what Steam is doing, log its connection changes and messages in your game. Steamworks.NET calls every callback registered for an event, so this does not take events away from the transport:
 

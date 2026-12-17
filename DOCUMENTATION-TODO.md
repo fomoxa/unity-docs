@@ -13,8 +13,8 @@ Current state: Not present in the code.
 Documentation impact: Listed as not included; no pages.
 
 ### Samples
-Current state: The package has no `Samples~` folder.
-Documentation impact: The tutorial and the guides carry their own code instead of pointing at samples. The Red Runner example points at a separate game repository instead.
+Current state: The package has one sample, `Samples~/Quickstart`, which is the finished tutorial; `Tools/quickstart-sample.py --check` keeps it equal to `docs-project` and to the tutorial's code.
+Documentation impact: The tutorial and installation pages describe the sample. The other guides carry their own code instead of pointing at samples. The Red Runner example points at a separate game repository instead.
 
 ### Red Runner checks without WSL
 Current state: The port's automated checks (`Tools/PortChecks`) run through `Tools/unity-windows.sh`, which drives a Windows Editor from WSL.

@@ -14,6 +14,8 @@ The `NetworkManager` runs networking for the scene. It needs a transport, the co
 4. Add the **Udp Network Transport** component to it.
 5. Add the **Network Manager** component and drag the `UdpNetworkTransport` component into its **Transport** field.
 
+**Tools > Fomoxa > Setup** has a button, **Add NetworkManager to the open scene**, that does steps 3 to 5 for you.
+
 Leave the other fields at their defaults: **Tick Rate** 30 and **Timing Mode** Tick. [NetworkManager](../../connections/network-manager.md) describes every field. A `NetworkManager` without a transport adds a `UdpNetworkTransport` to itself when it starts, but assigning one in the scene makes the choice visible.
 
 ## 2. Write the player script
@@ -30,8 +32,16 @@ namespace MyGame.Network
     [NetworkStateModel("PlayerStats")]
     public sealed partial class Player : NetworkBehaviour
     {
+        private const float Speed = 4f;
+
         [NetworkState(OnChanged = nameof(OnJumpsChanged))]
         private uint jumps;
+
+        [NetworkInput]
+        private float x;
+
+        [NetworkInput]
+        private float z;
 
         public override void OnStartClient()
         {
@@ -54,6 +64,18 @@ namespace MyGame.Network
             GUILayout.EndArea();
         }
 
+        protected override void OnGatherInput()
+        {
+            x = Input.GetAxisRaw("Horizontal");
+            z = Input.GetAxisRaw("Vertical");
+        }
+
+        protected override void OnApplyInput(InputContext context)
+        {
+            Vector3 direction = Vector3.ClampMagnitude(new Vector3(x, 0f, z), 1f);
+            transform.position += direction * (Speed * (float)NetworkManager.TimeManager.TickDelta);
+        }
+
         [ServerRpc]
         private void Jump()
         {
@@ -73,9 +95,11 @@ namespace MyGame.Network
 
 `[ServerRpc]` marks `Jump` as a method the server runs when a client calls it. By default only the owner may call it. `Jump` runs on the server: it moves the transform, which `NetworkTransform` sends to clients, and changes the state, which the package sends at the end of the tick.
 
+`[NetworkInput]` makes `x` and `z` input fields. On the client that owns the player, the package calls `OnGatherInput` once per tick. It reads the arrow keys or WASD into the fields, and the package sends them to the server tagged with the tick. On the server, the package writes them back into the same fields and calls `OnApplyInput`, which moves the transform. `NetworkTransform` then sends the new position to every client, the owner included. `Vector3.ClampMagnitude` keeps a diagonal step as long as a straight one, and it also stops a client that sends values larger than 1 from moving faster. The owner's capsule moves when the server's position arrives, about one round trip after the key press. [Input](../../prediction/input.md) describes input fields, and [prediction](../../prediction/overview.md) shows how the owner can move its capsule at once.
+
 `OnGUI` draws the Jump button only on the client that owns this player. Clicking it calls `SendJumpServerRpc()`, which asks the server to run `Jump`. You do not write `SendJumpServerRpc`: the package generates it from the `[ServerRpc]` method.
 
-The class is `partial` because the package adds that method and the code that registers the RPC and the state to it. When Unity compiles this file, the package writes the model of the state to `Assets/Network/Generated/StateModels/PlayerStats.cs` and the model of the RPC to `Assets/Network/Generated/RpcModels/PlayerJump.cs`, generates their codecs, and Unity compiles a second time with the new files. If the Console shows a `[Fomoxa]` warning with `+ new message`, that is expected: the package reports every change to the schema.
+The class is `partial` because the package adds that method and the code that registers the RPC and the state to it. When Unity compiles this file, the package writes the model of the state to `Assets/Network/Generated/StateModels/PlayerStats.cs`, the model of the input fields to `Assets/Network/Generated/StateModels/PlayerInput.cs` and the model of the RPC to `Assets/Network/Generated/RpcModels/PlayerJump.cs`, generates their codecs, and Unity compiles a second time with the new files. If the Console shows a `[Fomoxa]` warning with `+ new message`, that is expected: the package reports every change to the schema.
 
 ## 3. Make the player prefab
 
@@ -97,14 +121,14 @@ Select `Network Manager` and drag two generated assets into it:
 - `Assets/Network/Generated/FomoxaPrefabList.asset` into **Collected Prefabs**.
 - `Assets/Network/Generated/FomoxaSceneList.asset` into **Collected Scenes**.
 
-The `NetworkManager` registers every prefab in the list when it starts. A player build assigns both lists during the build, but in the Editor that would happen after the `NetworkManager` has already started, so assign them in the scene. Without them, spawning fails with `prefab id 0x... of Player(Clone) is not registered`.
+The `NetworkManager` registers every prefab in the list when it starts. A player build assigns both lists during the build, but in the Editor that would happen after the `NetworkManager` has already started, so assign them in the scene. Without them, spawning fails with `prefab id 0x... of Player(Clone) is not registered`. The button **Assign generated lists to the open scene** in **Tools > Fomoxa > Setup** assigns both lists to every `NetworkManager` of the open scene.
 
 Save the scene.
 
 ## Check your work
 
 - The project compiles without errors.
-- `Assets/Network/Generated` contains `StateModels/PlayerStats.cs`, `RpcModels/PlayerJump.cs`, `PlayerStatsNetAdapter.cs`, `PlayerJumpNetAdapter.cs`, `FomoxaPrefabList.asset` and `FomoxaPrefabs.cs`.
+- `Assets/Network/Generated` contains `StateModels/PlayerStats.cs`, `StateModels/PlayerInput.cs`, `RpcModels/PlayerJump.cs`, `PlayerStatsNetAdapter.cs`, `PlayerInputNetAdapter.cs`, `PlayerJumpNetAdapter.cs`, `FomoxaPrefabList.asset` and `FomoxaPrefabs.cs`.
 - `FomoxaPrefabs.cs` has the constants `PlayerId` and `PlayerFingerprint`.
 - Entering Play Mode does nothing visible yet, because a `NetworkManager` stays idle until code starts a server or a client.
 

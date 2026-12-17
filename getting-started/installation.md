@@ -37,6 +37,10 @@ To work against a local copy, choose **Install package from disk** in the same m
 
 The package needs to know where your models are and where to write the generated code. Both folders are set in a `FomoxaSettings` asset.
 
+Choose **Tools > Fomoxa > Setup**. The window proposes `Assets/Network/Models` and `Assets/Network/Generated`, the folders the tutorial uses. Click **Setup**. It creates both folders, an empty `.gitkeep` file in the models folder and `Assets/FomoxaSettings.asset` with the two paths, then runs code generation once. Afterwards the window shows the path of the settings asset, and **Setup** stays off while the project has one.
+
+To create the asset by hand instead:
+
 1. Create a folder for models, for example `Assets/Network/Models`, and one for generated code, for example `Assets/Network/Generated`.
 2. Right-click a folder in the Project window and choose **Create > Fomoxa > Settings**.
 3. Select the new asset and set **Models Folder** and **Generated Folder** in the Inspector.
@@ -51,6 +55,19 @@ The package needs to know where your models are and where to write the generated
 Keep exactly one `FomoxaSettings` asset in the project. With two, the package logs `more than one FomoxaSettings asset exists; keep exactly one` and generates nothing.
 
 The models folder must exist before the first generation, even while it is empty, because `fomoxac` stops when a source folder is missing. Git does not keep empty folders, so put an empty `.gitkeep` file in it. Unity ignores files whose names start with a dot.
+
+## The Quickstart sample
+
+The package has one sample, Quickstart: the game the [tutorial](tutorial/README.md) builds, with a `NetworkStatsDisplay` in the top-right corner that shows the connection, the tick and the traffic. It brings no settings asset and no generated code, so create the settings asset first.
+
+1. Open **Window > Package Manager**, select Fomoxa Networking, open **Samples** and click **Import** next to Quickstart. Unity copies it under `Assets/Samples`, and the package generates the code for its player script.
+2. Open the sample's `Scenes/Game.unity` and add it to the **Scene List** in **File > Build Profiles**.
+3. In **Tools > Fomoxa > Setup**, click **Assign generated lists to the open scene**, then save the scene.
+4. Enter Play Mode and click **Host**. Walk the capsule with the arrow keys and click **Jump**.
+
+A second player needs a player build, as in [part 3 of the tutorial](tutorial/clients.md#3-add-a-second-client). The player script reads the keys with the Input Manager, so **Active Input Handling** in **Project Settings > Player > Other Settings** must be **Input Manager (Old)** or **Both**.
+
+The sample uses the same classes and model names as the tutorial: `MyGame.Network.Player`, `MyGame.Network.Launcher`, `PlayerStats`, `PlayerInput` and `PlayerJump`. In a project that already has the tutorial's scripts, Unity reports the classes twice and the package reports the models twice, so delete the tutorial's `Player.cs` and `Launcher.cs` before you import the sample.
 
 ## How code generation works
 

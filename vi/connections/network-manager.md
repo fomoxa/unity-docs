@@ -8,6 +8,8 @@ Package không có cách truy cập manager dạng static. Hãy giữ một tham
 
 ## Thêm một NetworkManager <a href="#add-a-networkmanager" id="add-a-networkmanager"></a>
 
+**Tools > Fomoxa > Setup** làm bước 1 tới 3 bằng nút **Add NetworkManager to the open scene**, và bước 4 bằng nút **Assign generated lists to the open scene**. Nút thứ nhất tắt khi scene đang mở đã có `NetworkManager`. Làm bằng tay:
+
 1. Tạo một GameObject trống và đặt tên `Network Manager`.
 2. Thêm một component transport, như `UdpNetworkTransport`.
 3. Thêm `NetworkManager` và kéo transport vào field **Transport** của nó.
@@ -80,6 +82,7 @@ Manager đọc các field này một lần, trong `Awake`. Thay đổi chúng tr
 | Handshake Timeout Seconds | 5 | Thời gian handshake được phép kéo dài trước khi kết nối thất bại |
 | Heartbeat Interval Seconds | 5 | Khoảng im lặng mà sau đó kết nối gửi một probe |
 | Heartbeat Timeout Seconds | 15 | Thời gian một probe được phép không có trả lời trước khi kết nối dừng với `Timeout` |
+| Run In Background | bật | Đặt `Application.runInBackground` là `true` khi server hoặc client của manager này khởi động, để game vẫn chạy khi cửa sổ ở nền. Tắt thì không đụng tới thiết lập đó. Xem [xử lý sự cố](../getting-started/troubleshooting.md#the-game-stops-while-its-window-is-in-the-background). |
 
 ### Xác thực <a href="#authentication" id="authentication"></a>
 

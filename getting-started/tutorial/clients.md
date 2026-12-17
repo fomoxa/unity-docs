@@ -1,6 +1,6 @@
 # 3. Connect clients
 
-In this part you connect clients to the server from [part 2](server.md), try the Jump RPC and the state, and finally run the game as a host.
+In this part you connect clients to the server from [part 2](server.md), move a capsule, try the Jump RPC and the state, and finally run the game as a host.
 
 ## How the client part works
 
@@ -27,19 +27,20 @@ What you should see:
 - A capsule appears at an x position of twice the client's peer id.
 - The Console shows `player <id> spawned, owner <peer id>, mine: True, jumps: 0`.
 - A **Jump** button appears below the status line, because this client owns the capsule.
+- The arrow keys or WASD move the capsule while the Game view has focus.
 - On a dedicated server, `server.log` shows `peer <id>: Starting None`, `peer <id>: Authenticating None` and `peer <id>: Started None`.
 
 ## 2. Call the RPC
 
 Click **Jump**. The capsule moves up by one unit and the Console shows `player <id> jumps: 0 -> 1`.
 
-The click sent a server RPC. The server ran `Jump`, which moved the transform and changed the state, and at the end of the tick it sent the new position through `NetworkTransform` and the new state through the state model. The client applied both, and applying the new state called `OnStatsChanged`.
+The click sent a server RPC. The server ran `Jump`, which moved the transform and changed the state, and at the end of the tick it sent the new position through `NetworkTransform` and the new state through the state model. The client applied both, and applying the new state called `OnJumpsChanged`.
 
 ## 3. Add a second client
 
 Build a player again, or reuse the build from part 2, and start it without `-server` so that it opens a window. Click **Client** in it.
 
-Both clients now show two capsules, and each shows one **Jump** button, for the capsule it owns. A jump on one client moves its capsule on both clients and logs the new count on both.
+Both clients now show two capsules, and each shows one **Jump** button, for the capsule it owns. A jump on one client moves its capsule on both clients and logs the new count on both. Walking a capsule with the arrow keys moves it on both clients too. Both windows keep running while the other one has focus, because the `NetworkManager` turns on Run In Background when it starts.
 
 <figure><img src="../../.gitbook/assets/screenshots/tutorial-two-players.png" alt="The Game view with two white capsules side by side. The left capsule stands higher because its owner jumped. The top-left corner shows server: Started, peers: 2, client: Started, a Stop button and a Jump button." width="720"><figcaption><p>Two players connected. The left capsule has jumped once. This view comes from a host, which is the next step.</p></figcaption></figure>
 
@@ -68,9 +69,10 @@ Click **Stop** on a client. The client stops and its objects disappear, and the 
 | Network Manager with a UDP transport | Transport and tick loop | [NetworkManager](../../connections/network-manager.md), [UDP](../../connections/transports/udp.md) |
 | Player prefab with `NetworkObject` | Network objects and prefab ids | [NetworkObject](../../objects/network-object.md), [Spawning](../../objects/spawning.md) |
 | `ServerManager.Spawn` with an owner | Spawning and ownership | [Ownership](../../objects/ownership.md) |
+| `[NetworkInput] x`, `z` | Input sent each tick | [Input](../../prediction/input.md) |
 | `[ServerRpc] Jump` | RPCs | [RPCs](../../messaging/rpc.md) |
 | `[NetworkState] jumps` | State | [State](../../synchronization/state.md) |
 | `NetworkTransform` | Transform replication | [NetworkTransform](../../synchronization/transform.md) |
 | **Host** button | Host mode | [Host mode](../../connections/host-mode.md) |
 
-In this game the jump waits for the server before anything moves. A game whose characters move every frame lets each client predict its own character instead, as [prediction](../../prediction/overview.md) shows. If a step does not work, see [troubleshooting](../troubleshooting.md).
+In this game a capsule moves only when the server's result arrives, whether it walks or jumps. A game whose characters move every frame lets each client predict its own character instead, as [prediction](../../prediction/overview.md) shows. If a step does not work, see [troubleshooting](../troubleshooting.md).

@@ -8,6 +8,8 @@ The package has no static access to a manager. Keep a reference to it, for examp
 
 ## Add a NetworkManager
 
+**Tools > Fomoxa > Setup** does steps 1 to 3 with **Add NetworkManager to the open scene**, and step 4 with **Assign generated lists to the open scene**. The first button stays off while the open scene has a `NetworkManager`. By hand:
+
 1. Create an empty GameObject and name it `Network Manager`.
 2. Add a transport component, such as `UdpNetworkTransport`.
 3. Add `NetworkManager` and drag the transport into its **Transport** field.
@@ -80,6 +82,7 @@ The manager reads these fields once, in `Awake`. Changing them in Play Mode has 
 | Handshake Timeout Seconds | 5 | Time the handshake may take before the connection fails |
 | Heartbeat Interval Seconds | 5 | Silence after which a connection sends a probe |
 | Heartbeat Timeout Seconds | 15 | Time a probe may stay unanswered before the connection stops with `Timeout` |
+| Run In Background | on | Sets `Application.runInBackground` to `true` when the server or the client of this manager starts, so that the game keeps running while its window is in the background. Off leaves the setting alone. See [troubleshooting](../getting-started/troubleshooting.md#the-game-stops-while-its-window-is-in-the-background). |
 
 ### Authentication
 

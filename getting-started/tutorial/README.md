@@ -1,6 +1,6 @@
 # Tutorial: your first multiplayer game
 
-This tutorial builds a small multiplayer game in three parts. Every connected player is a capsule. The player who owns a capsule clicks **Jump**, the server moves the capsule up and counts the jump, and every client sees the capsule move and the count change.
+This tutorial builds a small multiplayer game in three parts. Every connected player is a capsule. The player who owns a capsule walks it with the arrow keys and clicks **Jump**. The server moves the capsule and counts the jumps, and every client sees the capsule move and the count change.
 
 <figure><img src="../../.gitbook/assets/screenshots/tutorial-two-players.png" alt="The Game view of the finished tutorial running as a host with a second client connected. Two white capsules stand side by side, one of them higher after a jump. The top-left corner shows the status line server: Started, peers: 2, client: Started, a Stop button and a Jump button."><figcaption><p>The finished game, running as a host with a second client connected.</p></figcaption></figure>
 
@@ -8,7 +8,7 @@ This tutorial builds a small multiplayer game in three parts. Every connected pl
 
 | Part | You add | You learn |
 |---|---|---|
-| [1. Set up the project](project-setup.md) | A `NetworkManager`, a player script and a player prefab | `NetworkObject`, `NetworkBehaviour`, state fields, RPCs, generated code |
+| [1. Set up the project](project-setup.md) | A `NetworkManager`, a player script and a player prefab | `NetworkObject`, `NetworkBehaviour`, state fields, input fields, RPCs, generated code |
 | [2. Start a server](server.md) | A launcher that starts a server and spawns a player per client | `ServerManager`, connection events, spawning, dedicated servers |
 | [3. Connect clients](clients.md) | Clients and a host | `ClientManager`, reconnection, host mode |
 
@@ -16,8 +16,11 @@ This tutorial builds a small multiplayer game in three parts. Every connected pl
 
 - Complete [installation](../installation.md), with the models folder `Assets/Network/Models` and the generated folder `Assets/Network/Generated`.
 - Know how to create scripts, prefabs and scenes in Unity.
+- Set **Active Input Handling** in **Project Settings > Player > Other Settings** to **Input Manager (Old)** or **Both**. The player script reads the arrow keys with `Input.GetAxisRaw`, which needs the Input Manager. Projects created from the templates of Unity 6000.5.7f1 start with **Input System Package (New)**. To keep the Input System alone, read your input action in `OnGatherInput` instead.
 
 The game draws its buttons with `OnGUI`, so it needs no UI setup.
+
+The finished game is also the package's Quickstart sample; see [installation](../installation.md#the-quickstart-sample). Import it into a project that does not contain this tutorial's `Player.cs` and `Launcher.cs`.
 
 ## What happens when a player jumps
 

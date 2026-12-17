@@ -1,6 +1,6 @@
 # Tutorial: game nhiều người chơi đầu tiên
 
-Tutorial này dựng một game nhiều người chơi nhỏ qua ba phần. Mỗi người chơi đang kết nối là một capsule. Người sở hữu capsule bấm **Jump**, server nâng capsule lên và đếm số lần nhảy, rồi mọi client đều thấy capsule di chuyển và con số thay đổi.
+Tutorial này dựng một game nhiều người chơi nhỏ qua ba phần. Mỗi người chơi đang kết nối là một capsule. Người sở hữu capsule cho nó đi bằng phím mũi tên và bấm **Jump**. Server di chuyển capsule và đếm số lần nhảy, rồi mọi client đều thấy capsule di chuyển và con số thay đổi.
 
 <figure><img src="../../.gitbook/assets/screenshots/tutorial-two-players.png" alt="Game view của tutorial hoàn chỉnh, chạy dưới dạng host với một client thứ hai đã kết nối. Hai capsule trắng đứng cạnh nhau, một capsule cao hơn sau khi nhảy. Góc trên bên trái có dòng trạng thái server: Started, peers: 2, client: Started, nút Stop và nút Jump."><figcaption><p>Game hoàn chỉnh, chạy dưới dạng host với một client thứ hai đã kết nối.</p></figcaption></figure>
 
@@ -8,7 +8,7 @@ Tutorial này dựng một game nhiều người chơi nhỏ qua ba phần. Mỗ
 
 | Phần | Bạn thêm | Bạn học được |
 |---|---|---|
-| [1. Chuẩn bị project](project-setup.md) | Một `NetworkManager`, một script player và một player prefab | `NetworkObject`, `NetworkBehaviour`, field state, RPC, code sinh ra |
+| [1. Chuẩn bị project](project-setup.md) | Một `NetworkManager`, một script player và một player prefab | `NetworkObject`, `NetworkBehaviour`, field state, field input, RPC, code sinh ra |
 | [2. Khởi động server](server.md) | Một launcher khởi động server và spawn một player cho mỗi client | `ServerManager`, event kết nối, spawn, dedicated server |
 | [3. Kết nối client](clients.md) | Client và host | `ClientManager`, kết nối lại, host mode |
 
@@ -16,8 +16,11 @@ Tutorial này dựng một game nhiều người chơi nhỏ qua ba phần. Mỗ
 
 - Hoàn thành [cài đặt](../installation.md), với thư mục model `Assets/Network/Models` và thư mục sinh code `Assets/Network/Generated`.
 - Biết cách tạo script, prefab và scene trong Unity.
+- Đặt **Active Input Handling** trong **Project Settings > Player > Other Settings** là **Input Manager (Old)** hoặc **Both**. Script player đọc phím mũi tên bằng `Input.GetAxisRaw`, hàm này cần Input Manager. Project tạo từ template của Unity 6000.5.7f1 bắt đầu với **Input System Package (New)**. Muốn chỉ dùng Input System thì đọc input action của bạn trong `OnGatherInput`.
 
 Game vẽ nút bấm bằng `OnGUI`, nên không cần thiết lập UI.
+
+Game hoàn chỉnh cũng là sample Quickstart của package; xem [cài đặt](../installation.md#the-quickstart-sample). Import sample vào project chưa có `Player.cs` và `Launcher.cs` của tutorial này.
 
 ## Chuyện gì xảy ra khi người chơi nhảy <a href="#what-happens-when-a-player-jumps" id="what-happens-when-a-player-jumps"></a>
 

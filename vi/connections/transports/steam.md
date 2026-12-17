@@ -157,7 +157,7 @@ Qua relay, đôi khi một lần nối hết giờ rồi lần sau nối đượ
 1. Cả hai game đều gọi `SteamAPI.RunCallbacks()` mỗi frame.
 2. Steam đang online trên cả hai máy. `SteamAPI.InitEx` vẫn thành công và vẫn có SteamID khi Steam client không tới được máy chủ của Steam, nhưng nối thì cần các máy chủ đó. Nếu Steam client báo Offline, cứ đang kết nối mãi, hoặc báo lỗi -101, hãy sửa mạng trước.
 3. Địa chỉ là SteamID64 của host, và cổng ảo là cổng host đang nghe.
-4. Bản build của host bật Run In Background. Host có cửa sổ ở nền thì không trả lời; xem [xử lý sự cố](../../getting-started/troubleshooting.md#the-game-stops-while-its-window-is-in-the-background).
+4. Bản build của host bật Run In Background: field Run In Background của `NetworkManager` đang bật (mặc định), hoặc thiết lập player đang bật. Host có cửa sổ ở nền thì không trả lời; xem [xử lý sự cố](../../getting-started/troubleshooting.md#the-game-stops-while-its-window-is-in-the-background).
 
 Muốn xem Steam đang làm gì, hãy ghi log các thay đổi kết nối và thông báo của Steam trong game. Steamworks.NET gọi mọi callback đã đăng ký cho một sự kiện, nên đoạn này không lấy mất sự kiện của transport:
 

@@ -9,7 +9,7 @@ Generation errors and warnings appear in the Console with the prefix `[Fomoxa]`.
 | Message | Cause and fix |
 |---|---|
 | `the fomoxac binary for this editor platform is missing` | The Editor runs on a platform without a bundled `fomoxac`. Only Windows x64, Linux x64 and macOS are bundled. |
-| `no FomoxaSettings asset; create one with Assets > Create > Fomoxa > Settings` | Create the settings asset, see [installation](installation.md#create-the-settings-asset). |
+| `no FomoxaSettings asset; create one with Assets > Create > Fomoxa > Settings` | Create the settings asset with **Tools > Fomoxa > Setup**, see [installation](installation.md#create-the-settings-asset). |
 | `more than one FomoxaSettings asset exists; keep exactly one` | Delete the extra asset. |
 | `the FomoxaSettings asset needs both a models folder and a generated folder` | Fill both fields of the settings asset. |
 | `fomoxac generate exited with ...` | `fomoxac` rejected a model or a path. The rest of the message is `fomoxac`'s own output. A missing models folder is a common cause; create the folder. |
@@ -97,9 +97,9 @@ If the server spawns the object but a client does not show it, continue on the c
 
 ## The game stops while its window is in the background
 
-A Windows, macOS or Linux player stops running when its window loses focus, unless Run In Background is on in **Project Settings > Player > Resolution and Presentation**. A stopped player neither sends nor reads messages. When the host stops, every remote client stops getting state and its game freezes. When a client stops, the server keeps running without that client's input. If the pause lasts longer than Heartbeat Timeout Seconds (15 by default), a client that kept running stops with `Timeout`, and the client reconnects once both sides run again.
+A Windows, macOS or Linux player stops running when its window loses focus, unless Run In Background is on. A stopped player neither sends nor reads messages. When the host stops, every remote client stops getting state and its game freezes. When a client stops, the server keeps running without that client's input. If the pause lasts longer than Heartbeat Timeout Seconds (15 by default), a client that kept running stops with `Timeout`, and the client reconnects once both sides run again.
 
-Turn Run In Background on in every build that hosts or joins a game. A player started with `-batchmode` has no window, and the [console server](../console-server/overview.md) is not a Unity player, so neither stops this way.
+When its server or its client starts, a `NetworkManager` sets `Application.runInBackground` to `true`, unless its own **Run In Background** field is off. The field is on by default. With the field off, the game runs in the background only if Run In Background is on in **Project Settings > Player > Resolution and Presentation** or your code turns it on. Code that sets `Application.runInBackground` back to `false` stops the game in the background again. Keep the field on, or turn the player setting on, in every build that hosts or joins a game. A player started with `-batchmode` has no window, and the [console server](../console-server/overview.md) is not a Unity player, so neither stops this way.
 
 ## Prediction keeps correcting
 

@@ -16,7 +16,7 @@ flowchart LR
 
 ## Settings <a href="#settings" id="settings"></a>
 
-Mỗi project có một asset `FomoxaSettings`, tạo bằng Assets > Create > Fomoxa > Settings:
+Mỗi project có một asset `FomoxaSettings`, tạo bằng Tools > Fomoxa > Setup hoặc Assets > Create > Fomoxa > Settings:
 
 | Field | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -29,6 +29,7 @@ Namespace được sinh mang tên thư mục cuối của Generated Folder.
 
 | Mục menu | Chạy |
 |---|---|
+| Tools > Fomoxa > Setup | Cửa sổ setup: tạo settings asset và hai thư mục, thêm một `NetworkManager` vào scene đang mở, và gán các danh sách sinh ra cho các manager của scene đang mở |
 | Tools > Fomoxa > Generate | Sinh code |
 | Tools > Fomoxa > Assign Prefab Ids | Bước prefab |
 | Tools > Fomoxa > Collect Network Scenes | Bước scene |

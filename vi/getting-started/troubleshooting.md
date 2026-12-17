@@ -9,7 +9,7 @@ Lỗi và cảnh báo khi sinh code xuất hiện trong Console với tiền t�
 | Thông báo | Nguyên nhân và cách sửa |
 |---|---|
 | `the fomoxac binary for this editor platform is missing` | Editor chạy trên nền tảng không có `fomoxac` đi kèm. Chỉ Windows x64, Linux x64 và macOS có binary. |
-| `no FomoxaSettings asset; create one with Assets > Create > Fomoxa > Settings` | Tạo settings asset, xem [cài đặt](installation.md#create-the-settings-asset). |
+| `no FomoxaSettings asset; create one with Assets > Create > Fomoxa > Settings` | Tạo settings asset bằng **Tools > Fomoxa > Setup**, xem [cài đặt](installation.md#create-the-settings-asset). |
 | `more than one FomoxaSettings asset exists; keep exactly one` | Xóa asset thừa. |
 | `the FomoxaSettings asset needs both a models folder and a generated folder` | Điền cả hai field của settings asset. |
 | `fomoxac generate exited with ...` | `fomoxac` từ chối một model hoặc một đường dẫn. Phần còn lại của thông báo là output của chính `fomoxac`. Nguyên nhân hay gặp là thiếu thư mục model; hãy tạo thư mục đó. |
@@ -97,9 +97,9 @@ Nếu server đã spawn object nhưng một client không hiện nó, hãy kiể
 
 ## Game dừng khi cửa sổ của nó ở nền <a href="#the-game-stops-while-its-window-is-in-the-background" id="the-game-stops-while-its-window-is-in-the-background"></a>
 
-Bản player trên Windows, macOS hoặc Linux ngừng chạy khi cửa sổ mất focus, trừ khi bật Run In Background trong **Project Settings > Player > Resolution and Presentation**. Player đã ngừng thì không gửi và không đọc message nào. Host ngừng thì mọi client ở xa không nhận được state nữa và game của họ đứng hình. Client ngừng thì server vẫn chạy, nhưng không có input của client đó. Nếu lần ngừng kéo dài hơn Heartbeat Timeout Seconds (mặc định 15), client nào vẫn chạy sẽ dừng với `Timeout`, và client nối lại khi cả hai bên chạy trở lại.
+Bản player trên Windows, macOS hoặc Linux ngừng chạy khi cửa sổ mất focus, trừ khi Run In Background đang bật. Player đã ngừng thì không gửi và không đọc message nào. Host ngừng thì mọi client ở xa không nhận được state nữa và game của họ đứng hình. Client ngừng thì server vẫn chạy, nhưng không có input của client đó. Nếu lần ngừng kéo dài hơn Heartbeat Timeout Seconds (mặc định 15), client nào vẫn chạy sẽ dừng với `Timeout`, và client nối lại khi cả hai bên chạy trở lại.
 
-Bật Run In Background trong mọi bản build có host hoặc vào trận. Player chạy với `-batchmode` không có cửa sổ, còn [server console](../console-server/overview.md) không phải Unity player, nên cả hai không bị dừng theo cách này.
+Khi server hoặc client của nó khởi động, `NetworkManager` đặt `Application.runInBackground` là `true`, trừ khi field **Run In Background** của chính nó tắt. Field này mặc định bật. Khi field tắt, game chỉ chạy ở nền nếu Run In Background bật trong **Project Settings > Player > Resolution and Presentation** hoặc code của bạn bật nó. Code đặt `Application.runInBackground` về `false` làm game dừng ở nền trở lại. Giữ field bật, hoặc bật thiết lập player, trong mọi bản build có host hoặc vào trận. Player chạy với `-batchmode` không có cửa sổ, còn [server console](../console-server/overview.md) không phải Unity player, nên cả hai không bị dừng theo cách này.
 
 ## Prediction liên tục bị sửa <a href="#prediction-keeps-correcting" id="prediction-keeps-correcting"></a>
 

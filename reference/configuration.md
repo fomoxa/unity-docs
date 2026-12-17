@@ -27,6 +27,7 @@ The [NetworkManager](../connections/network-manager.md) guide explains what each
 | Handshake Timeout Seconds | `float` | 5 | |
 | Heartbeat Interval Seconds | `float` | 5 | |
 | Heartbeat Timeout Seconds | `float` | 15 | |
+| Run In Background | `bool` | true | |
 | Collect Prefabs | `bool` | true | |
 | Collected Prefabs | `NetworkPrefabList` | none | |
 | Collected Scenes | `NetworkSceneList` | none | |
