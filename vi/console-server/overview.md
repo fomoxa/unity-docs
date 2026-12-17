@@ -38,7 +38,7 @@ Package đóng gói bản console dưới dạng mã nguồn trong `Standalone~`
 - Bản console của API server chỉ chạy server. Nó không có client và không có host mode.
 - Class dùng chung chỉ biên dịch được trong project console khi nó chỉ dùng API server, .NET và code của bạn. Mọi thứ khác nằm ở file mà chỉ Unity biên dịch, như mô tả trong [viết server](runtime.md#shared-classes).
 - Project console liệt kê behaviour của từng prefab bằng code. Không có gì so danh sách đó với prefab: behaviour sai thứ tự nhận nhầm message của nhau mà không báo lỗi, như mô tả trong [prefab](runtime.md#prefabs).
-- Prefab đăng ký ở console có nhiều nhất một body, là body gốc. Scene object lấy [nhiều body](physics.md#several-bodies) của nó từ scene file.
+- Project console khai báo [body](physics.md#bodies-of-prefabs) của từng prefab và [joint](../rapier/joints.md#joints-of-prefabs-on-a-console-server) của nó bằng code. Lúc spawn không có gì kiểm chúng với prefab; một test Editor so chúng bằng `BodyDescriptions.Compare` và `JointDescriptions.Compare`.
 - `NetworkAnimator` ở console lưu và gửi tham số, tốc độ và trọng số layer. Nó không có animation controller, nên không gửi animation state, không có root motion và không có animation event.
 - `NetworkHitboxes` chỉ có trong Unity. Ở console, các body của một object có lag compensation là hitbox của nó.
 - API server không cam kết cho cùng kết quả với các hàm Unity mà nó thay. Trang [tham chiếu](reference.md#fomoxamath) ghi công thức của từng hàm toán học.

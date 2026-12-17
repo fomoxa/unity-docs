@@ -131,7 +131,7 @@ Owner đang [dự đoán](../prediction/overview.md) object sẽ ngừng dự đ
 
 `MoveToScene` trả `false` khi server này không spawn object đó, và trả `true` mà không gửi gì khi object đã ở bản đó. Nó ném `ArgumentException` cho scene object, vốn ở yên trong bản của nó, và cho bản không tồn tại. Nó ném `InvalidOperationException` khi server còn đang load bản, và khi chuyển về `default` lúc active scene chính là một bản network scene.
 
-Lần chuyển dựng lại các body, cùng joint và effector đến từ component, trong world mới. Joint và effector tạo từ code, ví dụ bằng `RapierScenes.CreateJoint`, bị gỡ cùng body cũ, nên hãy tạo lại chúng trong `OnSceneChangedServer`. Một `NetworkBody` đọc trước lần chuyển trỏ tới body đã bị gỡ; hãy đọc lại `networkObject.Body`.
+Lần chuyển dựng lại các body, cùng joint và effector đến từ component, trong world mới. Ở server console, [joint của prefab](../rapier/joints.md#joints-of-prefabs-on-a-console-server) cũng được tạo lại. Joint và effector tạo từ code, ví dụ bằng `RapierScenes.CreateJoint`, bị gỡ cùng body cũ, nên hãy tạo lại chúng trong `OnSceneChangedServer`. Một `NetworkBody` đọc trước lần chuyển trỏ tới body đã bị gỡ; hãy đọc lại `networkObject.Body`.
 
 Client nhận một lệnh chuyển mà nó không áp dụng được, cho object nó không có, cho scene object hoặc vào bản nó chưa load, sẽ dừng với `ObjectMismatch` và raise `OnObjectMismatch` với kind `UnknownObject` hoặc `InvalidSpawn`.
 

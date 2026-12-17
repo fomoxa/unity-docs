@@ -54,7 +54,7 @@ bool Raycast(Vector3 origin, Vector3 direction, float maxDistance, in QueryFilte
 bool ShapeCast(in BodyShape shape, Vector3 position, Quaternion rotation, Vector3 direction, float maxDistance, in QueryFilter filter, out NetworkRayHit hit);
 ```
 
-`Raycast` trả về collider đầu tiên dọc theo tia, còn `ShapeCast` trả về collider đầu tiên mà một hình chạm vào khi nó di chuyển theo `direction`. Bản 2D nhận giá trị `Vector2`, góc xoay theo radian, `BodyShape2D` và `NetworkRayHit2D`. `NetworkRayHit` có `Body` (một `BodyHandle`), `Point`, `Normal` và `Distance`.
+`Raycast` trả về collider đầu tiên dọc theo tia, còn `ShapeCast` trả về collider đầu tiên mà một hình chạm vào khi nó di chuyển theo `direction`. Bản 2D nhận giá trị `Vector2`, góc xoay theo radian, `BodyShape2D` và `NetworkRayHit2D`. `NetworkRayHit` có `Body` (một `BodyHandle`), `ColliderIndex`, `Point`, `Normal` và `Distance`. `ColliderIndex` là vị trí của collider bị trúng trong `Colliders` của mô tả body, tức thứ tự của các collider nguồn mà `BodyDescriptions.TryDescribe` trả về. Nó là `-1` với collider không thuộc body nào, như hình học tĩnh của level.
 
 `BodyShape.Sphere(radius)`, `BodyShape.Capsule(radius, halfHeight)`, `BodyShape2D.Circle(radius)` và `BodyShape2D.Capsule(radius, halfHeight)` tạo các hình tròn. Với hộp, `NetworkShapes.Box(Vector3 halfExtents)` và `NetworkShapes.Box2D(Vector2 halfExtents)` nhận vector của Unity.
 

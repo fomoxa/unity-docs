@@ -48,15 +48,14 @@ The server and every client must use the same backend. A client whose backend di
 | Bodies and colliders, several bodies per network object, continuous collision | [Bodies and colliders](bodies.md) |
 | Rays, shape casts, overlaps, contact points, forces and torques | [Physics queries](../physics/queries.md) and [NetworkBody](../physics/physics-body.md), the same API as `RigidbodyPhysics` |
 | Contact components | [Contact events](contacts.md) |
-| Unity joint components and joints created from code | [Joints](joints.md) |
+| Unity joint components including `ConfigurableJoint`, joints that break, joints of console prefabs and joints created from code | [Joints](joints.md) |
 | Moving a kinematic character along walls, steps and slopes | [Character controller](character-controller.md) |
 | The five 2D effectors of Unity | [Effectors](effectors.md) |
 | Rewinding bodies for hit tests, with a pose that only queries see | [Lag compensation](../physics/lag-compensation.md) |
 
 ## Limitations
 
-- `CharacterController`, `WheelCollider`, `ConfigurableJoint`, `WheelJoint2D`, `RelativeJoint2D`, `TargetJoint2D` and `FrictionJoint2D` are not supported, and 3D has no effectors because Unity has no 3D effector components.
-- Joints do not break.
+- `CharacterController`, `WheelCollider`, `WheelJoint2D`, `RelativeJoint2D`, `TargetJoint2D` and `FrictionJoint2D` are not supported, and 3D has no effectors because Unity has no 3D effector components.
 - A network object under another one keeps its own body: its colliders are not merged into the parent's body as `RigidbodyPhysics` merges them (see [parents and nested objects](../objects/parenting.md#physics)).
 - The Web library does not work with Enable C/C++ Native Multithreading.
 - Players on Linux, macOS and iOS have not been run with the hash check that the Windows, Web and Android players pass. See [determinism](determinism.md#checked-platforms).

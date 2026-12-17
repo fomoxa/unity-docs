@@ -31,8 +31,8 @@ The first four sections cover the types in `Fomoxa.Unity` that game code uses, w
 |---|---|
 | `public struct NetworkBodyState` | Fields `Vector3 Position`, `Quaternion Rotation`, `Vector3 Velocity`, `Vector3 AngularVelocity` |
 | `public struct NetworkBodyState2D` | Fields `Vector2 Position`, `float Rotation`, `Vector2 Velocity`, `float AngularVelocity` |
-| `public readonly struct NetworkRayHit` | `BodyHandle Body`, `Vector3 Point`, `Vector3 Normal`, `float Distance` |
-| `public readonly struct NetworkRayHit2D` | `BodyHandle Body`, `Vector2 Point`, `Vector2 Normal`, `float Distance` |
+| `public readonly struct NetworkRayHit` | `BodyHandle Body`, `int ColliderIndex`, `Vector3 Point`, `Vector3 Normal`, `float Distance` |
+| `public readonly struct NetworkRayHit2D` | `BodyHandle Body`, `int ColliderIndex`, `Vector2 Point`, `Vector2 Normal`, `float Distance` |
 | `public static class NetworkShapes` | `BodyShape Box(Vector3 halfExtents)`, `BodyShape2D Box2D(Vector2 halfExtents)` |
 
 All five are in `Fomoxa.Unity`. [`NetworkContactPoint` and `NetworkContactPoint2D`](components.md#contact-components) are described with the contact components.
@@ -151,8 +151,9 @@ The server reaches the poses through two interfaces in `Fomoxa.Networking`, whic
 | `public readonly struct BodyDesc` | `BodyDesc(BodyKind kind, BodyShape shape, Vector3 position, Quaternion rotation, float mass)`, and constructors that take `IReadOnlyList<ColliderDesc> colliders` instead of one shape, optionally followed by `in BodyMotion motion` |
 | `public readonly struct BodyDesc2D` | The same with `BodyShape2D`, `ColliderDesc2D`, `Vector2`, a `float` rotation and `BodyMotion2D` |
 | `public readonly struct StaticGroup` | `NetworkScene Scene` (the instance whose world holds the group, `default` for the default world), `int Id`, `int FirstIndex`, `int Count`, `bool IsValid` (false for the default value); a group of static colliders added at runtime |
-| `public readonly struct RayHit` | `BodyHandle Body`, `Vector3 Point`, `Vector3 Normal`, `float Distance` |
-| `public readonly struct RayHit2D` | `BodyHandle Body`, `Vector2 Point`, `Vector2 Normal`, `float Distance` |
+| `public readonly struct RayHit` | `RayHit(BodyHandle body, int colliderIndex, Vector3 point, Vector3 normal, float distance)`; `Body`, `ColliderIndex`, `Point`, `Normal`, `Distance`. `ColliderIndex` is the position of the hit collider in the `Colliders` of the body's description, or `-1` when the collider belongs to no body or the backend has no index |
+| `public readonly struct RayHit2D` | The same with `Vector2` values |
+| `public sealed class PrefabBodies` | The root body and the child bodies of a prefab on a console server; see the [console reference](../console-server/reference.md#prefabbodies) |
 | `public readonly struct QueryFilter` | `QueryFilter(int layerMask, BodyHandle excludeBody, bool includeTriggers)`; `LayerMask`, `ExcludeBody`, `IncludeTriggers`; `All` and `default` consider every layer and triggers and skip no body |
 | `public readonly struct ContactPointInfo` | `Vector3 Point`, `Vector3 Normal` (from the other side towards the body asked about), `float Depth` (positive when overlapping) |
 | `public readonly struct ContactPointInfo2D` | `Vector2 Point`, `Vector2 Normal`, `float Depth` |
@@ -215,12 +216,13 @@ The other abstract members (`Begin`, `Release`, `HistoryOf`, `PlaceProxy`, `EndP
 | `bool TryDescribe(GameObject root, out BodyDesc desc)`, `TryDescribe2D(GameObject root, out BodyDesc2D desc)` | Describes the body of a GameObject from its colliders and its `Rigidbody` or `Rigidbody2D`; false when there is no collider. Overloads also return the source colliders. |
 | `StaticColliders(Scene scene, List<Collider> into)`, `StaticColliders2D(Scene, List<Collider2D>)` | The colliders of a scene that belong to no body, in a fixed order |
 | `StaticColliders(GameObject root, List<Collider> into)`, `StaticColliders2D(GameObject, List<Collider2D>)` | The same under one GameObject |
+| `IReadOnlyList<string> Compare(GameObject prefab, PrefabBodies bodies)` | The differences between the bodies of a prefab and the descriptions a console server registers for it, one line each; see [bodies of prefabs](../console-server/physics.md#bodies-of-prefabs) |
 | `DescribeStatic(Collider collider, Transform space, List<ColliderDesc> into)`, `DescribeStatic2D(Collider2D, Transform, List<ColliderDesc2D>)` | Adds the description of a static collider, relative to `space` or to the world when `space` is null |
 
 A collider type the descriptions cannot represent throws `NotSupportedException`.
 
 ## Backend contract
 
-`IPhysicsWorlds` is what the tick loop needs from a physics backend: its `Backend`, `WorldsToStep(List<IPhysicsSimulation>)` and `TrackerOf(IPhysicsSimulation)`, which returns the contact tracker of a world or null. `IPhysicsScenes : IPhysicsWorlds` adds what the [console backend](../console-server/physics.md) needs: loading a scene file into the worlds of a scene instance, bodies per entity and per instance, static groups, the worlds of an entity, histories and proxies. A backend can also implement `IPhysicsMotion`: `ReportsMotion(INetworkEntity)` says whether it tracks the movement of every body of an entity, and `CollectMoved(List<INetworkEntity>)` adds the entities whose bodies moved since the last call. The server calls it once per tick, after the tick callbacks, and reads the transforms of those entities only when they move. `RapierPhysics` and `RapierScenes` implement it. `IContactTracker`, `IContactSource<TContact>`, `ContactTracker<TContact>` and `ContactSet<TContact>` track contacts per tick and restore them during a replay.
+`IPhysicsWorlds` is what the tick loop needs from a physics backend: its `Backend`, `WorldsToStep(List<IPhysicsSimulation>)` and `TrackerOf(IPhysicsSimulation)`, which returns the contact tracker of a world or null. `IPhysicsScenes : IPhysicsWorlds` adds what the [console backend](../console-server/physics.md) needs: loading a scene file into the worlds of a scene instance, bodies per entity and per instance, static groups, the worlds of an entity, histories and proxies. Its `BodiesAttached(INetworkEntity entity, Vector3 position, Quaternion rotation)` runs after the root body and every child body of an entity have been added, at spawn and after a move to another instance; `RapierScenes` creates the [joints of the prefab](../rapier/joints.md#joints-of-prefabs-on-a-console-server) there. A backend can also implement `IPhysicsMotion`: `ReportsMotion(INetworkEntity)` says whether it tracks the movement of every body of an entity, and `CollectMoved(List<INetworkEntity>)` adds the entities whose bodies moved since the last call. The server calls it once per tick, after the tick callbacks, and reads the transforms of those entities only when they move. `RapierPhysics` and `RapierScenes` implement it. `IContactTracker`, `IContactSource<TContact>`, `ContactTracker<TContact>` and `ContactSet<TContact>` track contacts per tick and restore them during a replay.
 
 `NetworkObject.Body` and `Body2D` are listed in the [NetworkObject reference](network-object.md), and the Physics field of the `NetworkManager` in [configuration](configuration.md#networkmanager).

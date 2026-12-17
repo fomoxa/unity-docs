@@ -33,7 +33,7 @@ using (var physics = new RapierScenes(new Vector3(0f, -9.81f, 0f)))
     var runner = new ServerRunner(options);
     NetworkManager manager = runner.NetworkManager;
     manager.Prefabs.Register(FomoxaPrefabs.RunnerId, FomoxaPrefabs.RunnerFingerprint, () => new NetworkBehaviour[] { new NetworkTransform(), new Runner() },
-        new PrefabOptions { Body2D = RunnerBody.Description });
+        new PrefabOptions { Bodies = RunnerBody.Bodies });
     return runner.Run();
 }
 ```
@@ -44,7 +44,7 @@ using (var physics = new RapierScenes(new Vector3(0f, -9.81f, 0f)))
 
 ## Bodies of prefabs
 
-In Unity a prefab's body comes from its `Rigidbody2D` or `Rigidbody` and colliders. On the console the prefab registration gives it, as a `BodyDesc2D` or `BodyDesc` in `PrefabOptions`. Keep the description in a shared static class, so that the console registration and a Unity test use the same value:
+In Unity a prefab's body comes from its `Rigidbody2D` or `Rigidbody` and colliders. On the console the prefab registration gives it in `PrefabOptions.Bodies`, a `PrefabBodies` that holds a `BodyDesc2D` or `BodyDesc` for the root body and the [child bodies](#several-bodies) of the prefab. Keep the descriptions in a shared static class, so that the console registration and a Unity test use the same value:
 
 ```csharp
 using System.Numerics;
@@ -63,13 +63,17 @@ namespace MyGame.Network
             0f,
             1f,
             new BodyMotion2D(BodyLocks2D.Rotation, 1f, 0f, 0f));
+
+        public static readonly PrefabBodies Bodies = new PrefabBodies(body2D: Description);
     }
 }
 ```
 
+`new PrefabBodies(body2D, body, childBodies2D, childBodies)` takes every part as an optional parameter; a `null` root body means that the prefab has no root body of that dimension. The position and rotation of a root body description are not used.
+
 When the object spawns, the console adds the body at the object's pose to the worlds of the object's scene instance, or to the default worlds. `NetworkObject.PhysicsBody2D` then returns the body, and `Position` and `Rotation` read and write it, so `NetworkTransform` and your code see the simulated pose. Despawning removes the body. `ServerManager.MoveToScene` moves the body to the worlds of the new instance with its position, rotation, velocity, angular velocity, kind and `Enabled` flag.
 
-The description has to match the prefab, or the server and a predicting client simulate different bodies. Nothing checks this at spawn. `BodyDescriptions.Compare(prefab, body2D, body)` in the namespace `Fomoxa.Unity` lists the differences, so an EditMode test in the Unity project can check it:
+The description has to match the prefab, or the server and a predicting client simulate different bodies. Nothing checks this at spawn. `BodyDescriptions.Compare(prefab, bodies)` in the namespace `Fomoxa.Unity` lists the differences, so an EditMode test in the Unity project can check it:
 
 ```csharp
 using System.Collections.Generic;
@@ -85,23 +89,41 @@ public sealed class RunnerBodyTest
     public void TheConsoleBodyMatchesThePrefab()
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Runner.prefab");
-        IReadOnlyList<string> differences = BodyDescriptions.Compare(prefab, RunnerBody.Description, null);
+        IReadOnlyList<string> differences = BodyDescriptions.Compare(prefab, RunnerBody.Bodies);
         Assert.That(differences, Is.Empty, string.Join("\n", differences));
     }
 }
 ```
 
-`Compare` compares the kind, mass, motion and every collider in order: shape, position, rotation, material, layer and trigger flag. It does not compare the position and rotation of the body itself. Numbers match when they differ by at most `1e-5 × max(1, |a|, |b|)`. A `null` description means that the prefab has no body of that dimension. Each line of the result names one difference as `<path>: prefab <value>, description <value>`.
+`Compare` compares the kind, mass, motion and every collider in order: shape, position, rotation, material, layer and trigger flag. It does not compare the position and rotation of the root body. It then compares the number of child bodies of each dimension, and each child body with the same index: its position and rotation relative to the root, and the same fields as the root body. Numbers match when they differ by at most `1e-5 × max(1, |a|, |b|)`. Each line of the result names one difference as `<path>: prefab <value>, description <value>`, where the path of a child body starts with `ChildBodies2D[i]` or `ChildBodies[i]` and the name of its GameObject.
 
 Layers are numbers from 0 to 31 that your code declares, such as `PlayerLayer` above; the server API has no layer names. In Unity, `Compare` checks them against the layers of the prefab's colliders.
 
 ## Several bodies
 
-A Unity prefab or scene object with a `Rigidbody` on several GameObjects has [several bodies](../physics/overview.md#several-bodies). On the console only scene objects can have them: the scene file carries the child bodies that the Editor wrote from the `Rigidbody` components under each scene object, and the console creates them with the root body. `NetworkObject.PhysicsBodies2D` and `PhysicsBodies` list the root body first, if there is one, followed by the children in hierarchy order.
+A Unity prefab or scene object with a `Rigidbody` on several GameObjects has [several bodies](../physics/overview.md#several-bodies). On the console, a scene object gets them from the scene file, which carries the child bodies that the Editor wrote from the `Rigidbody` components under each scene object. A prefab declares them in the `childBodies2D` and `childBodies` lists of its `PrefabBodies`. In both cases the console creates the child bodies with the root body, and `NetworkObject.PhysicsBodies2D` and `PhysicsBodies` list the root body first, if there is one, followed by the children.
 
-A behaviour of a scene object whose GameObject carries a child body works with that body: a `NetworkTransform` there sends the pose of the child body relative to the object, and a contact component there watches it. A `NetworkTransform` on a child body must be created with `syncScale: false`, because a body has no scale.
+The child bodies of a prefab follow the order that Unity uses: every `Rigidbody` or simulated `Rigidbody2D` under the prefab other than the root, on an active GameObject, that belongs to the prefab's own `NetworkObject` and not to a nested one, in hierarchy order. The position and rotation of each description are relative to the root, without scale. `BodyDescriptions.Compare` checks the order and the poses.
 
-A prefab registered on the console has at most its root body. A prefab with several bodies cannot run on the console.
+A behaviour whose GameObject carries a child body works with that body: a `NetworkTransform` there sends the pose of the child body relative to the object, and a contact component there watches it. A scene object gets this placement from the scene file. In the behaviour list of a prefab, place the behaviour with `OnBody`, which returns the behaviour itself. A lantern on a kinematic hook, with its 2D lamp as a child body:
+
+```csharp
+using System.Numerics;
+using Fomoxa.Networking;
+using Fomoxa.Networking.Simulation;
+
+var lanternBodies = new PrefabBodies(
+    body2D: new BodyDesc2D(BodyKind.Kinematic, BodyShape2D.Box(new Vector2(0.4f, 0.1f)), Vector2.Zero, 0f, 1f),
+    childBodies2D: new[] { new BodyDesc2D(BodyKind.Dynamic, BodyShape2D.Circle(0.25f), new Vector2(0f, -1f), 0f, 2f) });
+
+manager.Prefabs.Register(FomoxaPrefabs.LanternId, FomoxaPrefabs.LanternFingerprint,
+    () => new NetworkBehaviour[] { new NetworkTransform(), new NetworkTransform().OnBody(ChildBody.Of2D(0)) },
+    new PrefabOptions { Bodies = lanternBodies });
+```
+
+`ChildBody.Of2D(index)` and `ChildBody.Of(index)` name a child body by its index in `ChildBodies2D` or `ChildBodies`. Creating an instance throws an `InvalidOperationException` when a behaviour names a child body that the prefab does not have, and when a behaviour registered with `RegisterSceneBehaviour` calls `OnBody`, because the scene file places the behaviours of scene objects. A `NetworkTransform` on a child body must keep `syncScale` off, which is its default on the console, because a body has no scale.
+
+The [joints](../rapier/joints.md#joints-of-prefabs-on-a-console-server) between the bodies of a prefab are declared to `RapierScenes` with `SetPrefabJoints`.
 
 ## Contacts
 
@@ -154,7 +176,7 @@ if (world.Raycast(FomoxaMath.XY(NetworkObject.Position), Vector2.UnitX, 5f, filt
 }
 ```
 
-`NetworkManager.TryGetObject` finds the network object of a body. It returns `false` for a static body of the level and for a body of a world that does not belong to this manager.
+`NetworkManager.TryGetObject` finds the network object of a body. It returns `false` for a static body of the level and for a body of a world that does not belong to this manager. `hit.ColliderIndex` is the position of the hit collider in the `Colliders` of the body's description, so a body with a head and a torso collider can tell the two apart. A static collider of the level has no body, and its index is `-1`.
 
 The worlds also replace a few `Rigidbody2D` and `Collider2D` members:
 

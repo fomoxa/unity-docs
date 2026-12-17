@@ -48,15 +48,14 @@ Server và mọi client phải dùng cùng backend. Client có backend khác v�
 | Body và collider, nhiều body cho một network object, va chạm liên tục | [Body và collider](bodies.md) |
 | Tia, shape cast, overlap, điểm tiếp xúc, lực và mô-men | [Truy vấn physics](../physics/queries.md) và [NetworkBody](../physics/physics-body.md), cùng API với `RigidbodyPhysics` |
 | Component contact | [Contact event](contacts.md) |
-| Component joint của Unity và joint tạo từ code | [Joint](joints.md) |
+| Component joint của Unity gồm cả `ConfigurableJoint`, joint gãy được, joint của prefab ở console và joint tạo từ code | [Joint](joints.md) |
 | Di chuyển nhân vật kinematic dọc tường, bậc và dốc | [Character controller](character-controller.md) |
 | Năm effector 2D của Unity | [Effector](effectors.md) |
 | Rewind body cho phép thử trúng, với một pose chỉ truy vấn thấy | [Lag compensation](../physics/lag-compensation.md) |
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
-- Không hỗ trợ `CharacterController`, `WheelCollider`, `ConfigurableJoint`, `WheelJoint2D`, `RelativeJoint2D`, `TargetJoint2D` và `FrictionJoint2D`; 3D không có effector vì Unity không có component effector 3D.
-- Joint không gãy.
+- Không hỗ trợ `CharacterController`, `WheelCollider`, `WheelJoint2D`, `RelativeJoint2D`, `TargetJoint2D` và `FrictionJoint2D`; 3D không có effector vì Unity không có component effector 3D.
 - Network object nằm dưới một network object khác giữ body riêng: collider của nó không được gộp vào body của cha như `RigidbodyPhysics` gộp (xem [object cha và object lồng nhau](../objects/parenting.md#physics)).
 - Thư viện Web không chạy được khi bật Enable C/C++ Native Multithreading.
 - Player trên Linux, macOS và iOS chưa được chạy với phép kiểm hash mà player Windows, Web và Android đã qua. Xem [tính tất định](determinism.md#checked-platforms).

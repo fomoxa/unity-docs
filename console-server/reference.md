@@ -38,14 +38,14 @@ The only way to get an instance is `Parse`.
 
 | Member | Meaning |
 |---|---|
-| `void Register(uint prefabId, uint fingerprint, Func<NetworkBehaviour[]> createBehaviours, PrefabOptions options = null)` | Declares a prefab. `createBehaviours` returns new behaviours in behaviour index order; it runs once for every object created. Throws `ArgumentNullException` for a `null` function, `ArgumentOutOfRangeException` for prefab id 0 or a negative `WarmupCount`, and `ArgumentException` for a prefab id that is already registered. Creating an object throws `InvalidOperationException` when the function returns `null`, a `null` behaviour or a behaviour that belongs to another object |
+| `void Register(uint prefabId, uint fingerprint, Func<NetworkBehaviour[]> createBehaviours, PrefabOptions options = null)` | Declares a prefab. `createBehaviours` returns new behaviours in behaviour index order; it runs once for every object created. Throws `ArgumentNullException` for a `null` function, `ArgumentOutOfRangeException` for prefab id 0 or a negative `WarmupCount`, and `ArgumentException` for a prefab id that is already registered. Creating an object throws `InvalidOperationException` when the function returns `null`, a `null` behaviour, a behaviour that belongs to another object or a behaviour placed on a child body that the prefab does not have |
 | `void RegisterSceneBehaviour<T>(Func<T> create) where T : NetworkBehaviour` | Declares how to create the behaviours of type `T` on scene objects, keyed by `typeof(T).FullName`. Throws `ArgumentNullException` for `null` and `ArgumentException` for a type that is already registered |
 
 ### PrefabOptions
 
 | Member | Default | Meaning |
 |---|---|---|
-| `BodyDesc2D? Body2D`, `BodyDesc? Body` | `null` | The root body of the prefab; see [physics](physics.md#bodies-of-prefabs) |
+| `PrefabBodies Bodies` | `null` | The root body and the child bodies of the prefab; see [physics](physics.md#bodies-of-prefabs) |
 | `bool Pooled` | `false` | Keep despawned objects for `Take` |
 | `int WarmupCount` | 0 | Objects created for the pool when the server starts |
 | `bool DespawnWithOwner` | `true` | Despawn the object when its owner disconnects |
@@ -53,6 +53,22 @@ The only way to get an instance is `Parse`.
 | `bool LagCompensated` | `false` | Keep a pose history of the bodies for [lag compensation](../physics/lag-compensation.md) |
 
 `Register` copies the options, so changing the instance afterwards has no effect.
+
+### PrefabBodies
+
+In the namespace `Fomoxa.Networking.Simulation`. The bodies of a prefab, an immutable class.
+
+| Member | Meaning |
+|---|---|
+| `PrefabBodies(BodyDesc2D? body2D = null, BodyDesc? body = null, IEnumerable<BodyDesc2D> childBodies2D = null, IEnumerable<BodyDesc> childBodies = null)` | Copies the lists; `null` is an empty list |
+| `BodyDesc2D? Body2D`, `BodyDesc? Body` | The root body of each dimension, or `null`. Its position and rotation are not used |
+| `IReadOnlyList<BodyDesc2D> ChildBodies2D`, `IReadOnlyList<BodyDesc> ChildBodies` | The child bodies in hierarchy order, each with its position and rotation relative to the root |
+
+### BehaviourPlacement
+
+| Member | Meaning |
+|---|---|
+| `T OnBody<T>(this T behaviour, ChildBody body) where T : NetworkBehaviour` | Places a behaviour of a prefab on a [child body](physics.md#several-bodies) and returns the behaviour. Throws `ArgumentNullException` for `null` and `InvalidOperationException` for a behaviour that already belongs to an object |
 
 ### AnimatorLayout
 

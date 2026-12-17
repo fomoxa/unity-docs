@@ -38,7 +38,7 @@ The package ships the console implementation as source in `Standalone~`, a folde
 - The console implementation of the server API runs a server only. It has no client and no host mode.
 - A shared class compiles in the console project only if it uses the server API, .NET and your own code. Anything else goes into the file that only Unity compiles, as described in [writing the server](runtime.md#shared-classes).
 - The console project lists the behaviours of each prefab in code. Nothing checks that list against the prefab: behaviours in the wrong order receive each other's messages without an error, as described in [prefabs](runtime.md#prefabs).
-- A prefab registered on the console has at most one body, its root body. Scene objects get their [several bodies](physics.md#several-bodies) from the scene file.
+- The console project declares the [bodies](physics.md#bodies-of-prefabs) of each prefab and its [joints](../rapier/joints.md#joints-of-prefabs-on-a-console-server) in code. Nothing checks them against the prefab at spawn; an Editor test compares them with `BodyDescriptions.Compare` and `JointDescriptions.Compare`.
 - `NetworkAnimator` on the console stores and sends parameters, speed and layer weights. It has no animation controller, so it sends no animation states and has no root motion or animation events.
 - `NetworkHitboxes` exists only in Unity. On the console, the bodies of a lag-compensated object are its hitboxes.
 - The server API does not promise the results of the Unity functions it replaces. The [reference](reference.md#fomoxamath) gives the formula of every math function.

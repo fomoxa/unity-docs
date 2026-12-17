@@ -243,7 +243,7 @@ manager.Prefabs.Register(FomoxaPrefabs.BulletId, FomoxaPrefabs.BulletFingerprint
 | `LagCompensated` | `false` | Lag Compensated |
 | `Pooled` | `false` | Pooled |
 | `WarmupCount` | 0 | Warmup Count |
-| `Body2D`, `Body` | `null` | `Rigidbody2D` hoặc `Rigidbody` và collider ở gốc prefab, mô tả trong [physics](physics.md#bodies-of-prefabs) |
+| `Bodies` | `null` | `Rigidbody2D` hoặc `Rigidbody` và collider ở gốc prefab và ở các GameObject con của nó, mô tả trong [physics](physics.md#bodies-of-prefabs) |
 
 `Register` ném `ArgumentOutOfRangeException` cho prefab id 0 hay `WarmupCount` âm, và `ArgumentException` khi prefab id đã được đăng ký.
 

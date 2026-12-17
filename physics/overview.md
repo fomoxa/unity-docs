@@ -67,6 +67,8 @@ The bodies of children follow these rules on a remote client:
 
 A `NetworkTransform` on a child with a body syncs that body's pose. Under the Rapier backend, the server reads it only when the body moved, as it does for the root body.
 
+A console server has no GameObjects, so it gets the bodies of a scene object from the scene file and the bodies of a prefab from its registration, in the same order; see [several bodies](../console-server/physics.md#several-bodies).
+
 ## Geometry and bodies added at runtime
 
 A level built at runtime can hand its geometry to the physics component. `NetworkPhysics.AddStatic(Scene, IReadOnlyList<ColliderDesc>)` and `AddStatic2D` add a group of static colliders to a scene, `AddStatic(GameObject)` and `AddStatic2D(GameObject)` add the colliders under a GameObject, and `RemoveStatic` removes a group again. `AddBody` and `AddBody2D` add a body that belongs to no network object, such as a platform that every peer moves the same way from the tick number, and `RemoveBody` and `RemoveBody2D` remove it. `BodyDescriptions.TryDescribe` and `TryDescribe2D` build a `BodyDesc` or `BodyDesc2D` from a GameObject's colliders and `Rigidbody` or `Rigidbody2D`.

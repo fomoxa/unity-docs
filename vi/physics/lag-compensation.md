@@ -76,7 +76,7 @@ Một physics backend tự viết tham gia bằng cách cài `SetQueryPose` và 
 
 ## Console server <a href="#console-server" id="console-server"></a>
 
-Ở console server, bật `LagCompensated` trong `PrefabOptions` của prefab, hoặc trên `NetworkObject` của nó trước `Spawn`; mục tiêu là các body của object. `ServerManager.Rewind` chạy giống vậy, và truy vấn đi qua physics world của scene chứa object.
+Ở console server, bật `LagCompensated` trong `PrefabOptions` của prefab, hoặc trên `NetworkObject` của nó trước `Spawn`; mục tiêu là các body của object, gồm cả [body con](../console-server/physics.md#several-bodies). `ServerManager.Rewind` chạy giống vậy, và truy vấn đi qua physics world của scene chứa object.
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 

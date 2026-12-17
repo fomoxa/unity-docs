@@ -400,14 +400,16 @@ Console mô phỏng physics bằng [Rapier](physics.md), và client dùng `Rapie
 | `Rigidbody2D.simulated`, `Collider2D.enabled` | `PhysicsBody2D.Enabled`, cho cả body |
 | `Physics2D.IgnoreCollision` | `PhysicsWorld2D.SetCollisionIgnored(a, b, ignored)`, cho một cặp body |
 | `Collider2D.bounds` | `PhysicsWorld2D.GetBounds(body)` |
-| `Collider2D.offset`, `BoxCollider2D.size`, `isTrigger`, layer của GameObject | `BodyDesc2D` mà code dùng chung khai cho prefab, mỗi collider một `ColliderDesc2D` |
+| `Collider2D.offset`, `BoxCollider2D.size`, `isTrigger`, layer của GameObject | `BodyDesc2D` mà code dùng chung khai cho prefab trong `PrefabBodies` của nó, mỗi collider một `ColliderDesc2D` |
+| `Rigidbody2D` trên GameObject con của prefab | Một body con trong `PrefabBodies`, và `OnBody(ChildBody.Of2D(index))` cho các behaviour trên GameObject đó; xem [nhiều body](physics.md#several-bodies) |
 | `OnTriggerEnter2D`, `OnTriggerExit2D` | `NetworkTrigger2D.OnContactEnter`, `OnContactExit` |
 | `OnCollisionEnter2D`, `OnCollisionExit2D`, `Collision2D.contacts` | `NetworkCollision2D.OnContactEnter`, `OnContactExit`, `GetContactPoints(contact, list)` |
 | `Collision2D.collider`, `.gameObject` | `NetworkContact.Body`, `NetworkContact.Object` (`null` với level) |
 | `Physics2D.Raycast`, `OverlapCircleAll`, `OverlapBoxAll` | `NetworkObject.PhysicsWorld2D`: `Raycast`, `Overlap` với một `BodyShape2D` |
-| `RaycastHit2D.collider` | `RayHit2D.Body`, và `NetworkManager.TryGetObject(world, body, out networkObject)` |
+| `RaycastHit2D.collider` | `RayHit2D.Body` và `RayHit2D.ColliderIndex`, và `NetworkManager.TryGetObject(world, body, out networkObject)` |
 | `LayerMask.GetMask`, `NameToLayer` | `1 << layer` với các hằng layer trong code của bạn, trong một `QueryFilter` |
-| `HingeJoint2D` và các joint khác | Các [joint](../rapier/joints.md) của package Rapier |
+| `HingeJoint2D` và các joint khác của prefab | `RapierScenes.SetPrefabJoints`; xem [joint của prefab](../rapier/joints.md#joints-of-prefabs-on-a-console-server) |
+| `OnJointBreak2D` | `RapierScenes.JointBroken`; xem [joint gãy được](../rapier/joints.md#joints-that-break) |
 
 Bản 3D làm giống vậy với `PhysicsBody`, `PhysicsWorld`, `NetworkTrigger`, `NetworkCollision` và `BodyDesc`.
 

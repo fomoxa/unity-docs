@@ -31,8 +31,8 @@ Bốn mục đầu nói về các type trong `Fomoxa.Unity` mà code game dùng,
 |---|---|
 | `public struct NetworkBodyState` | Trường `Vector3 Position`, `Quaternion Rotation`, `Vector3 Velocity`, `Vector3 AngularVelocity` |
 | `public struct NetworkBodyState2D` | Trường `Vector2 Position`, `float Rotation`, `Vector2 Velocity`, `float AngularVelocity` |
-| `public readonly struct NetworkRayHit` | `BodyHandle Body`, `Vector3 Point`, `Vector3 Normal`, `float Distance` |
-| `public readonly struct NetworkRayHit2D` | `BodyHandle Body`, `Vector2 Point`, `Vector2 Normal`, `float Distance` |
+| `public readonly struct NetworkRayHit` | `BodyHandle Body`, `int ColliderIndex`, `Vector3 Point`, `Vector3 Normal`, `float Distance` |
+| `public readonly struct NetworkRayHit2D` | `BodyHandle Body`, `int ColliderIndex`, `Vector2 Point`, `Vector2 Normal`, `float Distance` |
 | `public static class NetworkShapes` | `BodyShape Box(Vector3 halfExtents)`, `BodyShape2D Box2D(Vector2 halfExtents)` |
 
 Cả năm nằm trong `Fomoxa.Unity`. [`NetworkContactPoint` và `NetworkContactPoint2D`](components.md#contact-components) được mô tả cùng các component contact.
@@ -151,8 +151,9 @@ Server lấy các pose qua hai interface trong `Fomoxa.Networking`, mà một en
 | `public readonly struct BodyDesc` | `BodyDesc(BodyKind kind, BodyShape shape, Vector3 position, Quaternion rotation, float mass)`, và các constructor nhận `IReadOnlyList<ColliderDesc> colliders` thay cho một hình dạng, có thể kèm `in BodyMotion motion` ở cuối |
 | `public readonly struct BodyDesc2D` | Tương tự với `BodyShape2D`, `ColliderDesc2D`, `Vector2`, góc xoay `float` và `BodyMotion2D` |
 | `public readonly struct StaticGroup` | `NetworkScene Scene` (bản có world giữ nhóm, `default` cho world mặc định), `int Id`, `int FirstIndex`, `int Count`, `bool IsValid` (false với giá trị mặc định); một nhóm collider tĩnh thêm lúc chạy |
-| `public readonly struct RayHit` | `BodyHandle Body`, `Vector3 Point`, `Vector3 Normal`, `float Distance` |
-| `public readonly struct RayHit2D` | `BodyHandle Body`, `Vector2 Point`, `Vector2 Normal`, `float Distance` |
+| `public readonly struct RayHit` | `RayHit(BodyHandle body, int colliderIndex, Vector3 point, Vector3 normal, float distance)`; `Body`, `ColliderIndex`, `Point`, `Normal`, `Distance`. `ColliderIndex` là vị trí của collider bị trúng trong `Colliders` của mô tả body, hoặc `-1` khi collider không thuộc body nào hay backend không có chỉ số |
+| `public readonly struct RayHit2D` | Như trên với giá trị `Vector2` |
+| `public sealed class PrefabBodies` | Body gốc và các body con của một prefab trên server console; xem [tham chiếu console](../console-server/reference.md#prefabbodies) |
 | `public readonly struct QueryFilter` | `QueryFilter(int layerMask, BodyHandle excludeBody, bool includeTriggers)`; `LayerMask`, `ExcludeBody`, `IncludeTriggers`; `All` và `default` xét mọi layer và trigger, không bỏ body nào |
 | `public readonly struct ContactPointInfo` | `Vector3 Point`, `Vector3 Normal` (từ phía kia về body được hỏi), `float Depth` (dương khi chồng lấn) |
 | `public readonly struct ContactPointInfo2D` | `Vector2 Point`, `Vector2 Normal`, `float Depth` |
@@ -215,12 +216,13 @@ Các member trừu tượng còn lại (`Begin`, `Release`, `HistoryOf`, `PlaceP
 | `bool TryDescribe(GameObject root, out BodyDesc desc)`, `TryDescribe2D(GameObject root, out BodyDesc2D desc)` | Mô tả body của một GameObject từ các collider và `Rigidbody` hoặc `Rigidbody2D` của nó; false khi không có collider. Có overload trả thêm các collider nguồn. |
 | `StaticColliders(Scene scene, List<Collider> into)`, `StaticColliders2D(Scene, List<Collider2D>)` | Các collider của một scene không thuộc body nào, theo một thứ tự cố định |
 | `StaticColliders(GameObject root, List<Collider> into)`, `StaticColliders2D(GameObject, List<Collider2D>)` | Như trên nhưng chỉ dưới một GameObject |
+| `IReadOnlyList<string> Compare(GameObject prefab, PrefabBodies bodies)` | Các chỗ khác nhau giữa body của một prefab và mô tả mà server console đăng ký cho nó, mỗi chỗ một dòng; xem [body của prefab](../console-server/physics.md#bodies-of-prefabs) |
 | `DescribeStatic(Collider collider, Transform space, List<ColliderDesc> into)`, `DescribeStatic2D(Collider2D, Transform, List<ColliderDesc2D>)` | Thêm mô tả của một collider tĩnh, tương đối với `space`, hoặc với world khi `space` là null |
 
 Loại collider mà mô tả không biểu diễn được sẽ ném `NotSupportedException`.
 
 ## Backend contract <a href="#backend-contract" id="backend-contract"></a>
 
-`IPhysicsWorlds` là thứ vòng tick cần từ một physics backend: `Backend`, `WorldsToStep(List<IPhysicsSimulation>)` và `TrackerOf(IPhysicsSimulation)`, hàm trả về contact tracker của một world hoặc null. `IPhysicsScenes : IPhysicsWorlds` thêm những gì [backend console](../console-server/physics.md) cần: load scene file vào các world của một bản scene, body theo entity và theo bản, nhóm tĩnh, các world của một entity, history và proxy. Một backend cũng có thể cài `IPhysicsMotion`: `ReportsMotion(INetworkEntity)` cho biết nó có theo dõi chuyển động của mọi body của một entity hay không, và `CollectMoved(List<INetworkEntity>)` thêm các entity có body đã di chuyển từ lần gọi trước. Server gọi nó mỗi tick một lần, sau các callback của tick, và chỉ đọc transform của các entity này khi chúng di chuyển. `RapierPhysics` và `RapierScenes` cài interface này. `IContactTracker`, `IContactSource<TContact>`, `ContactTracker<TContact>` và `ContactSet<TContact>` theo dõi contact theo tick và khôi phục chúng trong lúc replay.
+`IPhysicsWorlds` là thứ vòng tick cần từ một physics backend: `Backend`, `WorldsToStep(List<IPhysicsSimulation>)` và `TrackerOf(IPhysicsSimulation)`, hàm trả về contact tracker của một world hoặc null. `IPhysicsScenes : IPhysicsWorlds` thêm những gì [backend console](../console-server/physics.md) cần: load scene file vào các world của một bản scene, body theo entity và theo bản, nhóm tĩnh, các world của một entity, history và proxy. `BodiesAttached(INetworkEntity entity, Vector3 position, Quaternion rotation)` của nó chạy sau khi body gốc và mọi body con của một entity đã được thêm, lúc spawn và sau khi chuyển sang bản khác; `RapierScenes` tạo [joint của prefab](../rapier/joints.md#joints-of-prefabs-on-a-console-server) ở đó. Một backend cũng có thể cài `IPhysicsMotion`: `ReportsMotion(INetworkEntity)` cho biết nó có theo dõi chuyển động của mọi body của một entity hay không, và `CollectMoved(List<INetworkEntity>)` thêm các entity có body đã di chuyển từ lần gọi trước. Server gọi nó mỗi tick một lần, sau các callback của tick, và chỉ đọc transform của các entity này khi chúng di chuyển. `RapierPhysics` và `RapierScenes` cài interface này. `IContactTracker`, `IContactSource<TContact>`, `ContactTracker<TContact>` và `ContactSet<TContact>` theo dõi contact theo tick và khôi phục chúng trong lúc replay.
 
 `NetworkObject.Body` và `Body2D` được liệt kê trong [tham chiếu NetworkObject](network-object.md), còn field Physics của `NetworkManager` trong [cấu hình](configuration.md#networkmanager).

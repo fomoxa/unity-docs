@@ -67,6 +67,8 @@ Trên một client từ xa, body của GameObject con theo quy tắc sau:
 
 `NetworkTransform` trên GameObject con có body sẽ đồng bộ pose của body đó. Dưới backend Rapier, server chỉ đọc nó khi body đã di chuyển, như với body gốc.
 
+Server console không có GameObject, nên nó lấy body của scene object từ scene file và body của prefab từ phần đăng ký, theo cùng thứ tự; xem [nhiều body](../console-server/physics.md#several-bodies).
+
 ## Geometry và body thêm lúc chạy <a href="#geometry-and-bodies-added-at-runtime" id="geometry-and-bodies-added-at-runtime"></a>
 
 Một level dựng lúc chạy có thể giao geometry của nó cho component physics. `NetworkPhysics.AddStatic(Scene, IReadOnlyList<ColliderDesc>)` và `AddStatic2D` thêm một nhóm collider tĩnh vào một scene, `AddStatic(GameObject)` và `AddStatic2D(GameObject)` thêm các collider dưới một GameObject, còn `RemoveStatic` gỡ một nhóm ra. `AddBody` và `AddBody2D` thêm một body không thuộc network object nào, như một bục mà mọi peer di chuyển giống nhau theo số tick, và `RemoveBody`, `RemoveBody2D` gỡ nó. `BodyDescriptions.TryDescribe` và `TryDescribe2D` dựng một `BodyDesc` hoặc `BodyDesc2D` từ các collider và `Rigidbody` hoặc `Rigidbody2D` của một GameObject.

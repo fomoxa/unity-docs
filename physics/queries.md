@@ -54,7 +54,7 @@ bool Raycast(Vector3 origin, Vector3 direction, float maxDistance, in QueryFilte
 bool ShapeCast(in BodyShape shape, Vector3 position, Quaternion rotation, Vector3 direction, float maxDistance, in QueryFilter filter, out NetworkRayHit hit);
 ```
 
-`Raycast` returns the first collider along a ray and `ShapeCast` the first collider that a shape touches while it moves along `direction`. The 2D versions take `Vector2` values, a rotation in radians, `BodyShape2D` and `NetworkRayHit2D`. `NetworkRayHit` has `Body` (a `BodyHandle`), `Point`, `Normal` and `Distance`.
+`Raycast` returns the first collider along a ray and `ShapeCast` the first collider that a shape touches while it moves along `direction`. The 2D versions take `Vector2` values, a rotation in radians, `BodyShape2D` and `NetworkRayHit2D`. `NetworkRayHit` has `Body` (a `BodyHandle`), `ColliderIndex`, `Point`, `Normal` and `Distance`. `ColliderIndex` is the position of the hit collider in the `Colliders` of the body's description, which is the order of the source colliders that `BodyDescriptions.TryDescribe` returns. It is `-1` for a collider that belongs to no body, such as static level geometry.
 
 `BodyShape.Sphere(radius)`, `BodyShape.Capsule(radius, halfHeight)`, `BodyShape2D.Circle(radius)` and `BodyShape2D.Capsule(radius, halfHeight)` make the round shapes. For a box, `NetworkShapes.Box(Vector3 halfExtents)` and `NetworkShapes.Box2D(Vector2 halfExtents)` take Unity vectors.
 

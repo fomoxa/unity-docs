@@ -104,7 +104,7 @@ This page lists the public types of the package by namespace. Types marked "buil
 |---|---|---|
 | `PhysicsBody`, `PhysicsBody2D`, `BodyState`, `BodyState2D` | Structs | [Physics API](physics.md) |
 | `IPhysicsSimulation`, `IPhysicsWorld`, `IPhysicsWorld2D`, `PhysicsSnapshot`, `PhysicsHistory`, `PhysicsHistories`, `PhysicsBackend` | Interfaces, classes, enum | [Physics API](physics.md) |
-| `BodyHandle`, `BodyKind`, `BodyShape`, `BodyShape2D`, `ShapeKind`, `ShapeKind2D`, `ColliderDesc`, `ColliderDesc2D`, `ColliderMaterial`, `CombineRule`, `BodyDesc`, `BodyDesc2D`, `BodyMotion`, `BodyMotion2D`, `BodyLocks`, `BodyLocks2D`, `StaticGroup`, `RayHit`, `RayHit2D` | Data types | [Physics API](physics.md) |
+| `BodyHandle`, `BodyKind`, `BodyShape`, `BodyShape2D`, `ShapeKind`, `ShapeKind2D`, `ColliderDesc`, `ColliderDesc2D`, `ColliderMaterial`, `CombineRule`, `BodyDesc`, `BodyDesc2D`, `BodyMotion`, `BodyMotion2D`, `BodyLocks`, `BodyLocks2D`, `StaticGroup`, `RayHit`, `RayHit2D`, `PrefabBodies` | Data types | [Physics API](physics.md) |
 | `IPhysicsWorlds`, `IPhysicsScenes`, `IContactTracker`, `IContactSource<TContact>`, `ContactTracker<TContact>`, `ContactSet<TContact>` | Backend contract | [Physics API](physics.md#backend-contract) |
 
 ## Fomoxa.Networking.Transports

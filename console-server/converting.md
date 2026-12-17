@@ -400,14 +400,16 @@ The console simulates physics with [Rapier](physics.md), and the client uses `Ra
 | `Rigidbody2D.simulated`, `Collider2D.enabled` | `PhysicsBody2D.Enabled`, for the whole body |
 | `Physics2D.IgnoreCollision` | `PhysicsWorld2D.SetCollisionIgnored(a, b, ignored)`, for a pair of bodies |
 | `Collider2D.bounds` | `PhysicsWorld2D.GetBounds(body)` |
-| `Collider2D.offset`, `BoxCollider2D.size`, `isTrigger`, the layer of the GameObject | The `BodyDesc2D` that the shared code declares for the prefab, with one `ColliderDesc2D` per collider |
+| `Collider2D.offset`, `BoxCollider2D.size`, `isTrigger`, the layer of the GameObject | The `BodyDesc2D` that the shared code declares for the prefab in its `PrefabBodies`, with one `ColliderDesc2D` per collider |
+| A `Rigidbody2D` on a child GameObject of a prefab | A child body in `PrefabBodies`, and `OnBody(ChildBody.Of2D(index))` for the behaviours on that GameObject; see [several bodies](physics.md#several-bodies) |
 | `OnTriggerEnter2D`, `OnTriggerExit2D` | `NetworkTrigger2D.OnContactEnter`, `OnContactExit` |
 | `OnCollisionEnter2D`, `OnCollisionExit2D`, `Collision2D.contacts` | `NetworkCollision2D.OnContactEnter`, `OnContactExit`, `GetContactPoints(contact, list)` |
 | `Collision2D.collider`, `.gameObject` | `NetworkContact.Body`, `NetworkContact.Object` (`null` for the level) |
 | `Physics2D.Raycast`, `OverlapCircleAll`, `OverlapBoxAll` | `NetworkObject.PhysicsWorld2D`: `Raycast`, `Overlap` with a `BodyShape2D` |
-| `RaycastHit2D.collider` | `RayHit2D.Body`, and `NetworkManager.TryGetObject(world, body, out networkObject)` |
+| `RaycastHit2D.collider` | `RayHit2D.Body` and `RayHit2D.ColliderIndex`, and `NetworkManager.TryGetObject(world, body, out networkObject)` |
 | `LayerMask.GetMask`, `NameToLayer` | `1 << layer` with layer constants of your code, in a `QueryFilter` |
-| `HingeJoint2D` and other joints | The [joints](../rapier/joints.md) of the Rapier package |
+| `HingeJoint2D` and other joints of a prefab | `RapierScenes.SetPrefabJoints`; see [joints of prefabs](../rapier/joints.md#joints-of-prefabs-on-a-console-server) |
+| `OnJointBreak2D` | `RapierScenes.JointBroken`; see [joints that break](../rapier/joints.md#joints-that-break) |
 
 The 3D forms work the same way with `PhysicsBody`, `PhysicsWorld`, `NetworkTrigger`, `NetworkCollision` and `BodyDesc`.
 

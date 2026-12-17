@@ -243,7 +243,7 @@ manager.Prefabs.Register(FomoxaPrefabs.BulletId, FomoxaPrefabs.BulletFingerprint
 | `LagCompensated` | `false` | Lag Compensated |
 | `Pooled` | `false` | Pooled |
 | `WarmupCount` | 0 | Warmup Count |
-| `Body2D`, `Body` | `null` | The `Rigidbody2D` or `Rigidbody` and colliders of the prefab root, described in [physics](physics.md#bodies-of-prefabs) |
+| `Bodies` | `null` | The `Rigidbody2D` or `Rigidbody` and colliders of the prefab root and of its child GameObjects, described in [physics](physics.md#bodies-of-prefabs) |
 
 `Register` throws `ArgumentOutOfRangeException` for prefab id 0 or a negative `WarmupCount`, and `ArgumentException` when the prefab id is already registered.
 

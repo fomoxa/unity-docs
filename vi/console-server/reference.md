@@ -38,14 +38,14 @@ Chỉ có thể lấy instance qua `Parse`.
 
 | Member | Ý nghĩa |
 |---|---|
-| `void Register(uint prefabId, uint fingerprint, Func<NetworkBehaviour[]> createBehaviours, PrefabOptions options = null)` | Khai báo một prefab. `createBehaviours` trả về các behaviour mới theo thứ tự behaviour index; hàm chạy một lần cho mỗi object được tạo. Ném `ArgumentNullException` với hàm `null`, `ArgumentOutOfRangeException` với prefab id 0 hoặc `WarmupCount` âm, và `ArgumentException` với prefab id đã đăng ký. Việc tạo object ném `InvalidOperationException` khi hàm trả về `null`, một behaviour `null` hoặc một behaviour thuộc object khác |
+| `void Register(uint prefabId, uint fingerprint, Func<NetworkBehaviour[]> createBehaviours, PrefabOptions options = null)` | Khai báo một prefab. `createBehaviours` trả về các behaviour mới theo thứ tự behaviour index; hàm chạy một lần cho mỗi object được tạo. Ném `ArgumentNullException` với hàm `null`, `ArgumentOutOfRangeException` với prefab id 0 hoặc `WarmupCount` âm, và `ArgumentException` với prefab id đã đăng ký. Việc tạo object ném `InvalidOperationException` khi hàm trả về `null`, một behaviour `null`, một behaviour thuộc object khác hoặc một behaviour đặt trên body con mà prefab không có |
 | `void RegisterSceneBehaviour<T>(Func<T> create) where T : NetworkBehaviour` | Khai báo cách tạo các behaviour type `T` trên scene object, theo khóa `typeof(T).FullName`. Ném `ArgumentNullException` với `null` và `ArgumentException` với type đã đăng ký |
 
 ### PrefabOptions <a href="#prefaboptions" id="prefaboptions"></a>
 
 | Member | Mặc định | Ý nghĩa |
 |---|---|---|
-| `BodyDesc2D? Body2D`, `BodyDesc? Body` | `null` | Body gốc của prefab; xem [physics](physics.md#bodies-of-prefabs) |
+| `PrefabBodies Bodies` | `null` | Body gốc và các body con của prefab; xem [physics](physics.md#bodies-of-prefabs) |
 | `bool Pooled` | `false` | Giữ các object đã despawn cho `Take` |
 | `int WarmupCount` | 0 | Số object tạo sẵn cho pool khi server khởi động |
 | `bool DespawnWithOwner` | `true` | Despawn object khi owner của nó ngắt kết nối |
@@ -53,6 +53,22 @@ Chỉ có thể lấy instance qua `Parse`.
 | `bool LagCompensated` | `false` | Giữ lịch sử tư thế của các body cho [lag compensation](../physics/lag-compensation.md) |
 
 `Register` chép các option, nên sửa instance sau đó không có tác dụng.
+
+### PrefabBodies <a href="#prefabbodies" id="prefabbodies"></a>
+
+Trong namespace `Fomoxa.Networking.Simulation`. Các body của một prefab, là class bất biến.
+
+| Member | Ý nghĩa |
+|---|---|
+| `PrefabBodies(BodyDesc2D? body2D = null, BodyDesc? body = null, IEnumerable<BodyDesc2D> childBodies2D = null, IEnumerable<BodyDesc> childBodies = null)` | Chép các danh sách; `null` là danh sách rỗng |
+| `BodyDesc2D? Body2D`, `BodyDesc? Body` | Body gốc của từng chiều không gian, hoặc `null`. Vị trí và góc quay của nó không được dùng |
+| `IReadOnlyList<BodyDesc2D> ChildBodies2D`, `IReadOnlyList<BodyDesc> ChildBodies` | Các body con theo thứ tự hierarchy, mỗi body có vị trí và góc quay so với gốc |
+
+### BehaviourPlacement <a href="#behaviourplacement" id="behaviourplacement"></a>
+
+| Member | Ý nghĩa |
+|---|---|
+| `T OnBody<T>(this T behaviour, ChildBody body) where T : NetworkBehaviour` | Đặt một behaviour của prefab lên một [body con](physics.md#several-bodies) và trả lại behaviour đó. Ném `ArgumentNullException` với `null` và `InvalidOperationException` với behaviour đã thuộc một object |
 
 ### AnimatorLayout <a href="#animatorlayout" id="animatorlayout"></a>
 

@@ -33,7 +33,7 @@ using (var physics = new RapierScenes(new Vector3(0f, -9.81f, 0f)))
     var runner = new ServerRunner(options);
     NetworkManager manager = runner.NetworkManager;
     manager.Prefabs.Register(FomoxaPrefabs.RunnerId, FomoxaPrefabs.RunnerFingerprint, () => new NetworkBehaviour[] { new NetworkTransform(), new Runner() },
-        new PrefabOptions { Body2D = RunnerBody.Description });
+        new PrefabOptions { Bodies = RunnerBody.Bodies });
     return runner.Run();
 }
 ```
@@ -44,7 +44,7 @@ using (var physics = new RapierScenes(new Vector3(0f, -9.81f, 0f)))
 
 ## Body của prefab <a href="#bodies-of-prefabs" id="bodies-of-prefabs"></a>
 
-Trong Unity, body của prefab đến từ `Rigidbody2D` hoặc `Rigidbody` và các collider của nó. Ở console, phần đăng ký prefab cung cấp body đó, dưới dạng một `BodyDesc2D` hoặc `BodyDesc` trong `PrefabOptions`. Hãy giữ mô tả trong một class static dùng chung, để phần đăng ký ở console và test trong Unity dùng cùng một giá trị:
+Trong Unity, body của prefab đến từ `Rigidbody2D` hoặc `Rigidbody` và các collider của nó. Ở console, phần đăng ký prefab cung cấp chúng trong `PrefabOptions.Bodies`, một `PrefabBodies` giữ `BodyDesc2D` hoặc `BodyDesc` của body gốc và các [body con](#several-bodies) của prefab. Hãy giữ các mô tả trong một class static dùng chung, để phần đăng ký ở console và test trong Unity dùng cùng một giá trị:
 
 ```csharp
 using System.Numerics;
@@ -63,13 +63,17 @@ namespace MyGame.Network
             0f,
             1f,
             new BodyMotion2D(BodyLocks2D.Rotation, 1f, 0f, 0f));
+
+        public static readonly PrefabBodies Bodies = new PrefabBodies(body2D: Description);
     }
 }
 ```
 
+`new PrefabBodies(body2D, body, childBodies2D, childBodies)` nhận mọi phần là tham số tuỳ chọn; body gốc `null` nghĩa là prefab không có body gốc ở chiều không gian đó. Vị trí và góc quay trong mô tả của body gốc không được dùng.
+
 Khi object spawn, console thêm body ở tư thế của object vào các world của scene instance chứa object, hoặc vào các world mặc định. Sau đó `NetworkObject.PhysicsBody2D` trả về body này, còn `Position` và `Rotation` đọc và ghi vào nó, nên `NetworkTransform` và code của bạn thấy tư thế đã mô phỏng. Despawn sẽ gỡ body. `ServerManager.MoveToScene` chuyển body sang các world của instance mới cùng vị trí, góc quay, vận tốc, vận tốc góc, loại body và cờ `Enabled`.
 
-Mô tả phải khớp với prefab, nếu không server và client đang predict sẽ mô phỏng hai body khác nhau. Lúc spawn không có gì kiểm việc này. `BodyDescriptions.Compare(prefab, body2D, body)` trong namespace `Fomoxa.Unity` liệt kê các chỗ khác nhau, nên một test EditMode trong project Unity có thể kiểm:
+Mô tả phải khớp với prefab, nếu không server và client đang predict sẽ mô phỏng hai body khác nhau. Lúc spawn không có gì kiểm việc này. `BodyDescriptions.Compare(prefab, bodies)` trong namespace `Fomoxa.Unity` liệt kê các chỗ khác nhau, nên một test EditMode trong project Unity có thể kiểm:
 
 ```csharp
 using System.Collections.Generic;
@@ -85,23 +89,41 @@ public sealed class RunnerBodyTest
     public void TheConsoleBodyMatchesThePrefab()
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Runner.prefab");
-        IReadOnlyList<string> differences = BodyDescriptions.Compare(prefab, RunnerBody.Description, null);
+        IReadOnlyList<string> differences = BodyDescriptions.Compare(prefab, RunnerBody.Bodies);
         Assert.That(differences, Is.Empty, string.Join("\n", differences));
     }
 }
 ```
 
-`Compare` so loại body, khối lượng, chuyển động và từng collider theo thứ tự: hình dạng, vị trí, góc quay, vật liệu, layer và cờ trigger. Nó không so vị trí và góc quay của chính body. Hai số được coi là khớp khi chênh nhau không quá `1e-5 × max(1, |a|, |b|)`. Mô tả `null` nghĩa là prefab không có body ở chiều không gian đó. Mỗi dòng kết quả nêu một chỗ khác nhau theo dạng `<path>: prefab <value>, description <value>`.
+`Compare` so loại body, khối lượng, chuyển động và từng collider theo thứ tự: hình dạng, vị trí, góc quay, vật liệu, layer và cờ trigger. Nó không so vị trí và góc quay của body gốc. Sau đó nó so số body con của từng chiều không gian, và từng body con cùng chỉ số: vị trí và góc quay so với gốc, cùng các trường như của body gốc. Hai số được coi là khớp khi chênh nhau không quá `1e-5 × max(1, |a|, |b|)`. Mỗi dòng kết quả nêu một chỗ khác nhau theo dạng `<path>: prefab <value>, description <value>`, trong đó đường dẫn của body con bắt đầu bằng `ChildBodies2D[i]` hoặc `ChildBodies[i]` và tên GameObject của nó.
 
 Layer là các số từ 0 tới 31 do code của bạn khai báo, như `PlayerLayer` ở trên; API server không có tên layer. Trong Unity, `Compare` kiểm chúng với layer của các collider trên prefab.
 
 ## Nhiều body <a href="#several-bodies" id="several-bodies"></a>
 
-Prefab hoặc scene object trong Unity có `Rigidbody` trên nhiều GameObject thì có [nhiều body](../physics/overview.md#several-bodies). Ở console chỉ scene object có được nhiều body: scene file mang các body con mà Editor ghi từ các `Rigidbody` bên dưới mỗi scene object, và console tạo chúng cùng body gốc. `NetworkObject.PhysicsBodies2D` và `PhysicsBodies` liệt kê body gốc trước, nếu có, rồi tới các body con theo thứ tự trong hierarchy.
+Prefab hoặc scene object trong Unity có `Rigidbody` trên nhiều GameObject thì có [nhiều body](../physics/overview.md#several-bodies). Ở console, scene object lấy chúng từ scene file, nơi mang các body con mà Editor ghi từ các `Rigidbody` bên dưới mỗi scene object. Prefab khai báo chúng trong danh sách `childBodies2D` và `childBodies` của `PrefabBodies`. Ở cả hai trường hợp console tạo body con cùng body gốc, và `NetworkObject.PhysicsBodies2D` và `PhysicsBodies` liệt kê body gốc trước, nếu có, rồi tới các body con.
 
-Behaviour của scene object mà GameObject của nó mang một body con thì làm việc với body đó: `NetworkTransform` ở đó gửi tư thế của body con so với object, và component tiếp xúc ở đó theo dõi body con này. `NetworkTransform` trên body con phải được tạo với `syncScale: false`, vì body không có scale.
+Body con của prefab theo thứ tự mà Unity dùng: mọi `Rigidbody` hoặc `Rigidbody2D` đang simulated bên dưới prefab, trừ gốc, trên GameObject đang bật, thuộc chính `NetworkObject` của prefab chứ không thuộc một `NetworkObject` lồng bên trong, theo thứ tự trong hierarchy. Vị trí và góc quay của mỗi mô tả tính so với gốc, không có scale. `BodyDescriptions.Compare` kiểm thứ tự và tư thế.
 
-Prefab đăng ký ở console có nhiều nhất là body gốc. Prefab có nhiều body không chạy được ở console.
+Behaviour mà GameObject của nó mang một body con thì làm việc với body đó: `NetworkTransform` ở đó gửi tư thế của body con so với object, và component tiếp xúc ở đó theo dõi body con này. Scene object lấy vị trí này từ scene file. Trong danh sách behaviour của prefab, đặt behaviour lên body con bằng `OnBody`, hàm trả lại chính behaviour. Một chiếc đèn lồng treo trên một móc kinematic, với bóng đèn 2D là body con:
+
+```csharp
+using System.Numerics;
+using Fomoxa.Networking;
+using Fomoxa.Networking.Simulation;
+
+var lanternBodies = new PrefabBodies(
+    body2D: new BodyDesc2D(BodyKind.Kinematic, BodyShape2D.Box(new Vector2(0.4f, 0.1f)), Vector2.Zero, 0f, 1f),
+    childBodies2D: new[] { new BodyDesc2D(BodyKind.Dynamic, BodyShape2D.Circle(0.25f), new Vector2(0f, -1f), 0f, 2f) });
+
+manager.Prefabs.Register(FomoxaPrefabs.LanternId, FomoxaPrefabs.LanternFingerprint,
+    () => new NetworkBehaviour[] { new NetworkTransform(), new NetworkTransform().OnBody(ChildBody.Of2D(0)) },
+    new PrefabOptions { Bodies = lanternBodies });
+```
+
+`ChildBody.Of2D(index)` và `ChildBody.Of(index)` gọi một body con bằng chỉ số của nó trong `ChildBodies2D` hoặc `ChildBodies`. Tạo instance ném `InvalidOperationException` khi một behaviour gọi body con mà prefab không có, và khi behaviour đăng ký bằng `RegisterSceneBehaviour` gọi `OnBody`, vì scene file đặt vị trí behaviour của scene object. `NetworkTransform` trên body con phải để `syncScale` tắt, là mặc định ở console, vì body không có scale.
+
+[Joint](../rapier/joints.md#joints-of-prefabs-on-a-console-server) giữa các body của prefab được khai báo với `RapierScenes` bằng `SetPrefabJoints`.
 
 ## Tiếp xúc <a href="#contacts" id="contacts"></a>
 
@@ -154,7 +176,7 @@ if (world.Raycast(FomoxaMath.XY(NetworkObject.Position), Vector2.UnitX, 5f, filt
 }
 ```
 
-`NetworkManager.TryGetObject` tìm network object của một body. Nó trả `false` cho body tĩnh của level và cho body của world không thuộc manager này.
+`NetworkManager.TryGetObject` tìm network object của một body. Nó trả `false` cho body tĩnh của level và cho body của world không thuộc manager này. `hit.ColliderIndex` là vị trí của collider bị trúng trong `Colliders` của mô tả body, nên một body có collider đầu và collider thân phân biệt được hai chỗ. Collider tĩnh của level không có body, và chỉ số của nó là `-1`.
 
 Các world còn thay một số thành viên của `Rigidbody2D` và `Collider2D`:
 

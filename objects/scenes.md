@@ -131,7 +131,7 @@ An owner that [predicts](../prediction/overview.md) the object stops predicting 
 
 `MoveToScene` returns `false` when this server did not spawn the object, and `true` without sending anything when the object is already in that instance. It throws `ArgumentException` for a scene object, which stays in the instance it belongs to, and for an instance that does not exist. It throws `InvalidOperationException` when the server is still loading the instance, and for `default` when the active scene is itself a network scene instance.
 
-The move builds the bodies, and the joints and effectors that come from components, again in the new world. Joints and effectors created from code, for example with `RapierScenes.CreateJoint`, are removed with the old bodies, so create them again in `OnSceneChangedServer`. A `NetworkBody` read before the move refers to a removed body; read `networkObject.Body` again.
+The move builds the bodies, and the joints and effectors that come from components, again in the new world. On a console server, the [joints of the prefab](../rapier/joints.md#joints-of-prefabs-on-a-console-server) are created again as well. Joints and effectors created from code, for example with `RapierScenes.CreateJoint`, are removed with the old bodies, so create them again in `OnSceneChangedServer`. A `NetworkBody` read before the move refers to a removed body; read `networkObject.Body` again.
 
 A client that receives a move it cannot apply, for an object it does not have, for a scene object or into an instance it has not loaded, stops with `ObjectMismatch` and raises `OnObjectMismatch` with the kind `UnknownObject` or `InvalidSpawn`.
 

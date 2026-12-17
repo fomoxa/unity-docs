@@ -20,7 +20,7 @@ Every `Rigidbody` and `Rigidbody2D` under the `NetworkObject` whose GameObjects 
 
 On a remote client, a child body whose GameObject has a `NetworkTransform` is placed at the replicated pose as a proxy, and the server reads that `NetworkTransform` only when the body moved. A child body without one is simulated by the client.
 
-The scene file carries the child bodies of scene objects, so a [console server](../console-server/physics.md#several-bodies) builds the same bodies for them.
+The scene file carries the child bodies of scene objects, and a prefab registered on a [console server](../console-server/physics.md#several-bodies) declares its child bodies, so the console builds the same bodies for both.
 
 ## Supported colliders
 
@@ -54,14 +54,14 @@ When a network scene loads, `RapierPhysics` reads its scene file and adds the sc
 |---|---|
 | `void Touching(RapierCollider collider, List<RapierCollider> into)` | Adds every collider that touches or overlaps `collider` after the last step |
 | `void SetKind(BodyHandle body, BodyKind kind)` | Changes a body between dynamic, kinematic and static |
-| `CreateJoint`, `SetJoint`, `RemoveJoint` | [Joints](joints.md#joints-from-code) |
+| `CreateJoint`, `SetJoint`, `RemoveJoint`, `IsBroken`, `CollectBrokenJoints` | [Joints](joints.md#joints-from-code) |
 | `MoveCharacter` | The [character controller](character-controller.md) |
 | `AddEffector`, `SetEffector`, `RemoveEffector` (2D) | [Effectors](effectors.md#effectors-from-code) |
 | `ulong StateHash` | A hash of the bodies of the world, for comparing two runs |
 
 A `RapierCollider` names one collider of a world. `RapierCollider.OfBody(handle, index)` is the collider at `index` in the body's description, and `RapierCollider.Static(index)` is a static collider, numbered by the scene files and static groups of the world in the order they were added (`StaticGroup.FirstIndex`). An instance's world starts with its scene file; the default world takes the file of each open scene outside network scenes as that scene opens. `IsStatic` tells the two apart.
 
-The overloads of `BodyDescriptions.TryDescribe` and `TryDescribe2D` that take a list return the source collider of each description, so the position of a Unity collider in that list is its index in the body:
+The overloads of `BodyDescriptions.TryDescribe` and `TryDescribe2D` that take a list return the source collider of each description, so the position of a Unity collider in that list is its index in the body, the same index that `ColliderIndex` of a [query hit](../physics/queries.md#raycast-and-shapecast) gives:
 
 ```csharp
 using System.Collections.Generic;

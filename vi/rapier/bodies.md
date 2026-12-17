@@ -20,7 +20,7 @@ Mỗi `Rigidbody` và `Rigidbody2D` dưới `NetworkObject` có GameObject đang
 
 Trên client từ xa, body con có `NetworkTransform` trên GameObject được đặt ở pose đã replicate như một proxy, và server chỉ đọc `NetworkTransform` đó khi body đã di chuyển. Body con không có component này thì client tự mô phỏng.
 
-Scene file mang body con của scene object, nên [server console](../console-server/physics.md#several-bodies) dựng cùng các body đó cho chúng.
+Scene file mang body con của scene object, còn prefab đăng ký ở [server console](../console-server/physics.md#several-bodies) tự khai báo body con, nên console dựng cùng các body đó cho cả hai.
 
 ## Collider được hỗ trợ <a href="#supported-colliders" id="supported-colliders"></a>
 
@@ -54,14 +54,14 @@ Khi một network scene load, `RapierPhysics` đọc scene file của nó và th
 |---|---|
 | `void Touching(RapierCollider collider, List<RapierCollider> into)` | Thêm mọi collider chạm hoặc chồng lên `collider` sau bước mô phỏng gần nhất |
 | `void SetKind(BodyHandle body, BodyKind kind)` | Đổi một body giữa dynamic, kinematic và static |
-| `CreateJoint`, `SetJoint`, `RemoveJoint` | [Joint](joints.md#joints-from-code) |
+| `CreateJoint`, `SetJoint`, `RemoveJoint`, `IsBroken`, `CollectBrokenJoints` | [Joint](joints.md#joints-from-code) |
 | `MoveCharacter` | [Character controller](character-controller.md) |
 | `AddEffector`, `SetEffector`, `RemoveEffector` (2D) | [Effector](effectors.md#effectors-from-code) |
 | `ulong StateHash` | Hash của các body trong world, để so hai lần chạy |
 
 `RapierCollider` chỉ tới một collider của world. `RapierCollider.OfBody(handle, index)` là collider ở vị trí `index` trong mô tả của body, còn `RapierCollider.Static(index)` là một collider tĩnh, đánh số theo các scene file và nhóm tĩnh của world, theo thứ tự được thêm (`StaticGroup.FirstIndex`). World của một bản bắt đầu bằng scene file của nó; world mặc định nhận file của mỗi scene đang mở nằm ngoài network scene khi scene đó mở ra. `IsStatic` phân biệt hai loại.
 
-Các overload của `BodyDescriptions.TryDescribe` và `TryDescribe2D` nhận một danh sách sẽ trả về collider nguồn của từng mô tả, nên vị trí của một collider Unity trong danh sách đó là chỉ số của nó trong body:
+Các overload của `BodyDescriptions.TryDescribe` và `TryDescribe2D` nhận một danh sách sẽ trả về collider nguồn của từng mô tả, nên vị trí của một collider Unity trong danh sách đó là chỉ số của nó trong body, cũng là chỉ số mà `ColliderIndex` của một [lần trúng truy vấn](../physics/queries.md#raycast-and-shapecast) cho:
 
 ```csharp
 using System.Collections.Generic;

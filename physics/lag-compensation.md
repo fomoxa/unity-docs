@@ -76,7 +76,7 @@ A custom physics backend takes part by implementing `SetQueryPose` and `ClearQue
 
 ## Console server
 
-On a console server, turn on `LagCompensated` in the `PrefabOptions` of the prefab, or on its `NetworkObject` before `Spawn`; the targets are the object's bodies. `ServerManager.Rewind` works the same way, and the queries go through the physics world of the object's scene.
+On a console server, turn on `LagCompensated` in the `PrefabOptions` of the prefab, or on its `NetworkObject` before `Spawn`; the targets are the object's bodies, [child bodies](../console-server/physics.md#several-bodies) included. `ServerManager.Rewind` works the same way, and the queries go through the physics world of the object's scene.
 
 ## Limitations
 
