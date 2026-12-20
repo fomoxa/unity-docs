@@ -1,5 +1,39 @@
 # Release notes
 
+## 0.11.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.11.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.11.0` |
+| `com.fomoxa.rpc` | 0.1.14; needs `com.fomoxa.networking` 0.11.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.14` |
+| `com.fomoxa.networking.rapier` | 0.7.1; needs `com.fomoxa.networking` 0.11.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.1` |
+| `com.fomoxa.networking.steam` | 0.1.9; needs `com.fomoxa.networking` 0.11.0 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.9` |
+
+`Fomoxa.Backend.Templates` 0.1.1 and the directory and gateway at tag `0.2.0` have no new version.
+
+### Upgrading from 0.10.0
+
+Update `com.fomoxa.rpc` to 0.1.14, `com.fomoxa.networking.rapier` to 0.7.1 and `com.fomoxa.networking.steam` to 0.1.9 together with the package. Only the package version they accept changed. With the 0.11.0 package, `com.fomoxa.rpc` 0.1.13 reports an error when it generates code, Rapier 0.7.0 throws a version error when it creates its worlds, and Steam 0.1.8 throws one when the `NetworkManager` creates the transport.
+
+The package's own message `AnimatorState` has a new last field, `LayerStarts`. The first code generation after the update rewrites the generated code of `AnimatorState` and reports it as `COMPATIBLE: append-only field`. After the next compilation the Editor rewrites `FomoxaStamp.cs` with the new version and schema; commit both, or a console build fails with `FOMOXA035`. In batch mode, run the generation twice, because the first run writes the code and the second one writes `FomoxaStamp.cs`:
+
+```
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+```
+
+Because the new field comes last, a 0.10.0 build and a 0.11.0 build pass each other's handshake. A 0.10.0 client ignores `LayerStarts` and applies layer states only when an object appears, so it does not show the states that an [animation timeline](synchronization/animation-timeline.md) starts with `Play`. Once you use a timeline, rebuild the server and the clients together. Mixed versions were not tested.
+
+When an object without an animation timeline appears on a client, its `NetworkAnimator` now plays the current state of each layer after `OnStartClient` has run on every behaviour of the object. Code that reads the state of the `Animator` in the `OnStartClient` of another behaviour sees the entry state; read it later, for example in `Update`.
+
+### Added
+
+- An `AnimatorTimeline`, declared in shared code, lists the states of an Animator Controller with their lengths and events. The server runs it every tick, on a Unity server and on a console server: `NetworkAnimator.Play` starts a state, `GetCurrentState`, `GetNormalizedTime` and `IsFinished` read it, and `OnAnimatorEvent` on every behaviour of the object receives its events. Clients play every state that the server starts, including a restart of the same state. See [animation timeline](synchronization/animation-timeline.md).
+- `AnimatorDescriptions.Compare(controller, timeline)` in `Fomoxa.Unity.Editor` compares the states, lengths, loop flags and events of a timeline with the controller in an EditMode test. See [check the timeline against the controller](synchronization/animation-timeline.md#check-the-timeline-against-the-controller).
+- [Converting Unity server code](console-server/converting.md#root-motion) shows how to replace root motion with movement in shared code that reads the timeline.
+
 ## 0.10.0
 
 This release ships these parts together:

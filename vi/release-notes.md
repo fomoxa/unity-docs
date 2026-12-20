@@ -1,5 +1,39 @@
 # Ghi chú phát hành
 
+## 0.11.0 <a href="#0110" id="0110"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.11.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.11.0` |
+| `com.fomoxa.rpc` | 0.1.14; cần `com.fomoxa.networking` 0.11.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.14` |
+| `com.fomoxa.networking.rapier` | 0.7.1; cần `com.fomoxa.networking` 0.11.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.1` |
+| `com.fomoxa.networking.steam` | 0.1.9; cần `com.fomoxa.networking` 0.11.0 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.9` |
+
+`Fomoxa.Backend.Templates` 0.1.1, directory và gateway ở tag `0.2.0` không có phiên bản mới.
+
+### Nâng cấp từ 0.10.0 <a href="#upgrading-from-0100" id="upgrading-from-0100"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.14, `com.fomoxa.networking.rapier` lên 0.7.1 và `com.fomoxa.networking.steam` lên 0.1.9 cùng lúc với package. Ba gói này chỉ đổi phiên bản package mà chúng nhận. Với package 0.11.0, `com.fomoxa.rpc` 0.1.13 báo lỗi khi sinh code, Rapier 0.7.0 ném lỗi phiên bản khi tạo world, còn Steam 0.1.8 ném lỗi đó khi `NetworkManager` tạo transport.
+
+Message riêng của package `AnimatorState` có field cuối mới là `LayerStarts`. Lần sinh code đầu sau khi cập nhật ghi lại code sinh của `AnimatorState` và báo `COMPATIBLE: append-only field`. Sau lần biên dịch kế tiếp, Editor ghi lại `FomoxaStamp.cs` với phiên bản và schema mới; hãy commit cả hai, nếu không bản build console báo `FOMOXA035`. Ở batch mode, chạy bước sinh hai lần, vì lần đầu ghi code còn lần thứ hai ghi `FomoxaStamp.cs`:
+
+```
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+```
+
+Vì field mới nằm cuối, một build 0.10.0 với một build 0.11.0 qua được handshake của nhau. Client 0.10.0 bỏ qua `LayerStarts` và chỉ áp state của layer khi object xuất hiện, nên nó không hiện các state mà [dòng thời gian của animation](synchronization/animation-timeline.md) bắt đầu bằng `Play`. Khi đã dùng dòng thời gian, hãy build lại server và client cùng lúc. Chưa thử nối hai phiên bản khác nhau.
+
+Khi một object không có dòng thời gian xuất hiện trên client, `NetworkAnimator` của nó giờ phát state hiện tại của từng layer sau khi `OnStartClient` đã chạy trên mọi behaviour của object. Code đọc state của `Animator` trong `OnStartClient` của một behaviour khác sẽ thấy entry state; hãy đọc muộn hơn, ví dụ trong `Update`.
+
+### Bổ sung <a href="#added" id="added"></a>
+
+- Một `AnimatorTimeline`, khai trong code dùng chung, liệt kê các state của một Animator Controller cùng độ dài và event của chúng. Server chạy nó mỗi tick, trên server Unity cũng như server console: `NetworkAnimator.Play` bắt đầu một state, `GetCurrentState`, `GetNormalizedTime` và `IsFinished` đọc nó, còn `OnAnimatorEvent` trên mọi behaviour của object nhận event. Client phát mọi state mà server bắt đầu, kể cả khi state đó bắt đầu lại. Xem [dòng thời gian của animation](synchronization/animation-timeline.md).
+- `AnimatorDescriptions.Compare(controller, timeline)` trong `Fomoxa.Unity.Editor` so state, độ dài, cờ loop và event của một dòng thời gian với controller trong một test EditMode. Xem [so dòng thời gian với controller](synchronization/animation-timeline.md#check-the-timeline-against-the-controller).
+- [Chuyển mã server Unity](console-server/converting.md#root-motion) chỉ cách thay root motion bằng chuyển động trong code dùng chung đọc dòng thời gian.
+
 ## 0.10.0 <a href="#0100" id="0100"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:
