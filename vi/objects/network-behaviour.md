@@ -56,6 +56,7 @@ Override các callback sau để phản ứng với vòng đời network của o
 | `OnSceneChangedClient(NetworkScene previous, NetworkScene current)` | Trên mọi client observe object ở cả hai bản, sau khi lệnh chuyển tới |
 | `OnHostVisibility(bool visible)` | Trên host, khi client của nó thôi hoặc bắt đầu observe object; xem [host mode](../connections/host-mode.md) |
 | `OnReconciled(uint tick)` | Trên client của owner, sau một lần sửa từ state của server tại `tick`; xem [reconciliation](../prediction/reconciliation.md) |
+| `OnAnimatorEvent(string name, int layer)` | Trên server, khi [dòng thời gian animation](../synchronization/animation-timeline.md) của object đi qua một event |
 
 [Vòng đời](../concepts/lifecycle.md) cho thấy thứ tự chạy của chúng.
 

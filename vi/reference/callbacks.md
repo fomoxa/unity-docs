@@ -73,6 +73,7 @@ Với `OnInputRejected` và `OnServerRpcRejected`, server đếm hay phạt đư
 | `OnSceneChangedClient(previous, current)` | Client observe object ở cả hai bản | Sau khi lệnh chuyển scene tới; trên host, sau `OnSceneChangedServer` |
 | `OnHostVisibility(visible)` | Host | Khi client của host thôi hoặc bắt đầu observe; exception được log |
 | `OnReconciled(tick)` | Client của owner | Sau một lần sửa |
+| `OnAnimatorEvent(name, layer)` | Server | Khi [dòng thời gian animation](../synchronization/animation-timeline.md) đi qua một event, sau contact event và trước `OnTick` |
 | `OnStopClient` | Client | Trước khi object biến mất; trên host, trước `OnStopServer`. Khi client dừng, trước khi `OnClientConnectionState` báo `Stopped` |
 | `OnStopServer` | Server | Trước message despawn |
 

@@ -155,6 +155,7 @@ def tick_order(language):
         ('both', True, t('Step physics', 'Bước physics'), t('one step, then query contacts', 'một bước, rồi truy vấn contact')),
         ('split', False, t('Record', 'Ghi lại'), (t('record the predicted state', 'ghi predicted state'), t('send reconcile states to owners', 'gửi reconcile state cho owner'))),
         ('both', True, t('Contact events', 'Contact event'), t('enter, stay and exit callbacks', 'callback enter, stay và exit')),
+        ('server', False, t('Timelines', 'Dòng thời gian'), t('animation timelines advance, events fire', 'dòng thời gian animation tiến, event chạy')),
         ('both', False, 'OnTick, OnPostTick', t('your per-tick game logic', 'logic game theo tick của bạn')),
         ('server', False, t('Capture', 'Chụp lại'), t('observers, state and transforms are queued', 'observer, state và transform được đưa vào hàng đợi')),
         ('both', False, 'Flush', t('both send queues are sent', 'cả hai hàng đợi gửi được gửi đi')),

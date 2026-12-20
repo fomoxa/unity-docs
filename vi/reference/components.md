@@ -41,10 +41,15 @@ Trang này nói về các component và asset ngoài `NetworkManager`, `NetworkO
 | `Animator` | `Animator` | `Animator` được replicate |
 | `FloatStep` | `float` | Bước làm tròn parameter float; chỉ đọc |
 | `SetTrigger(string name)`, `SetTrigger(int hash)` | `void` | Kích hoạt một trigger và replicate nó từ bên đang quyết định animation. Ném `ArgumentException` với trigger không tồn tại, và `InvalidOperationException` trên server trong lúc owner quyết định. |
-| `OwnerAuthority` | `bool` | Client của owner có quyết định animation hay không, xem [cho owner quyết định](../synchronization/animator.md#letting-the-owner-decide). Trước khi spawn nó đặt giá trị ban đầu; sau khi spawn chỉ server đặt được, và đặt nó trên client ném `InvalidOperationException`. |
+| `OwnerAuthority` | `bool` | Client của owner có quyết định animation hay không, xem [cho owner quyết định](../synchronization/animator.md#letting-the-owner-decide). Trước khi spawn nó đặt giá trị ban đầu; sau khi spawn chỉ server đặt được, và đặt nó trên client ném `InvalidOperationException`. Bật nó khi đã có dòng thời gian ném `InvalidOperationException`. |
 | `OwnerStateFilter` | `AnimatorStateFilter` | Đọc và ghi trên server. Được gọi cho mỗi state từ owner; trả `false` để bỏ nó. `null` chấp nhận mọi state. |
+| `Timeline` | `AnimatorTimeline` | [Dòng thời gian animation](../synchronization/animation-timeline.md), đặt trong `OnStartServer` và `OnStartClient`. Đặt lại cùng dòng thời gian không có tác dụng; đặt một dòng thời gian khác trong lúc một state đang phát, đặt khi `OwnerAuthority` đang bật, hoặc đặt một dòng thời gian có state ở layer mà `Animator` không có, đều ném `InvalidOperationException`. |
+| `Play(string path)` | `void` | Trên server, bắt đầu một state của dòng thời gian trên layer của nó từ thời điểm 0. Ném `InvalidOperationException` trên client, trước khi spawn và khi chưa có dòng thời gian, và `ArgumentException` với đường dẫn mà dòng thời gian không có. |
+| `GetCurrentState(int layer = 0)` | `string` | Đường dẫn của state dòng thời gian mà layer đang phát trên server; `null` trước lần `Play` đầu tiên và trên client |
+| `GetNormalizedTime(int layer = 0)` | `float` | State đã chạy được bao xa trên server, từ 0 tới 1; 0 trên client |
+| `IsFinished(int layer = 0)` | `bool` | State không lặp đã chạy tới cuối trên server hay chưa; `false` trên client |
 
-`public delegate bool AnimatorStateFilter(AnimatorState accepted, AnimatorState incoming)` trong `Fomoxa.Networking` là type của `OwnerStateFilter`. `AnimatorState` là system model trong `Fomoxa.Networking.Messaging` mang animation, với `Layout`, `Speed`, `Floats`, `Ints`, `Bools`, `Triggers`, `LayerWeights` và `LayerStates`.
+`public delegate bool AnimatorStateFilter(AnimatorState accepted, AnimatorState incoming)` trong `Fomoxa.Networking` là type của `OwnerStateFilter`. `AnimatorState` là system model trong `Fomoxa.Networking.Messaging` mang animation, với `Layout`, `Speed`, `Floats`, `Ints`, `Bools`, `Triggers`, `LayerWeights`, `LayerStates` và `LayerStarts`.
 
 ## NetworkHitboxes <a href="#networkhitboxes" id="networkhitboxes"></a>
 

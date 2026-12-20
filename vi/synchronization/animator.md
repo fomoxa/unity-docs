@@ -4,7 +4,7 @@
 
 ## Khi nào dùng <a href="#when-to-use-it" id="when-to-use-it"></a>
 
-Dùng nó khi server điều khiển animation, ví dụ với nhân vật do server di chuyển. Nếu mỗi client có thể tự suy ra animation từ dữ liệu nó đã có, như vận tốc của một transform được interpolate, thì đặt parameter cục bộ rẻ hơn vì không tốn băng thông.
+Dùng nó khi server điều khiển animation, ví dụ với nhân vật do server di chuyển. Nếu mỗi client có thể tự suy ra animation từ dữ liệu nó đã có, như vận tốc của một transform được interpolate, thì đặt parameter cục bộ rẻ hơn vì không tốn băng thông. Khi luật của server phụ thuộc vào state animation đang ở hoặc vào một thời điểm bên trong state đó, hãy thêm một [dòng thời gian animation](animation-timeline.md), chạy giống nhau trên server Unity và trên console server.
 
 ## Cách dùng cơ bản <a href="#basic-usage" id="basic-usage"></a>
 
@@ -27,13 +27,13 @@ GetComponent<NetworkAnimator>().SetTrigger("Jump");
 | Trigger | Một bộ đếm cho mỗi trigger, tăng bởi `NetworkAnimator.SetTrigger` |
 | Tốc độ | `Animator.speed` |
 | Trọng số layer | `GetLayerWeight` cho mọi layer sau layer đầu tiên |
-| State của layer | `GetCurrentAnimatorStateInfo(layer).fullPathHash` |
+| State của layer | `GetCurrentAnimatorStateInfo(layer).fullPathHash`; trên layer có state trong [dòng thời gian animation](animation-timeline.md), hash của state dòng thời gian và một bộ đếm lần bắt đầu |
 
 Nếu có gì thay đổi, server gửi state mới. Làm tròn các giá trị float giúp những thay đổi rất nhỏ không tạo ra message ở mỗi tick.
 
 ## Hành vi trên client <a href="#client-behavior" id="client-behavior"></a>
 
-Ở mỗi bản cập nhật, client đặt parameter, tốc độ và trọng số layer, và kích hoạt mỗi trigger đúng số lần bộ đếm của nó đã tăng. Khi object xuất hiện lần đầu trên client, client còn phát state hiện tại của mỗi layer, để observer vào muộn không bắt đầu từ entry state. State của layer chỉ được áp dụng vào thời điểm đó; sau đó `Animator` của chính client chuyển giữa các state dựa trên các parameter được replicate.
+Ở mỗi bản cập nhật, client đặt parameter, tốc độ và trọng số layer, và kích hoạt mỗi trigger đúng số lần bộ đếm của nó đã tăng. Khi object xuất hiện lần đầu trên client, client còn phát state hiện tại của mỗi layer, để observer vào muộn không bắt đầu từ entry state. State của layer chỉ được áp dụng vào thời điểm đó; sau đó `Animator` của chính client chuyển giữa các state dựa trên các parameter được replicate. Layer có state trong [dòng thời gian animation](animation-timeline.md#what-clients-see) là ngoại lệ: client phát mọi state mà server bắt đầu trên layer đó.
 
 ## Cho owner quyết định <a href="#letting-the-owner-decide" id="letting-the-owner-decide"></a>
 
@@ -78,6 +78,6 @@ Server và client phải dùng cùng layout Animator Controller, nghĩa là cùn
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
-Trừ khi bật Owner Authority, animation chỉ đi từ server tới client. Trigger phải đi qua `NetworkAnimator.SetTrigger`, method ném `ArgumentException` với tên không phải trigger parameter của controller, vì gọi trực tiếp `Animator.SetTrigger` trên server sẽ không được replicate. State của layer được áp dụng khi object xuất hiện, không liên tục. Trên host, `Animator` của server là cái được hiển thị, và không có gì được áp dụng lần thứ hai.
+Trừ khi bật Owner Authority, animation chỉ đi từ server tới client. Trigger phải đi qua `NetworkAnimator.SetTrigger`, method ném `ArgumentException` với tên không phải trigger parameter của controller, vì gọi trực tiếp `Animator.SetTrigger` trên server sẽ không được replicate. Ngoài các layer của dòng thời gian animation, state của layer được áp dụng khi object xuất hiện, không liên tục. Trên host, `Animator` của server là cái được hiển thị, và không có gì được áp dụng lần thứ hai.
 
 `NetworkAnimator` dựa trên [state](state.md), và [tham chiếu component](../reference/components.md#networkanimator) liệt kê các member của nó.

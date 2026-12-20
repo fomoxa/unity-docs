@@ -45,6 +45,7 @@ This page lists the public types of the package by namespace. Types marked "buil
 | `ClientScenes` | Class | [ClientManager reference](client-manager.md#clientscenes) |
 | `NetworkVisibility` | Enum | [NetworkObject reference](network-object.md) |
 | `AnimatorStateFilter` | Delegate | [Components](components.md#networkanimator) |
+| `AnimatorTimeline` | Class | [Animation timeline](../synchronization/animation-timeline.md) |
 | `IRewindTargets`, `IRewindTarget` | Interfaces | [Physics API](physics.md#interfaces) |
 | `NetworkRpcs`, `NetworkState`, `NetworkInput`, `InputContext` | Registration types | [Reference](network-object.md#registration-types) |
 | `NetworkList<T>`, `NetworkDictionary<TKey, TValue>`, `NetworkSet<T>`, `NetworkCollections`, `NetworkListOperation`, `NetworkDictionaryOperation`, `NetworkSetOperation`, `NetworkListChanged<T>`, `NetworkDictionaryChanged<TKey, TValue>`, `NetworkSetChanged<T>` | Collection types | [Collections](../synchronization/collections.md) |
@@ -125,6 +126,7 @@ This page lists the public types of the package by namespace. Types marked "buil
 |---|---|---|
 | `FomoxaSettings` | Asset type | [Editor integration](../advanced/editor-integration.md) |
 | `FomoxaUnityTypes`, `FomoxaUnityField`, `FomoxaUnityType` | Unity type layouts | [Custom codecs](../advanced/custom-codecs.md) |
+| `AnimatorDescriptions` | Static class | [Animation timeline](../synchronization/animation-timeline.md#check-the-timeline-against-the-controller) |
 | `FomoxaHook`, `FomoxaGenerator`, `FomoxaPrefabStep`, `FomoxaSceneStep`, `FomoxaSceneFileStep`, `FomoxaSceneFileImporter`, `FomoxaSceneObjectIds`, `FomoxaRpcScanner`, `FomoxaChannelScanner`, `FomoxaPrefabBuild`, `FomoxaRpcBuild` and their data types | Editor steps | [Editor integration](../advanced/editor-integration.md) |
 
 ## From the bundled DLLs

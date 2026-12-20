@@ -148,7 +148,7 @@ Layout gửi tới client là một hash FNV-1a của các tên và loại cùng
 | Type | Member dùng chung | Chỉ có trong Unity |
 |---|---|---|
 | `NetworkTransform` | `SyncPosition`, `SyncRotation`, `SyncScale`, `OwnerAuthority`, `Teleport()` | `Visual`, `SmoothingTime`, `InterpolationTicks`, `OwnerInterpolationTicks`, `OwnerSampleFilter`, `IsOwnerSending`, `LastCorrection`, `OnCorrected`, `DrawCorrections`, `CorrectionSeconds` |
-| `NetworkAnimator` | `SetTrigger`, `ResetTrigger`, `SetBool`, `SetFloat`, `SetInteger`, `GetBool`, `GetFloat`, `GetInteger` theo tên parameter; `Speed`; `SetLayerWeight(layer, weight)`; `FloatStep`; `OwnerAuthority` | `Animator`, `OwnerStateFilter`, `SetTrigger(int hash)` |
+| `NetworkAnimator` | `SetTrigger`, `ResetTrigger`, `SetBool`, `SetFloat`, `SetInteger`, `GetBool`, `GetFloat`, `GetInteger` theo tên parameter; `Speed`; `SetLayerWeight(layer, weight)`; `FloatStep`; `OwnerAuthority`; `Timeline`, `Play`, `GetCurrentState`, `GetNormalizedTime`, `IsFinished` của [dòng thời gian animation](../synchronization/animation-timeline.md) | `Animator`, `OwnerStateFilter`, `SetTrigger(int hash)` |
 | `NetworkTrigger2D`, `NetworkTrigger` | `OnContactEnter`, `OnContactExit` | `OnEnter`, `OnExit`, `Touching`, `AdditionalSize`, `Attach`, `Detach`, `IsAttached` |
 | `NetworkCollision2D`, `NetworkCollision` | `OnContactEnter`, `OnContactExit`, `GetContactPoints(in NetworkContact other, List<ContactPointInfo2D> into)` (3D: `ContactPointInfo`), trả về số điểm | Giống các trigger |
 | `ObserverRange` | `Radius` | |
@@ -163,7 +163,7 @@ Layout gửi tới client là một hash FNV-1a của các tên và loại cùng
 - `ResetTrigger` kiểm tên và loại nhưng không rút lại một trigger đã được tính để gửi.
 - `SetLayerWeight(0, weight)` không có tác dụng, vì trọng số của base layer không được gửi. Layer nhỏ hơn 0 hoặc từ `LayerCount` trở lên ném `ArgumentOutOfRangeException`.
 - `Speed` bắt đầu ở 1; parameter và trọng số bắt đầu ở 0 hoặc `false`, kể cả khi một object trong pool được dùng lại.
-- Animation state không được gửi; client thấy state 0 trên mọi layer.
+- Layer có state trong dòng thời gian gửi hash của state dòng thời gian và một bộ đếm lần bắt đầu, như mô tả ở [client thấy gì](../synchronization/animation-timeline.md#what-clients-see). Các layer khác gửi state 0.
 - Khi owner quyết định (`OwnerAuthority`), parameter của owner thay cho giá trị đang lưu và `SetTrigger` ném `InvalidOperationException`.
 
 Ở console, `NetworkMessageBehaviour` đăng ký các handler `[ServerMessage]` của nó khi `NetworkManager` được đặt và gỡ chúng khi nó được đặt về `null`. Các method gửi ném `InvalidOperationException` khi nó chưa có manager; `SendServerMessage` trả về `SendResult.NotConnected`. `ObserverRange.Radius` được `DistanceObserverRule` dùng cho object của nó.

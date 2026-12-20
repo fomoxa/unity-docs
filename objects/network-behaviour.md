@@ -56,6 +56,7 @@ Override these callbacks to react to the object's network lifecycle:
 | `OnSceneChangedClient(NetworkScene previous, NetworkScene current)` | On every client that observes the object in both instances, after the move arrived |
 | `OnHostVisibility(bool visible)` | On a host, when its client stops or starts observing the object; see [host mode](../connections/host-mode.md) |
 | `OnReconciled(uint tick)` | On the owner's client, after a correction from the server's state at `tick`; see [reconciliation](../prediction/reconciliation.md) |
+| `OnAnimatorEvent(string name, int layer)` | On the server, when the object's [animation timeline](../synchronization/animation-timeline.md) passes an event |
 
 [Lifecycle](../concepts/lifecycle.md) shows the order in which they run.
 

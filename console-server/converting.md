@@ -419,4 +419,41 @@ The 3D forms work the same way with `PhysicsBody`, `PhysicsWorld`, `NetworkTrigg
 |---|---|
 | `Animator.SetTrigger`, `ResetTrigger`, `SetBool`, `SetFloat`, `SetInteger`, `speed`, `SetLayerWeight` | The same members of `NetworkAnimator`, found with `GetBehaviour<NetworkAnimator>()` |
 | `GetBool`, `GetFloat`, `GetInteger` | The same members of `NetworkAnimator` |
-| `GetCurrentAnimatorStateInfo`, root motion, animation events | Unity file. The console runs no animation controller |
+| `Animator.Play`, `CrossFade`, `GetCurrentAnimatorStateInfo` for states that game rules depend on | `NetworkAnimator.Play`, `GetCurrentState`, `GetNormalizedTime`, `IsFinished` with an [animation timeline](../synchronization/animation-timeline.md) |
+| Animation events that game rules depend on | Events of the animation timeline, received in `OnAnimatorEvent` |
+| Root motion | Movement in shared code, see [root motion](#root-motion) |
+| States and animation events that only serve the display | Unity file. The console runs no animation controller |
+
+## Root motion
+
+With root motion, Mecanim moves the object by the motion stored in its clips. The console runs no animation controller, so a game that relies on root motion moves the object in shared code: it gives each moving state a speed, reads the current state of the [animation timeline](../synchronization/animation-timeline.md) every tick and moves the object by that speed. Turn off Apply Root Motion on the `Animator`, so that the Unity server and the clients do not move the object a second time.
+
+The `Knight` on the animation timeline page lunges forward during its slash. Its shared file moves it in a `TimeManager.OnTick` handler, which runs after the timeline has advanced in the same tick. `UseMoves` is the method from that page that sets the timeline:
+
+```csharp
+private const float LungeSpeed = 2.5f;
+
+public override void OnStartServer()
+{
+    UseMoves();
+    NetworkManager.TimeManager.OnTick += Lunge;
+}
+
+public override void OnStopServer()
+{
+    NetworkManager.TimeManager.OnTick -= Lunge;
+}
+
+private void Lunge()
+{
+    if (animator.GetCurrentState() != "Base Layer.Slash" || animator.IsFinished())
+    {
+        return;
+    }
+
+    float distance = LungeSpeed * animator.Speed * (float)NetworkManager.TimeManager.TickDelta;
+    NetworkObject.Position += Vector3.Transform(Vector3.UnitZ, NetworkObject.Rotation) * distance;
+}
+```
+
+`Vector3` here is `System.Numerics.Vector3`. The speed in the code replaces the motion of the clip, so measure the distance the clip covers in Unity and divide it by the length of the state. A clip whose speed changes during the state needs a speed that depends on `GetNormalizedTime`.

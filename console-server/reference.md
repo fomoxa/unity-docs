@@ -148,7 +148,7 @@ The layout sent to clients is an FNV-1a hash of the names and kinds plus the lay
 | Type | Shared members | Unity only |
 |---|---|---|
 | `NetworkTransform` | `SyncPosition`, `SyncRotation`, `SyncScale`, `OwnerAuthority`, `Teleport()` | `Visual`, `SmoothingTime`, `InterpolationTicks`, `OwnerInterpolationTicks`, `OwnerSampleFilter`, `IsOwnerSending`, `LastCorrection`, `OnCorrected`, `DrawCorrections`, `CorrectionSeconds` |
-| `NetworkAnimator` | `SetTrigger`, `ResetTrigger`, `SetBool`, `SetFloat`, `SetInteger`, `GetBool`, `GetFloat`, `GetInteger` by parameter name; `Speed`; `SetLayerWeight(layer, weight)`; `FloatStep`; `OwnerAuthority` | `Animator`, `OwnerStateFilter`, `SetTrigger(int hash)` |
+| `NetworkAnimator` | `SetTrigger`, `ResetTrigger`, `SetBool`, `SetFloat`, `SetInteger`, `GetBool`, `GetFloat`, `GetInteger` by parameter name; `Speed`; `SetLayerWeight(layer, weight)`; `FloatStep`; `OwnerAuthority`; `Timeline`, `Play`, `GetCurrentState`, `GetNormalizedTime`, `IsFinished` of the [animation timeline](../synchronization/animation-timeline.md) | `Animator`, `OwnerStateFilter`, `SetTrigger(int hash)` |
 | `NetworkTrigger2D`, `NetworkTrigger` | `OnContactEnter`, `OnContactExit` | `OnEnter`, `OnExit`, `Touching`, `AdditionalSize`, `Attach`, `Detach`, `IsAttached` |
 | `NetworkCollision2D`, `NetworkCollision` | `OnContactEnter`, `OnContactExit`, `GetContactPoints(in NetworkContact other, List<ContactPointInfo2D> into)` (3D: `ContactPointInfo`), which returns the number of points | The same as the triggers |
 | `ObserverRange` | `Radius` | |
@@ -163,7 +163,7 @@ On the console, `NetworkAnimator` keeps its parameters in memory and sends them:
 - `ResetTrigger` checks the name and kind but does not take back a trigger already counted for sending.
 - `SetLayerWeight(0, weight)` has no effect, because the base layer's weight is not sent. A layer below 0 or at least `LayerCount` throws `ArgumentOutOfRangeException`.
 - `Speed` starts at 1; parameters and weights start at 0 or `false`, also when a pooled object is reused.
-- Animation states are not sent; clients see state 0 on every layer.
+- A layer that has states in the timeline sends the hash of its timeline state and a start counter, as described in [what clients see](../synchronization/animation-timeline.md#what-clients-see). Other layers send state 0.
 - When the owner decides (`OwnerAuthority`), the owner's parameters replace the stored ones and `SetTrigger` throws `InvalidOperationException`.
 
 On the console, `NetworkMessageBehaviour` registers its `[ServerMessage]` handlers when `NetworkManager` is set and removes them when it is set to `null`. The send methods throw `InvalidOperationException` while it has no manager; `SendServerMessage` returns `SendResult.NotConnected`. `ObserverRange.Radius` is used by `DistanceObserverRule` for its object.

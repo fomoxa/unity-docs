@@ -4,7 +4,7 @@ Server console là một chương trình .NET chạy server của game mà khôn
 
 Bạn viết logic server một lần, dưới dạng class `NetworkBehaviour`, rồi biên dịch cùng các file đó trong project Unity và trong project console. Package có hai bản cài của các class mà những file này dùng, gồm `NetworkBehaviour`, `NetworkObject`, `NetworkManager` và các component dựng sẵn: trong Unity chúng là component trên GameObject, còn trong project console chúng chạy trên Core của package, phần không phụ thuộc engine. Tập kiểu này là API server. Nó dùng `System.Numerics` cho vector và phép quay, có tên và quy tắc riêng, nên class dùng chung không gọi `transform`, `Rigidbody2D` hay `Debug.Log`.
 
-API server có những gì một server game cần: tư thế và cây của network object, spawn, RPC, state, input, physics qua [Rapier](../rapier/overview.md), tham số animator, hẹn giờ, số ngẫu nhiên và log. Code vẽ, phát âm thanh hay đọc input nằm ở file thứ hai của cùng class `partial`, và chỉ Unity biên dịch file đó.
+API server có những gì một server game cần: tư thế và cây của network object, spawn, RPC, state, input, physics qua [Rapier](../rapier/overview.md), tham số animator và dòng thời gian animation, hẹn giờ, số ngẫu nhiên và log. Code vẽ, phát âm thanh hay đọc input nằm ở file thứ hai của cùng class `partial`, và chỉ Unity biên dịch file đó.
 
 Hãy chọn server console khi logic của server viết được bằng API server và một tiến trình server nhỏ hơn, khởi động nhanh hơn đáng với công sức đó. Nếu không, hãy chạy server như một player Unity, như mô tả trong [dedicated server](../deploy/dedicated-server.md); khi đó code server dùng được mọi API của Unity.
 
@@ -39,7 +39,7 @@ Package đóng gói bản console dưới dạng mã nguồn trong `Standalone~`
 - Class dùng chung chỉ biên dịch được trong project console khi nó chỉ dùng API server, .NET và code của bạn. Mọi thứ khác nằm ở file mà chỉ Unity biên dịch, như mô tả trong [viết server](runtime.md#shared-classes).
 - Project console liệt kê behaviour của từng prefab bằng code. Không có gì so danh sách đó với prefab: behaviour sai thứ tự nhận nhầm message của nhau mà không báo lỗi, như mô tả trong [prefab](runtime.md#prefabs).
 - Project console khai báo [body](physics.md#bodies-of-prefabs) của từng prefab và [joint](../rapier/joints.md#joints-of-prefabs-on-a-console-server) của nó bằng code. Lúc spawn không có gì kiểm chúng với prefab; một test Editor so chúng bằng `BodyDescriptions.Compare` và `JointDescriptions.Compare`.
-- `NetworkAnimator` ở console lưu và gửi tham số, tốc độ và trọng số layer. Nó không có animation controller, nên không gửi animation state, không có root motion và không có animation event.
+- `NetworkAnimator` ở console lưu và gửi tham số, tốc độ và trọng số layer, và chạy [dòng thời gian animation](../synchronization/animation-timeline.md) chứa các state và event mà luật chơi dựa vào. Nó không có animation controller và không có [root motion](converting.md#root-motion). Không có gì so dòng thời gian với controller lúc chạy; một test Editor so chúng bằng `AnimatorDescriptions.Compare`.
 - `NetworkHitboxes` chỉ có trong Unity. Ở console, các body của một object có lag compensation là hitbox của nó.
 - API server không cam kết cho cùng kết quả với các hàm Unity mà nó thay. Trang [tham chiếu](reference.md#fomoxamath) ghi công thức của từng hàm toán học.
 

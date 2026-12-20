@@ -122,6 +122,7 @@ C# removes the call where no file implements the method, so on the console `Jump
 | `[SerializeField]` fields | Public fields whose initial value is the console's value; the Inspector changes them in Unity |
 | `Rigidbody2D`, `Physics2D`, `OnCollisionEnter2D` | The body, world and contact components described in [physics](physics.md) |
 | `Animator.SetTrigger`, `SetBool`, `SetFloat` | The same methods of [`NetworkAnimator`](reference.md#built-in-components) |
+| `Animator.Play` and animation events that game rules depend on | An [animation timeline](../synchronization/animation-timeline.md) on `NetworkAnimator` |
 
 Angles in the server API are in radians, and rotations follow the conventions of `System.Numerics`. A field with `[SerializeField]` and the attributes `Header`, `Range` or `Tooltip` belongs in the Unity file, because the console does not compile them.
 

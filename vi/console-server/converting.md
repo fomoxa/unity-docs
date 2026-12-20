@@ -419,4 +419,41 @@ Bản 3D làm giống vậy với `PhysicsBody`, `PhysicsWorld`, `NetworkTrigger
 |---|---|
 | `Animator.SetTrigger`, `ResetTrigger`, `SetBool`, `SetFloat`, `SetInteger`, `speed`, `SetLayerWeight` | Các member cùng tên của `NetworkAnimator`, lấy bằng `GetBehaviour<NetworkAnimator>()` |
 | `GetBool`, `GetFloat`, `GetInteger` | Các member cùng tên của `NetworkAnimator` |
-| `GetCurrentAnimatorStateInfo`, root motion, animation event | File Unity. Console không chạy animation controller |
+| `Animator.Play`, `CrossFade`, `GetCurrentAnimatorStateInfo` cho các state mà luật chơi dựa vào | `NetworkAnimator.Play`, `GetCurrentState`, `GetNormalizedTime`, `IsFinished` với một [dòng thời gian animation](../synchronization/animation-timeline.md) |
+| Animation event mà luật chơi dựa vào | Event của dòng thời gian animation, nhận trong `OnAnimatorEvent` |
+| Root motion | Di chuyển trong code dùng chung, xem [root motion](#root-motion) |
+| State và animation event chỉ phục vụ hiển thị | File Unity. Console không chạy animation controller |
+
+## Root motion <a href="#root-motion" id="root-motion"></a>
+
+Với root motion, Mecanim di chuyển object theo chuyển động lưu trong clip. Console không chạy animation controller, nên game dựa vào root motion phải di chuyển object trong code dùng chung: gán cho mỗi state có di chuyển một tốc độ, đọc state hiện tại của [dòng thời gian animation](../synchronization/animation-timeline.md) ở mỗi tick, rồi di chuyển object theo tốc độ đó. Hãy tắt Apply Root Motion trên `Animator`, để server Unity và client không di chuyển object thêm một lần nữa.
+
+`Knight` ở trang dòng thời gian animation lao về phía trước trong lúc chém. Trong file dùng chung, một handler của `TimeManager.OnTick` di chuyển nó; handler này chạy sau khi dòng thời gian đã tiến trong cùng tick. `UseMoves` là method ở trang đó, dùng để đặt dòng thời gian:
+
+```csharp
+private const float LungeSpeed = 2.5f;
+
+public override void OnStartServer()
+{
+    UseMoves();
+    NetworkManager.TimeManager.OnTick += Lunge;
+}
+
+public override void OnStopServer()
+{
+    NetworkManager.TimeManager.OnTick -= Lunge;
+}
+
+private void Lunge()
+{
+    if (animator.GetCurrentState() != "Base Layer.Slash" || animator.IsFinished())
+    {
+        return;
+    }
+
+    float distance = LungeSpeed * animator.Speed * (float)NetworkManager.TimeManager.TickDelta;
+    NetworkObject.Position += Vector3.Transform(Vector3.UnitZ, NetworkObject.Rotation) * distance;
+}
+```
+
+`Vector3` ở đây là `System.Numerics.Vector3`. Tốc độ trong code thay cho chuyển động của clip, nên hãy đo quãng đường clip đi được trong Unity rồi chia cho độ dài của state. Clip có tốc độ thay đổi trong state cần một tốc độ phụ thuộc vào `GetNormalizedTime`.

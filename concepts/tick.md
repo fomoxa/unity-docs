@@ -26,7 +26,7 @@ On a client connected to a remote server, the manager also runs its ticks slight
 
 In the Tick timing mode, one tick runs these steps in order. Physics simulation is on when the `RigidbodyPhysics` component of the `NetworkManager` has **Simulate Physics** checked, as described in the [physics overview](../physics/overview.md).
 
-<figure><img src="../.gitbook/assets/diagrams/tick-order.svg" alt="Eleven steps in two lanes, client and server: 1 OnPreTick; 2 receive messages; 3 the client places bodies it does not predict; 4 the client reconciles and gathers, applies and sends input; 5 the server applies input; 6 physics steps; 7 the client records its predicted state and the server sends reconcile states; 8 contact events; 9 OnTick and OnPostTick; 10 the server captures observers, state and transforms; 11 both flush. Steps 3, 6 and 8 run only with physics simulation on."><figcaption><p>Which side does what in one tick. A manager that runs only a server skips the client lane, and a client skips the server lane.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/diagrams/tick-order.svg" alt="Twelve steps in two lanes, client and server: 1 OnPreTick; 2 receive messages; 3 the client places bodies it does not predict; 4 the client reconciles and gathers, applies and sends input; 5 the server applies input; 6 physics steps; 7 the client records its predicted state and the server sends reconcile states; 8 contact events; 9 the server advances animation timelines; 10 OnTick and OnPostTick; 11 the server captures observers, state and transforms; 12 both flush. Steps 3, 6 and 8 run only with physics simulation on."><figcaption><p>Which side does what in one tick. A manager that runs only a server skips the client lane, and a client skips the server lane.</p></figcaption></figure>
 
 1. `TimeManager.Tick` increases by one and `OnPreTick` fires.
 2. In the first tick of the frame only, both managers read the messages that arrived, and the client updates its clock estimate.
@@ -36,11 +36,12 @@ In the Tick timing mode, one tick runs these steps in order. Physics simulation 
 6. With physics simulation on, the manager steps physics once and queries contacts.
 7. The client records its predicted state for this tick, together with the physics state when physics simulation is on. The server sends reconcile states to owners.
 8. With physics simulation on, contact events fire.
-9. `OnTick` fires, then `OnPostTick`.
-10. The server rebuilds part of its observer sets, captures state and transforms, queues what changed, and records the poses of [lag-compensated](../physics/lag-compensation.md) objects.
-11. Both managers flush their send queues.
+9. The server advances every [animation timeline](../synchronization/animation-timeline.md) and calls its events.
+10. `OnTick` fires, then `OnPostTick`.
+11. The server rebuilds part of its observer sets, captures state and transforms, queues what changed, and records the poses of [lag-compensated](../physics/lag-compensation.md) objects.
+12. Both managers flush their send queues.
 
-In the Variable timing mode, step 2 runs once at the start of every frame, before the ticks, and step 11 runs once at the end of the frame instead of after each tick. Input and prediction are not available in this mode.
+In the Variable timing mode, step 2 runs once at the start of every frame, before the ticks, and step 12 runs once at the end of the frame instead of after each tick. Input and prediction are not available in this mode.
 
 ## Timing modes
 
@@ -53,7 +54,7 @@ In both modes, state, transforms and observers are processed per tick.
 
 ## Tick events
 
-`OnPreTick`, `OnTick` and `OnPostTick` fire on both sides for every tick. State and transforms are captured after them, in step 10, so server game logic that must change state before it is sent belongs in `OnTick` or `OnPostTick`.
+`OnPreTick`, `OnTick` and `OnPostTick` fire on both sides for every tick. State and transforms are captured after them, in step 11, so server game logic that must change state before it is sent belongs in `OnTick` or `OnPostTick`.
 
 ```csharp
 using Fomoxa.Networking;

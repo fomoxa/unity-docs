@@ -4,7 +4,7 @@
 
 ## When to use it
 
-Use it when the server drives the animation, for example for characters that the server moves. If each client can derive the animation from data it already has, such as the velocity of an interpolated transform, setting the parameters locally is cheaper because it costs no bandwidth.
+Use it when the server drives the animation, for example for characters that the server moves. If each client can derive the animation from data it already has, such as the velocity of an interpolated transform, setting the parameters locally is cheaper because it costs no bandwidth. When server rules depend on the state an animation is in or on a moment within it, add an [animation timeline](animation-timeline.md), which runs the same on a Unity server and on a console server.
 
 ## Basic usage
 
@@ -27,13 +27,13 @@ GetComponent<NetworkAnimator>().SetTrigger("Jump");
 | Triggers | A counter per trigger, increased by `NetworkAnimator.SetTrigger` |
 | Speed | `Animator.speed` |
 | Layer weights | `GetLayerWeight` for every layer after the first |
-| Layer states | `GetCurrentAnimatorStateInfo(layer).fullPathHash` |
+| Layer states | `GetCurrentAnimatorStateInfo(layer).fullPathHash`; on a layer with states in the [animation timeline](animation-timeline.md), the hash of the timeline state and a start counter |
 
 If anything changed, the server sends the new state. Rounding the floats keeps tiny changes from producing a message every tick.
 
 ## Client behavior
 
-On every update the client sets the parameters, the speed and the layer weights, and fires each trigger as many times as its counter advanced. When the object first appears on the client, the client also plays each layer's current state, so that a late observer does not start from the entry state. Layer states are applied only at that moment; afterwards the client's own `Animator` moves between states driven by the replicated parameters.
+On every update the client sets the parameters, the speed and the layer weights, and fires each trigger as many times as its counter advanced. When the object first appears on the client, the client also plays each layer's current state, so that a late observer does not start from the entry state. Layer states are applied only at that moment; afterwards the client's own `Animator` moves between states driven by the replicated parameters. A layer with states in the [animation timeline](animation-timeline.md#what-clients-see) is the exception: the client plays every state the server starts on it.
 
 ## Letting the owner decide
 
@@ -78,6 +78,6 @@ The server and the client must use the same Animator Controller layout, meaning 
 
 ## Limitations
 
-Unless Owner Authority is on, animation flows from the server to clients only. Triggers must go through `NetworkAnimator.SetTrigger`, which throws `ArgumentException` for a name that is not a trigger parameter of the controller, because a direct call to `Animator.SetTrigger` on the server is not replicated. Layer states are applied when the object appears, not continuously. On a host the server's `Animator` is the one shown, and nothing is applied a second time.
+Unless Owner Authority is on, animation flows from the server to clients only. Triggers must go through `NetworkAnimator.SetTrigger`, which throws `ArgumentException` for a name that is not a trigger parameter of the controller, because a direct call to `Animator.SetTrigger` on the server is not replicated. Outside the layers of an animation timeline, layer states are applied when the object appears, not continuously. On a host the server's `Animator` is the one shown, and nothing is applied a second time.
 
 `NetworkAnimator` relies on [state](state.md), and the [components reference](../reference/components.md#networkanimator) lists its members.

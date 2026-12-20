@@ -69,6 +69,7 @@
 * [Collection](synchronization/collections.md)
 * [NetworkTransform](synchronization/transform.md)
 * [NetworkAnimator](synchronization/animator.md)
+* [Dòng thời gian của animation](synchronization/animation-timeline.md)
 
 ## Prediction
 

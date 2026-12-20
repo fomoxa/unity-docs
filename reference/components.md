@@ -41,10 +41,15 @@ This page covers the components and assets other than `NetworkManager`, `Network
 | `Animator` | `Animator` | The replicated `Animator` |
 | `FloatStep` | `float` | Rounding step of float parameters; read only |
 | `SetTrigger(string name)`, `SetTrigger(int hash)` | `void` | Fires a trigger and replicates it from the side that decides the animation. Throws `ArgumentException` for an unknown trigger, and `InvalidOperationException` on the server while the owner decides. |
-| `OwnerAuthority` | `bool` | Whether the owner's client decides the animation, see [letting the owner decide](../synchronization/animator.md#letting-the-owner-decide). Before spawn it sets the starting value; after spawn only the server can set it, and setting it on a client throws `InvalidOperationException`. |
+| `OwnerAuthority` | `bool` | Whether the owner's client decides the animation, see [letting the owner decide](../synchronization/animator.md#letting-the-owner-decide). Before spawn it sets the starting value; after spawn only the server can set it, and setting it on a client throws `InvalidOperationException`. Turning it on while a timeline is set throws `InvalidOperationException`. |
 | `OwnerStateFilter` | `AnimatorStateFilter` | Get and set on the server. Called for each state from the owner; returning `false` drops it. `null` accepts every state. |
+| `Timeline` | `AnimatorTimeline` | The [animation timeline](../synchronization/animation-timeline.md), set in `OnStartServer` and `OnStartClient`. Setting the same timeline again does nothing; setting another one while a state plays, setting one while `OwnerAuthority` is on, or setting one with states on a layer the `Animator` does not have throws `InvalidOperationException`. |
+| `Play(string path)` | `void` | On the server, starts a timeline state on its layer from time 0. Throws `InvalidOperationException` on a client, before spawn and without a timeline, and `ArgumentException` for a path the timeline does not have. |
+| `GetCurrentState(int layer = 0)` | `string` | The path of the timeline state the layer plays on the server; `null` before its first `Play` and on a client |
+| `GetNormalizedTime(int layer = 0)` | `float` | How far the state is on the server, from 0 to 1; 0 on a client |
+| `IsFinished(int layer = 0)` | `bool` | Whether a state that does not loop has reached its end on the server; `false` on a client |
 
-`public delegate bool AnimatorStateFilter(AnimatorState accepted, AnimatorState incoming)` in `Fomoxa.Networking` is the type of `OwnerStateFilter`. `AnimatorState` is the system model in `Fomoxa.Networking.Messaging` that carries the animation, with `Layout`, `Speed`, `Floats`, `Ints`, `Bools`, `Triggers`, `LayerWeights` and `LayerStates`.
+`public delegate bool AnimatorStateFilter(AnimatorState accepted, AnimatorState incoming)` in `Fomoxa.Networking` is the type of `OwnerStateFilter`. `AnimatorState` is the system model in `Fomoxa.Networking.Messaging` that carries the animation, with `Layout`, `Speed`, `Floats`, `Ints`, `Bools`, `Triggers`, `LayerWeights`, `LayerStates` and `LayerStarts`.
 
 ## NetworkHitboxes
 

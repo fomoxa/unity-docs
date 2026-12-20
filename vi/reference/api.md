@@ -45,6 +45,7 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 | `ClientScenes` | Class | [Tham chiếu ClientManager](client-manager.md#clientscenes) |
 | `NetworkVisibility` | Enum | [Tham chiếu NetworkObject](network-object.md) |
 | `AnimatorStateFilter` | Delegate | [Component](components.md#networkanimator) |
+| `AnimatorTimeline` | Class | [Dòng thời gian của animation](../synchronization/animation-timeline.md) |
 | `IRewindTargets`, `IRewindTarget` | Interface | [Physics API](physics.md#interfaces) |
 | `NetworkRpcs`, `NetworkState`, `NetworkInput`, `InputContext` | Type đăng ký | [Tham chiếu](network-object.md#registration-types) |
 | `NetworkList<T>`, `NetworkDictionary<TKey, TValue>`, `NetworkSet<T>`, `NetworkCollections`, `NetworkListOperation`, `NetworkDictionaryOperation`, `NetworkSetOperation`, `NetworkListChanged<T>`, `NetworkDictionaryChanged<TKey, TValue>`, `NetworkSetChanged<T>` | Type collection | [Collection](../synchronization/collections.md) |
@@ -125,6 +126,7 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 |---|---|---|
 | `FomoxaSettings` | Type asset | [Tích hợp Editor](../advanced/editor-integration.md) |
 | `FomoxaUnityTypes`, `FomoxaUnityField`, `FomoxaUnityType` | Layout type của Unity | [Codec tùy chỉnh](../advanced/custom-codecs.md) |
+| `AnimatorDescriptions` | Static class | [Dòng thời gian của animation](../synchronization/animation-timeline.md#check-the-timeline-against-the-controller) |
 | `FomoxaHook`, `FomoxaGenerator`, `FomoxaPrefabStep`, `FomoxaSceneStep`, `FomoxaSceneFileStep`, `FomoxaSceneFileImporter`, `FomoxaSceneObjectIds`, `FomoxaRpcScanner`, `FomoxaChannelScanner`, `FomoxaPrefabBuild`, `FomoxaRpcBuild` cùng các type dữ liệu của chúng | Các bước Editor | [Tích hợp Editor](../advanced/editor-integration.md) |
 
 ## Từ các DLL đi kèm <a href="#from-the-bundled-dlls" id="from-the-bundled-dlls"></a>

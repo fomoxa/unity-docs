@@ -26,7 +26,7 @@ Trên client kết nối tới một server từ xa, manager còn chạy tick nh
 
 Ở timing mode Tick, một tick chạy các bước sau theo thứ tự. Mô phỏng physics được bật khi component `RigidbodyPhysics` của `NetworkManager` có **Simulate Physics** được chọn, như mô tả trong [tổng quan physics](../physics/overview.md).
 
-<figure><img src="../.gitbook/assets/diagrams/tick-order.svg" alt="Mười một bước trong hai làn client và server: 1 OnPreTick; 2 nhận message; 3 client đặt các body nó không dự đoán; 4 client reconcile rồi gather, apply và gửi input; 5 server áp input; 6 physics chạy một bước; 7 client ghi predicted state và server gửi reconcile state; 8 contact event; 9 OnTick và OnPostTick; 10 server chụp observer, state và transform; 11 cả hai flush. Bước 3, 6 và 8 chỉ chạy khi bật mô phỏng physics."><figcaption><p>Phía nào làm gì trong một tick. Manager chỉ chạy server thì bỏ qua làn client, còn client thì bỏ qua làn server.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/diagrams/tick-order.svg" alt="Mười hai bước trong hai làn client và server: 1 OnPreTick; 2 nhận message; 3 client đặt các body nó không dự đoán; 4 client reconcile rồi gather, apply và gửi input; 5 server áp input; 6 physics chạy một bước; 7 client ghi predicted state và server gửi reconcile state; 8 contact event; 9 server cho dòng thời gian animation tiến lên; 10 OnTick và OnPostTick; 11 server chụp observer, state và transform; 12 cả hai flush. Bước 3, 6 và 8 chỉ chạy khi bật mô phỏng physics."><figcaption><p>Phía nào làm gì trong một tick. Manager chỉ chạy server thì bỏ qua làn client, còn client thì bỏ qua làn server.</p></figcaption></figure>
 
 1. `TimeManager.Tick` tăng một và `OnPreTick` chạy.
 2. Chỉ ở tick đầu tiên của frame, cả hai manager đọc các message đã tới, và client cập nhật ước lượng đồng hồ.
@@ -36,11 +36,12 @@ Trên client kết nối tới một server từ xa, manager còn chạy tick nh
 6. Khi bật mô phỏng physics, manager cho physics chạy một bước và truy vấn contact.
 7. Client ghi lại predicted state của tick này, cùng state physics khi bật mô phỏng physics. Server gửi reconcile state cho các owner.
 8. Khi bật mô phỏng physics, các contact event chạy.
-9. `OnTick` chạy, rồi tới `OnPostTick`.
-10. Server dựng lại một phần tập observer, chụp state và transform, đưa những gì thay đổi vào hàng đợi, và ghi pose của các object có [lag compensation](../physics/lag-compensation.md).
-11. Cả hai manager flush hàng đợi gửi.
+9. Server cho mọi [dòng thời gian animation](../synchronization/animation-timeline.md) tiến lên và gọi các event của chúng.
+10. `OnTick` chạy, rồi tới `OnPostTick`.
+11. Server dựng lại một phần tập observer, chụp state và transform, đưa những gì thay đổi vào hàng đợi, và ghi pose của các object có [lag compensation](../physics/lag-compensation.md).
+12. Cả hai manager flush hàng đợi gửi.
 
-Ở timing mode Variable, bước 2 chạy một lần ở đầu mỗi frame, trước các tick, và bước 11 chạy một lần ở cuối frame thay vì sau mỗi tick. Input và prediction không dùng được ở mode này.
+Ở timing mode Variable, bước 2 chạy một lần ở đầu mỗi frame, trước các tick, và bước 12 chạy một lần ở cuối frame thay vì sau mỗi tick. Input và prediction không dùng được ở mode này.
 
 ## Timing mode <a href="#timing-modes" id="timing-modes"></a>
 
@@ -53,7 +54,7 @@ Trên client kết nối tới một server từ xa, manager còn chạy tick nh
 
 ## Event của tick <a href="#tick-events" id="tick-events"></a>
 
-`OnPreTick`, `OnTick` và `OnPostTick` chạy ở cả hai phía cho mỗi tick. State và transform được chụp sau chúng, ở bước 10, nên logic game phía server cần đổi state trước khi gửi đi thuộc về `OnTick` hoặc `OnPostTick`.
+`OnPreTick`, `OnTick` và `OnPostTick` chạy ở cả hai phía cho mỗi tick. State và transform được chụp sau chúng, ở bước 11, nên logic game phía server cần đổi state trước khi gửi đi thuộc về `OnTick` hoặc `OnPostTick`.
 
 ```csharp
 using Fomoxa.Networking;

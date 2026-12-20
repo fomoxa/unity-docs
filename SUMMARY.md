@@ -69,6 +69,7 @@
 * [Collections](synchronization/collections.md)
 * [NetworkTransform](synchronization/transform.md)
 * [NetworkAnimator](synchronization/animator.md)
+* [Animation timeline](synchronization/animation-timeline.md)
 
 ## Prediction
 

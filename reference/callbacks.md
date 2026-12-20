@@ -73,6 +73,7 @@ By default, Log Send Dropped and Log Receive Dropped log the first two events. `
 | `OnSceneChangedClient(previous, current)` | Clients that observe the object in both instances | After the scene move arrived; on a host, after `OnSceneChangedServer` |
 | `OnHostVisibility(visible)` | Host | When the host's client stops or starts observing; exceptions are logged |
 | `OnReconciled(tick)` | Owner's client | After a correction |
+| `OnAnimatorEvent(name, layer)` | Server | When the [animation timeline](../synchronization/animation-timeline.md) passes an event, after contact events and before `OnTick` |
 | `OnStopClient` | Client | Before the object disappears; on a host, before `OnStopServer`. When the client stops, before `OnClientConnectionState` reports `Stopped` |
 | `OnStopServer` | Server | Before the despawn message |
 

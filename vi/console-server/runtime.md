@@ -122,6 +122,7 @@ C# bỏ lời gọi ở nơi không có file nào cài method đó, nên ở con
 | Trường `[SerializeField]` | Trường public có giá trị khởi tạo là giá trị dùng ở console; trong Unity, Inspector sửa chúng |
 | `Rigidbody2D`, `Physics2D`, `OnCollisionEnter2D` | Body, world và các component tiếp xúc mô tả trong [physics](physics.md) |
 | `Animator.SetTrigger`, `SetBool`, `SetFloat` | Các method cùng tên của [`NetworkAnimator`](reference.md#built-in-components) |
+| `Animator.Play` và animation event mà luật chơi dựa vào | Một [dòng thời gian animation](../synchronization/animation-timeline.md) trên `NetworkAnimator` |
 
 Góc trong API server tính bằng radian, và phép quay theo quy ước của `System.Numerics`. Trường có `[SerializeField]` và các attribute `Header`, `Range` hay `Tooltip` thuộc về file Unity, vì console không biên dịch chúng.
 
