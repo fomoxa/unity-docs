@@ -208,8 +208,8 @@ The game's C# code in these folders goes from 1237 to 961 lines. The server rule
 You need the .NET 8 SDK on Windows x64 or Linux x64. Clone the three repositories next to each other, the two packages at the tags that Red Runner's `Packages/manifest.json` installs:
 
 ```
-git clone --branch 0.9.0 https://github.com/fomoxa/com.fomoxa.networking.git
-git clone --branch 0.6.0 https://github.com/fomoxa/networking-rapier.git
+git clone --branch 0.11.0 https://github.com/fomoxa/com.fomoxa.networking.git
+git clone --branch 0.7.1 https://github.com/fomoxa/networking-rapier.git
 git clone https://github.com/fomoxa/RedRunner.git
 ```
 
@@ -246,4 +246,4 @@ Commit: 39d292a
 Message: Move the online game to the Fomoxa server API: shared NetworkPlayer and NetworkLevel, Server~ reduced to its entry point, AOT Dockerfile and play-docker checks
 ```
 
-View [`39d292a`](https://github.com/fomoxa/RedRunner/commit/39d292a8efc627fc9b4f33231e8c39952daa470f) on GitHub. The commit after it moves `Packages/manifest.json` from local package folders to the `0.9.0` and `0.6.0` tags. This is the last step of the example.
+View [`39d292a`](https://github.com/fomoxa/RedRunner/commit/39d292a8efc627fc9b4f33231e8c39952daa470f) on GitHub. The commit after it moves `Packages/manifest.json` from local package folders to the `0.9.0` and `0.6.0` tags. A later commit moves the manifest to the `0.11.0` and `0.7.1` tags. In `Server~/Program.cs` it also replaces `Body2D`, which 0.10.0 removed from `PrefabOptions`, with `Bodies = new PrefabBodies(body2D: PlayerBody(catalogue.Player))`; see [upgrading from 0.9.0](../../../release-notes.md#upgrading-from-090). This is the last step of the example.
