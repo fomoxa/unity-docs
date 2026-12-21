@@ -13,7 +13,7 @@ manager.ClientManager.StartConnection("game.example.com", 8080);
 manager.ClientManager.StartConnection("ws://game.example.com:8080/play", 0);
 ```
 
-Với host và port, client kết nối tới `ws://<host>:<port><Path>`. Với URL `ws://`, nó dùng host, port, path và query của URL và bỏ qua tham số port, và URL không có port sẽ dùng port 80.
+Với host và port, client kết nối tới `ws://<host>:<port><Path>`. Với URL `ws://`, nó dùng host, port, path và query của URL và bỏ qua tham số port, và URL không có port sẽ dùng port 80. Trong URL, địa chỉ IPv6 đặt trong ngoặc vuông, như `ws://[2001:db8::1]:8080/play`.
 
 ## Cấu hình <a href="#configuration" id="configuration"></a>
 
@@ -33,7 +33,7 @@ Với host và port, client kết nối tới `ws://<host>:<port><Path>`. Với 
 | Độ tin cậy và thứ tự | Reliable và có thứ tự, như TCP |
 | Frame budget | Frame Fomoxa lớn nhất |
 | Message | Mỗi frame Fomoxa là một message WebSocket nhị phân. Không dùng extension hay subprotocol. |
-| Server | Bind port trên mọi interface IPv4. Request tới path khác nhận `404 Not Found`, origin bị từ chối nhận `403 Forbidden`, request sai định dạng nhận `400 Bad Request`, và version khác 13 nhận `426 Upgrade Required`. |
+| Server | Bind port trên mọi interface IPv4 và IPv6. Request tới path khác nhận `404 Not Found`, origin bị từ chối nhận `403 Forbidden`, request sai định dạng nhận `400 Bad Request`, và version khác 13 nhận `426 Upgrade Required`. |
 | Chặn | Không bao giờ chặn |
 
 ## TLS và wss:// <a href="#tls-and-wss" id="tls-and-wss"></a>

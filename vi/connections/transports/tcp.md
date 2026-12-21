@@ -18,8 +18,8 @@ Thiết lập trong Inspector của component, Use Tls, cho client mở TLS trư
 | Độ tin cậy | Stream reliable. Channel reliable của package vẫn đánh số và acknowledge message của nó. |
 | Thứ tự | Có thứ tự. Một gói bị mất làm chậm mọi thứ phía sau cho tới khi TCP gửi lại nó. |
 | Frame budget | Frame Fomoxa lớn nhất. Một lần flush có thể đóng mọi message trong queue vào một bundle. |
-| Địa chỉ | Host name hoặc địa chỉ IP, và port. Client thử lần lượt từng địa chỉ đã phân giải, ưu tiên IPv4, cho tới khi một địa chỉ kết nối được. |
-| Server | Bind port trên mọi interface IPv4. Port 0 chọn một port trống. |
+| Địa chỉ | Host name hoặc địa chỉ IP, và port. Client thử lần lượt từng địa chỉ đã phân giải, [ưu tiên IPv4](README.md#ipv4-and-ipv6), cho tới khi một địa chỉ kết nối được. |
+| Server | Bind port trên mọi interface IPv4 và IPv6. Port 0 chọn một port trống. |
 | Chặn | Không bao giờ chặn; kết nối được tạo bằng socket không chặn. |
 
 ## Vòng đời <a href="#lifecycle" id="lifecycle"></a>
@@ -28,6 +28,6 @@ Kết nối bị từ chối hoặc thất bại sẽ dừng client với `StopR
 
 ## Giới hạn theo nền tảng <a href="#platform-limitations" id="platform-limitations"></a>
 
-TCP không dùng được trong bản build WebGL, nơi việc tạo factory ném `TcpNetworkTransport cannot run in a browser; ...`. Server chỉ lắng nghe trên IPv4, và port TCP của nó phải được mở trong firewall.
+TCP không dùng được trong bản build WebGL, nơi việc tạo factory ném `TcpNetworkTransport cannot run in a browser; ...`. Port TCP của server phải được mở trong firewall, cả cho IPv6 khi có client dùng IPv6.
 
 [Tổng quan transport](README.md) so sánh TCP với các transport khác. [WebSocket](websocket.md) cũng chạy qua TCP và là lựa chọn cho trình duyệt.

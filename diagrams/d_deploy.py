@@ -26,8 +26,8 @@ def deploy_topology(language):
                  label_offset=(0, -8))
     canvas.arrow([(240, 228), (340, 228)], green, start=True, label='wss://', label_mono=True, label_offset=(0, -8))
     canvas.arrow([(540, 228), (660, 226)], accent, start=True, label='ws://', label_mono=True, label_offset=(0, -8))
-    canvas.text(30, 300, t('Clients reach the server over IPv4. Allowed Origins on the server lists the origins that serve the page.',
-                           'Client tới server qua IPv4. Allowed Origins trên server liệt kê các origin phục vụ trang game.'), 12, color=MUTED)
+    canvas.text(30, 300, t('Clients reach the server over IPv4 or IPv6. Allowed Origins on the server lists the origins that serve the page.',
+                           'Client tới server qua IPv4 hoặc IPv6. Allowed Origins trên server liệt kê các origin phục vụ trang game.'), 12, color=MUTED)
     canvas.text(30, 318, t('Server and clients must be built from the same models, prefabs and scenes.',
                            'Server và client phải được build từ cùng model, prefab và scene.'), 12, color=MUTED)
     return canvas

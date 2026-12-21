@@ -10,7 +10,7 @@ manager.ClientManager.StartConnection("game.example.com", 7777);
 manager.ClientManager.StopConnection();
 ```
 
-`StartConnection(address, port)` nhận host name hoặc địa chỉ IP. Host name được phân giải mà không chặn main thread, và địa chỉ IPv4 được thử trước. Với transport WebSocket, địa chỉ cũng có thể là một URL `ws://`, như mô tả trong [WebSocket](transports/websocket.md). Gọi `StartConnection` trên client đang chạy sẽ ném `the client is already running`.
+`StartConnection(address, port)` nhận host name hoặc địa chỉ IP. Host name được phân giải mà không chặn main thread, và [địa chỉ IPv4 được thử trước](transports/README.md#ipv4-and-ipv6). Với transport WebSocket, địa chỉ cũng có thể là một URL `ws://`, như mô tả trong [WebSocket](transports/websocket.md). Gọi `StartConnection` trên client đang chạy sẽ ném `the client is already running`.
 
 Trên transport [UDP mã hóa](transports/encrypted-udp.md), client kết nối bằng vé kết nối do dịch vụ đăng nhập của bạn cấp, qua `StartConnection(address, port, grant)`. Khi đó `StartConnection(address, port)` ném `InvalidOperationException`, và vé trên transport không mã hóa ném `ArgumentException`.
 

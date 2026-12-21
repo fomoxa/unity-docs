@@ -18,8 +18,8 @@ The component's Inspector setting, Use Tls, makes a client open TLS before the F
 | Reliability | Reliable stream. The package's reliable channel still numbers and acknowledges its messages. |
 | Ordering | In order. A lost packet delays everything behind it until TCP resends it. |
 | Frame budget | The largest Fomoxa frame. A flush can pack every queued message into one bundle. |
-| Addressing | A host name or an IP address, and a port. The client tries each resolved address in turn, IPv4 first, until one connects. |
-| Server | Binds the port on all IPv4 interfaces. Port 0 picks a free port. |
+| Addressing | A host name or an IP address, and a port. The client tries each resolved address in turn, [IPv4 first](README.md#ipv4-and-ipv6), until one connects. |
+| Server | Binds the port on all IPv4 and IPv6 interfaces. Port 0 picks a free port. |
 | Blocking | Never blocks; the connection is made with a non-blocking socket. |
 
 ## Lifecycle
@@ -28,6 +28,6 @@ A refused or failed connection stops the client with `StopReason.TransportError`
 
 ## Platform limitations
 
-TCP is not available in WebGL builds, where creating the factory throws `TcpNetworkTransport cannot run in a browser; ...`. The server listens on IPv4 only, and its TCP port must be open in the firewall.
+TCP is not available in WebGL builds, where creating the factory throws `TcpNetworkTransport cannot run in a browser; ...`. The server's TCP port must be open in the firewall, for IPv6 as well when clients use it.
 
 The [transports overview](README.md) compares TCP with the other transports. [WebSocket](websocket.md) also runs over TCP and is the option for browsers.

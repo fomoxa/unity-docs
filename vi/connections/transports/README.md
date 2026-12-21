@@ -23,7 +23,7 @@ Dù dùng transport nào, client của chính host luôn dùng kết nối [loop
 | Thứ tự của transport | Không | Có thứ tự | Có thứ tự |
 | Frame budget cho bundle | 1200 byte | Frame Fomoxa lớn nhất | Frame Fomoxa lớn nhất |
 | Địa chỉ | Host name hoặc IP, và port | Host name hoặc IP, và port | Host name, IP, hoặc URL `ws://` hay `wss://`, và port |
-| Server lắng nghe trên | Mọi interface IPv4 | Mọi interface IPv4 | Mọi interface IPv4 |
+| Server lắng nghe trên | Mọi interface IPv4 và IPv6 | Mọi interface IPv4 và IPv6 | Mọi interface IPv4 và IPv6 |
 | Mã hóa | Không; [UDP mã hóa](encrypted-udp.md) thêm mã hóa | [TLS phía client](tls.md) với Use Tls, qua proxy | [TLS phía client](tls.md) cho URL `wss://`, qua proxy |
 
 UDP mã hóa hoạt động như UDP, với frame budget 1175 byte.
@@ -32,7 +32,22 @@ Các channel của package hoạt động như nhau trên mọi transport: messa
 
 ## Hoạt động không chặn <a href="#non-blocking-operation" id="non-blocking-operation"></a>
 
-Package không tạo thread. Thay vào đó nó poll transport mỗi tick. Client phân giải host name bằng `Dns.GetHostAddressesAsync` và kiểm tra kết quả ở các tick sau, ưu tiên địa chỉ IPv4. Client TCP và WebSocket kết nối bằng socket không chặn và thử lần lượt từng địa chỉ đã phân giải, còn listener nhận kết nối mà không chặn.
+Package không tạo thread. Thay vào đó nó poll transport mỗi tick. Client phân giải host name bằng `Dns.GetHostAddressesAsync` và kiểm tra kết quả ở các tick sau. Client TCP và WebSocket kết nối bằng socket không chặn, còn listener nhận kết nối mà không chặn.
+
+## IPv4 và IPv6 <a href="#ipv4-and-ipv6" id="ipv4-and-ipv6"></a>
+
+Server nhận client IPv4 và IPv6 trên cùng một port, với UDP, UDP mã hóa, TCP và WebSocket. Khi máy không mở được socket IPv6, server chỉ nhận IPv4 và ghi log `Fomoxa: the server accepts IPv4 only, because opening the IPv6 socket failed (<lỗi>)`.
+
+Client kết nối tới một host name có cả hai loại địa chỉ sẽ thử IPv4 trước:
+
+- Client TCP và WebSocket thử lần lượt từng địa chỉ cho tới khi một địa chỉ kết nối được.
+- Client UDP và UDP mã hóa dùng địa chỉ đầu tiên mà hệ điều hành có đường đi tới. Phép kiểm tra này không gửi gói nào, nên client không chuyển sang IPv6 khi một firewall trên đường bỏ các gói IPv4 của nó. Nếu không địa chỉ nào có đường đi, client dừng ngay với `TransportError` rồi thử lại.
+
+Trong trình duyệt, trình duyệt tự chọn địa chỉ.
+
+Hãy đưa cho client host name thay vì địa chỉ IP. Địa chỉ IPv4 như `203.0.113.10` không tới được từ mạng chỉ có IPv6, và package không chuyển đổi nó. Với host name có địa chỉ IPv6, client dùng địa chỉ đó trên mạng như vậy.
+
+IPv6 đã được kiểm trên Windows và Linux. macOS, Android, iOS và các mạng chuyển IPv6 sang IPv4 (NAT64) chưa được kiểm. Trong một [cụm](../../deploy/cluster.md), `fomoxa-gateway` và backend lắng nghe trên địa chỉ ghi trong cấu hình của chúng, và IPv6 ở đó cũng chưa được kiểm.
 
 ## Chọn transport <a href="#choosing-a-transport" id="choosing-a-transport"></a>
 

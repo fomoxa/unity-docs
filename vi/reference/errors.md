@@ -11,7 +11,7 @@
 | `None` | Kết nối chưa dừng | |
 | `LocalStop` | Phía này đã gọi `StopConnection`, `Disconnect` hoặc `Kick` | Không |
 | `PeerClosed` | Phía bên kia đã đóng kết nối, hoặc client đã gửi message rời đi | Có |
-| `TransportError` | Transport thất bại: kết nối bị từ chối, không phân giải được host, lỗi socket | Có |
+| `TransportError` | Transport thất bại: kết nối bị từ chối, không phân giải được host, không có đường đi tới địa chỉ, lỗi socket | Có |
 | `Timeout` | Heartbeat probe không được trả lời kịp | Có |
 | `HandshakeFailed` | Handshake Fomoxa thất bại; xem `Failure` | Chỉ với `Timeout` |
 | `HandlerException` | Một message handler ở phía này ném exception. Khi handler trên server ném exception với message của một client, peer trên server dừng với lý do này còn client dừng với `ServerClosed`, trừ khi một subscriber của `OnHandlerException` giữ peer lại | Không |
@@ -131,6 +131,7 @@ Server bản mới hơn có thể gửi một giá trị không có trong danh s
 | `Fomoxa stopped the client: the TLS server <host> ended the handshake with alert <alert>` | Server kết thúc bước bắt tay TLS bằng một cảnh báo |
 | `Fomoxa: object N (prefab 0x...) was destroyed on the client without a despawn from the server` | Một GameObject đã spawn bị hủy trên client |
 | `Fomoxa: <name> received Animator state with layout 0x..., but its Animator has layout 0x...` | Animator controller khác nhau giữa server và client |
+| `Fomoxa: the server accepts IPv4 only, because opening the IPv6 socket failed (<error>)` | Máy chạy server không có IPv6, hoặc một chương trình khác đang dùng port đó qua IPv6. Client IPv4 không bị ảnh hưởng |
 
 Message của Editor bắt đầu bằng `[Fomoxa]` và được nói tới trong [xử lý sự cố](../getting-started/troubleshooting.md#code-generation-fails) và [tích hợp Editor](../advanced/editor-integration.md).
 

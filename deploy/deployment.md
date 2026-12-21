@@ -2,7 +2,7 @@
 
 This page lists what a server host and its network need. Hosting, matchmaking and relay services are not part of the package.
 
-<figure><img src="../.gitbook/assets/diagrams/deploy-topology.svg" alt="A desktop client with UdpNetworkTransport reaches the server host over UDP on port 7777, which must be open for inbound traffic and is entry 0 of a MultiNetworkTransport, on the port passed to StartConnection. A browser client loads its page over HTTPS and connects with wss:// to a reverse proxy that terminates TLS, and the proxy forwards ws:// to entry 1 of the server, port 8080 with Path /play. Clients reach the server over IPv4, Allowed Origins lists the origins that serve the page, and server and clients must be built from the same models, prefabs and scenes."><figcaption><p>One server for desktop and browser clients, with the pieces this page covers.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/diagrams/deploy-topology.svg" alt="A desktop client with UdpNetworkTransport reaches the server host over UDP on port 7777, which must be open for inbound traffic and is entry 0 of a MultiNetworkTransport, on the port passed to StartConnection. A browser client loads its page over HTTPS and connects with wss:// to a reverse proxy that terminates TLS, and the proxy forwards ws:// to entry 1 of the server, port 8080 with Path /play. Clients reach the server over IPv4 or IPv6, Allowed Origins lists the origins that serve the page, and server and clients must be built from the same models, prefabs and scenes."><figcaption><p>One server for desktop and browser clients, with the pieces this page covers.</p></figcaption></figure>
 
 ## Ports and protocols
 
@@ -13,7 +13,7 @@ This page lists what a server host and its network need. Hosting, matchmaking an
 | WebSocket | TCP inbound | The port passed to `StartConnection`, or the proxy's port |
 | Multiple | Each entry's protocol | The first entry on the port passed to `StartConnection`, the others on their configured ports |
 
-Servers bind all IPv4 interfaces, so clients must reach the server over IPv4.
+Servers accept IPv4 and IPv6 on the same port. Many firewalls and cloud networks have separate rules for the two, so open the port in both when clients use IPv6. Give clients a host name instead of an IP address, with an IPv6 address in DNS only when the server can be reached over IPv6; [IPv4 and IPv6](../connections/transports/README.md#ipv4-and-ipv6) explains which address a client uses.
 
 ## Browser clients
 

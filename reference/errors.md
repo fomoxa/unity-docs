@@ -11,7 +11,7 @@
 | `None` | The connection has not stopped | |
 | `LocalStop` | This side called `StopConnection`, `Disconnect` or `Kick` | No |
 | `PeerClosed` | The other side closed the connection, or the client sent a leave message | Yes |
-| `TransportError` | The transport failed: refused connection, unresolved host, socket error | Yes |
+| `TransportError` | The transport failed: refused connection, unresolved host, no route to the address, socket error | Yes |
 | `Timeout` | The heartbeat probe was not answered in time | Yes |
 | `HandshakeFailed` | The Fomoxa handshake failed; see `Failure` | Only for `Timeout` |
 | `HandlerException` | A message handler on this side threw. When a server handler throws on a client's message, the server's peer stops with this reason and the client stops with `ServerClosed`, unless a subscriber to `OnHandlerException` keeps the peer | No |
@@ -131,6 +131,7 @@ A newer server may send a value this list does not have. The client keeps the va
 | `Fomoxa stopped the client: the TLS server <host> ended the handshake with alert <alert>` | The server ended the TLS handshake with an alert |
 | `Fomoxa: object N (prefab 0x...) was destroyed on the client without a despawn from the server` | A spawned GameObject was destroyed on a client |
 | `Fomoxa: <name> received Animator state with layout 0x..., but its Animator has layout 0x...` | The Animator controllers differ between server and client |
+| `Fomoxa: the server accepts IPv4 only, because opening the IPv6 socket failed (<error>)` | The server's machine has no IPv6, or another program uses the port over IPv6. IPv4 clients are not affected |
 
 Editor messages start with `[Fomoxa]` and are covered in [troubleshooting](../getting-started/troubleshooting.md#code-generation-fails) and [editor integration](../advanced/editor-integration.md).
 

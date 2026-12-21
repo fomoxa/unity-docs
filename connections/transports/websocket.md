@@ -13,7 +13,7 @@ manager.ClientManager.StartConnection("game.example.com", 8080);
 manager.ClientManager.StartConnection("ws://game.example.com:8080/play", 0);
 ```
 
-With a host and a port, the client connects to `ws://<host>:<port><Path>`. With a `ws://` URL, it uses the URL's host, port, path and query and ignores the port argument, and a URL without a port uses port 80.
+With a host and a port, the client connects to `ws://<host>:<port><Path>`. With a `ws://` URL, it uses the URL's host, port, path and query and ignores the port argument, and a URL without a port uses port 80. In a URL, an IPv6 address goes in brackets, as in `ws://[2001:db8::1]:8080/play`.
 
 ## Configuration
 
@@ -33,7 +33,7 @@ With a host and a port, the client connects to `ws://<host>:<port><Path>`. With 
 | Reliability and ordering | Reliable and ordered, like TCP |
 | Frame budget | The largest Fomoxa frame |
 | Messages | One binary WebSocket message per Fomoxa frame. Extensions and subprotocols are not used. |
-| Server | Binds the port on all IPv4 interfaces. A request for another path gets `404 Not Found`, a refused origin `403 Forbidden`, a malformed request `400 Bad Request`, and a version other than 13 `426 Upgrade Required`. |
+| Server | Binds the port on all IPv4 and IPv6 interfaces. A request for another path gets `404 Not Found`, a refused origin `403 Forbidden`, a malformed request `400 Bad Request`, and a version other than 13 `426 Upgrade Required`. |
 | Blocking | Never blocks |
 
 ## TLS and wss://

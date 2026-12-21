@@ -2,7 +2,7 @@
 
 Trang này liệt kê những gì một máy chủ và mạng của nó cần. Hosting, matchmaking và dịch vụ relay không thuộc package.
 
-<figure><img src="../.gitbook/assets/diagrams/deploy-topology.svg" alt="Một client desktop dùng UdpNetworkTransport tới máy server qua UDP ở port 7777, port này phải mở inbound và là entry 0 của một MultiNetworkTransport, trên port truyền vào StartConnection. Một client trình duyệt tải trang qua HTTPS và kết nối bằng wss:// tới một reverse proxy kết thúc TLS, rồi proxy chuyển tiếp ws:// tới entry 1 của server, port 8080 với Path /play. Client tới server qua IPv4, Allowed Origins liệt kê các origin phục vụ trang game, và server với client phải được build từ cùng model, prefab và scene."><figcaption><p>Một server cho cả client desktop lẫn trình duyệt, với các phần mà trang này đề cập.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/diagrams/deploy-topology.svg" alt="Một client desktop dùng UdpNetworkTransport tới máy server qua UDP ở port 7777, port này phải mở inbound và là entry 0 của một MultiNetworkTransport, trên port truyền vào StartConnection. Một client trình duyệt tải trang qua HTTPS và kết nối bằng wss:// tới một reverse proxy kết thúc TLS, rồi proxy chuyển tiếp ws:// tới entry 1 của server, port 8080 với Path /play. Client tới server qua IPv4 hoặc IPv6, Allowed Origins liệt kê các origin phục vụ trang game, và server với client phải được build từ cùng model, prefab và scene."><figcaption><p>Một server cho cả client desktop lẫn trình duyệt, với các phần mà trang này đề cập.</p></figcaption></figure>
 
 ## Port và giao thức <a href="#ports-and-protocols" id="ports-and-protocols"></a>
 
@@ -13,7 +13,7 @@ Trang này liệt kê những gì một máy chủ và mạng của nó cần. H
 | WebSocket | TCP chiều vào | Port truyền vào `StartConnection`, hoặc port của proxy |
 | Nhiều transport | Giao thức của từng mục | Mục đầu tiên trên port truyền vào `StartConnection`, các mục khác trên port đã cấu hình |
 
-Server bind mọi interface IPv4, nên client phải tới server qua IPv4.
+Server nhận IPv4 và IPv6 trên cùng một port. Nhiều firewall và mạng cloud có luật riêng cho từng loại, nên hãy mở port ở cả hai khi có client dùng IPv6. Hãy đưa cho client host name thay vì địa chỉ IP, và chỉ thêm địa chỉ IPv6 vào DNS khi server tới được qua IPv6; [IPv4 và IPv6](../connections/transports/README.md#ipv4-and-ipv6) giải thích client dùng địa chỉ nào.
 
 ## Client trình duyệt <a href="#browser-clients" id="browser-clients"></a>
 

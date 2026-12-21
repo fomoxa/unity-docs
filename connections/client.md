@@ -10,7 +10,7 @@ manager.ClientManager.StartConnection("game.example.com", 7777);
 manager.ClientManager.StopConnection();
 ```
 
-`StartConnection(address, port)` accepts a host name or an IP address. Host names are resolved without blocking the main thread, and IPv4 addresses are tried first. With a WebSocket transport the address may also be a `ws://` URL, as described in [WebSocket](transports/websocket.md). Calling `StartConnection` on a running client throws `the client is already running`.
+`StartConnection(address, port)` accepts a host name or an IP address. Host names are resolved without blocking the main thread, and [IPv4 addresses are tried first](transports/README.md#ipv4-and-ipv6). With a WebSocket transport the address may also be a `ws://` URL, as described in [WebSocket](transports/websocket.md). Calling `StartConnection` on a running client throws `the client is already running`.
 
 On an [encrypted UDP](transports/encrypted-udp.md) transport, the client connects with the grant your login service issued, through `StartConnection(address, port, grant)`. `StartConnection(address, port)` then throws `InvalidOperationException`, and a grant on a transport that does not encrypt throws `ArgumentException`.
 

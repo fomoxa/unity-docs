@@ -23,7 +23,7 @@ Whatever the transport, a host's own client always uses the in-process [loopback
 | Ordering of the transport | None | Ordered | Ordered |
 | Frame budget for bundles | 1200 bytes | Largest Fomoxa frame | Largest Fomoxa frame |
 | Addressing | Host name or IP, and port | Host name or IP, and port | Host name, IP, or `ws://` or `wss://` URL, and port |
-| Server listens on | All IPv4 interfaces | All IPv4 interfaces | All IPv4 interfaces |
+| Server listens on | All IPv4 and IPv6 interfaces | All IPv4 and IPv6 interfaces | All IPv4 and IPv6 interfaces |
 | Encryption | None; [encrypted UDP](encrypted-udp.md) adds it | [Client TLS](tls.md) with Use Tls, through a proxy | [Client TLS](tls.md) for `wss://` URLs, through a proxy |
 
 Encrypted UDP behaves like UDP, with a frame budget of 1175 bytes.
@@ -32,7 +32,22 @@ The package's own channels behave the same on every transport, with `ReliableOrd
 
 ## Non-blocking operation
 
-The package does not create threads. Instead it polls the transport each tick. A client resolves host names with `Dns.GetHostAddressesAsync` and checks the result on later ticks, preferring IPv4 addresses. TCP and WebSocket clients connect with non-blocking sockets and try each resolved address in turn, and listeners accept connections without blocking.
+The package does not create threads. Instead it polls the transport each tick. A client resolves host names with `Dns.GetHostAddressesAsync` and checks the result on later ticks. TCP and WebSocket clients connect with non-blocking sockets, and listeners accept connections without blocking.
+
+## IPv4 and IPv6
+
+A server accepts IPv4 and IPv6 clients on the same port over UDP, encrypted UDP, TCP and WebSocket. When the machine cannot open an IPv6 socket, the server accepts IPv4 only and logs `Fomoxa: the server accepts IPv4 only, because opening the IPv6 socket failed (<error>)`.
+
+A client that connects to a host name with both kinds of address tries IPv4 first:
+
+- TCP and WebSocket clients try each address in turn until one connects.
+- UDP and encrypted UDP clients use the first address that the operating system has a route to. The check sends no packet, so a client does not switch to IPv6 when a firewall on the way drops its IPv4 packets. If no address has a route, the client stops at once with `TransportError` and retries.
+
+In a browser, the browser picks the address.
+
+Give clients a host name instead of an IP address. An IPv4 address such as `203.0.113.10` cannot be reached from a network that only has IPv6, and the package does not translate it. For a host name with an IPv6 address, the client uses that address on such a network.
+
+IPv6 was tested on Windows and Linux. macOS, Android, iOS and networks that translate IPv6 to IPv4 (NAT64) were not tested. In a [cluster](../../deploy/cluster.md), `fomoxa-gateway` and the backend listen on the addresses in their settings, and IPv6 was not tested there either.
 
 ## Choosing a transport
 
