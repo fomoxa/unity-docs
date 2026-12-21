@@ -208,15 +208,15 @@ Code C# của game trong các thư mục này giảm từ 1237 xuống 961 dòng
 Bạn cần .NET 8 SDK trên Windows x64 hoặc Linux x64. Clone ba repository cạnh nhau, hai package ở đúng tag mà `Packages/manifest.json` của Red Runner cài:
 
 ```
-git clone --branch 0.11.0 https://github.com/fomoxa/com.fomoxa.networking.git
-git clone --branch 0.7.1 https://github.com/fomoxa/networking-rapier.git
+git clone --branch 0.11.1 https://github.com/fomoxa/com.fomoxa.networking.git
+git clone --branch 0.7.2 https://github.com/fomoxa/networking-rapier.git
 git clone https://github.com/fomoxa/RedRunner.git
 ```
 
-Sau đó khởi động server từ thư mục `RedRunner`:
+Sau đó khởi động server từ thư mục `RedRunner/Server~`, nơi [`global.json` riêng của nó](../../../console-server/project.md#the-net-sdk-version) có hiệu lực:
 
 ```
-dotnet run --project Server~ -c Release -- -port 7777 -logFile server.log
+dotnet run -c Release -- -port 7777 -logFile server.log
 ```
 
 Log hiện `[RedRunner] level seed <seed>`, rồi `server listening on port 7777`. Khởi động game trong Unity Editor hoặc bản build player, nhập địa chỉ server trên màn hình bắt đầu và bấm Play. Khi các package ở chỗ khác, hãy truyền thư mục của chúng bằng đường dẫn tuyệt đối với `-p:Core=<folder>` và `-p:Rapier=<folder>`.
@@ -246,4 +246,4 @@ Commit: 39d292a
 Message: Move the online game to the Fomoxa server API: shared NetworkPlayer and NetworkLevel, Server~ reduced to its entry point, AOT Dockerfile and play-docker checks
 ```
 
-Xem [`39d292a`](https://github.com/fomoxa/RedRunner/commit/39d292a8efc627fc9b4f33231e8c39952daa470f) trên GitHub. Commit sau nó chuyển `Packages/manifest.json` từ thư mục package cục bộ sang tag `0.9.0` và `0.6.0`. Một commit sau nữa chuyển manifest sang tag `0.11.0` và `0.7.1`. Trong `Server~/Program.cs`, commit đó cũng thay `Body2D`, đã bị bỏ khỏi `PrefabOptions` ở 0.10.0, bằng `Bodies = new PrefabBodies(body2D: PlayerBody(catalogue.Player))`; xem [nâng cấp từ 0.9.0](../../../release-notes.md#upgrading-from-090). Đây là bước cuối của ví dụ.
+Xem [`39d292a`](https://github.com/fomoxa/RedRunner/commit/39d292a8efc627fc9b4f33231e8c39952daa470f) trên GitHub. Commit sau nó chuyển `Packages/manifest.json` từ thư mục package cục bộ sang tag `0.9.0` và `0.6.0`. Một commit sau nữa chuyển manifest sang tag `0.11.0` và `0.7.1`. Trong `Server~/Program.cs`, commit đó cũng thay `Body2D`, đã bị bỏ khỏi `PrefabOptions` ở 0.10.0, bằng `Bodies = new PrefabBodies(body2D: PlayerBody(catalogue.Player))`; xem [nâng cấp từ 0.9.0](../../../release-notes.md#upgrading-from-090). Commit tiếp theo chuyển manifest sang tag `0.11.1` và `0.7.2` và chuẩn bị project cho Unity 7: thêm `Server~/global.json` và xoá `Assets/SaveGameFree`, thư viện mà bản online không còn dùng và không biên dịch được trên Unity 7. Đây là bước cuối của ví dụ.
