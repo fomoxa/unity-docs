@@ -202,4 +202,4 @@ With a [`MultiNetworkTransport`](multi-transport.md), a client connects through 
 
 The encryption keeps frames secret and detects any change to them. The session id and the size and timing of datagrams stay visible, and a flood of datagrams still reaches the server.
 
-The encryption runs on BouncyCastle because `AesGcm` does not work under Unity's Mono. Unity moves to CoreCLR from Unity 6.8, and the version of the package for Unity on CoreCLR will use .NET's `AesGcm` ([requirements](../../getting-started/installation.md#requirements)).
+The encryption runs on BouncyCastle, because .NET's `AesGcm` does not work under Unity 6's Mono or in Unity 7 WebGL builds ([requirements](../../getting-started/installation.md#requirements)).

@@ -27,7 +27,7 @@ The package ships the console implementation as source in `Standalone~`, a folde
 
 ## Requirements
 
-- The .NET 8 SDK or later.
+- The .NET 8 SDK, or a later SDK together with the .NET 8 runtime.
 - A Unity project with `com.fomoxa.networking` that has generated its code and exported its [scene files](../advanced/editor-integration.md#scene-files). The Editor writes `FomoxaStamp.cs` into the generated folder when it exports them; the console project does not build without it.
 - A copy of `com.fomoxa.networking` on disk at the same version as the Unity project, such as a clone of its Git repository at the release tag. The console implementation builds into `Build~` inside that folder, so the folder must be writable.
 - C# 9. Core and the server API are written for the C# version that Unity compiles, so the console project uses `LangVersion` 9.0.

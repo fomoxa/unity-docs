@@ -100,4 +100,4 @@ After the handshake, TLS errors and a close from the server end the session like
 - The server does not do TLS. Put a proxy or an ingress that terminates TLS in front of it, as [deployment](../../deploy/deployment.md) describes.
 - The client does not resume TLS sessions, so every connection runs a full handshake.
 - UDP is encrypted with [encrypted UDP](encrypted-udp.md), not with TLS.
-- The package checks certificates itself because `X509Chain` has no root store under Unity's Mono. Unity moves to CoreCLR from Unity 6.8, and the version of the package for Unity on CoreCLR will check certificates with .NET's `X509Chain` ([requirements](../../getting-started/installation.md#requirements)).
+- The package checks certificates itself because `X509Chain` has no root store under Unity's Mono. Unity 7 moves scripts to CoreCLR, and a later version of the package will check certificates there with .NET's `X509Chain` ([requirements](../../getting-started/installation.md#requirements)).

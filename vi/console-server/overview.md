@@ -27,7 +27,7 @@ Package đóng gói bản console dưới dạng mã nguồn trong `Standalone~`
 
 ## Yêu cầu <a href="#requirements" id="requirements"></a>
 
-- .NET 8 SDK trở lên.
+- .NET 8 SDK, hoặc SDK mới hơn kèm runtime .NET 8.
 - Một project Unity có `com.fomoxa.networking`, đã sinh code và xuất [scene file](../advanced/editor-integration.md#scene-files). Editor ghi `FomoxaStamp.cs` vào thư mục code sinh ra khi xuất scene file; thiếu file này thì project console không build được.
 - Một bản `com.fomoxa.networking` trên đĩa, cùng phiên bản với project Unity, ví dụ bản clone repo Git của nó ở tag phát hành. Bản console được build vào `Build~` bên trong thư mục đó, nên thư mục phải ghi được.
 - C# 9. Core và API server được viết cho phiên bản C# mà Unity biên dịch, nên project console dùng `LangVersion` 9.0.

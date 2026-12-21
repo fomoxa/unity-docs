@@ -170,7 +170,7 @@ namespace MyGame.Server
 
 `ServerRunnerOptions.Parse` reads `-port` and `-logFile` from the command line. `FomoxaAdapters.RegisterAll` registers the generated codecs, which a Unity project does through `FomoxaUnityRegistration`. The `ServerRunner` constructor creates the `NetworkManager`, the prefab registration tells it how to build a player, and the connection handler spawns one player per client, as the tutorial's launcher does. `Run` starts the server and returns its exit code when the server stops.
 
-Run it with `dotnet run --project Server~ -c Release`, start a client from the tutorial, and click **Jump**: the capsule moves up and the Console of the client logs the new count, as with the Unity server.
+Run it with `dotnet run -c Release` in `Server~`, start a client from the tutorial, and click **Jump**: the capsule moves up and the Console of the client logs the new count, as with the Unity server.
 
 ### ServerRunnerOptions
 

@@ -120,6 +120,22 @@ Thông báo `<Type> registers an input model, but its NetworkManager uses the Va
 
 `Fomoxa dropped message 0x... (N bytes) to peer <id>: TooLarge` nghĩa là một message đơn lẻ không vừa transport. `Fomoxa dropped N received bytes from peer <id>: a message bundle, or a model in it, could not be read` nghĩa là một bundle nhận được không decode được. Cả hai cảnh báo được log mặc định và có thể tắt bằng Log Send Dropped và Log Receive Dropped, còn [debug](../advanced/debugging.md) chỉ cách subscribe vào chính các event này.
 
+## Build WebGL hỏng trên Unity 7 <a href="#webgl-build-fails-on-unity-7" id="webgl-build-fails-on-unity-7"></a>
+
+Với package phiên bản 0.11.0 trở về trước, build WebGL trên Unity 7 dừng ở `il2cpp.exe` với `Found a method reference we cannot resolve to a method definition: System.Security.Cryptography.ECParameters System.Security.Cryptography.ECDsa::ExportParameters(System.Boolean)`. Lời gọi đó nằm trong thư viện BouncyCastle đi kèm package. Bước cắt mã làm lớp `ECDsa` của .NET không còn hàm nào của chính nó, và `il2cpp.exe` không tìm ra hàm được gọi.
+
+Hãy cập nhật package. Các phiên bản sau giữ lại một hàm của `ECDsa` khi build trên Unity 7. Nếu phải ở lại 0.11.0, lưu nội dung này thành `Assets/link.xml`, hoặc thêm phần tử `assembly` của nó vào file bạn đang có:
+
+```xml
+<linker>
+  <assembly fullname="System.Security.Cryptography">
+    <type fullname="System.Security.Cryptography.ECDsa">
+      <method name="Create" />
+    </type>
+  </assembly>
+</linker>
+```
+
 ## Bản build WebGL không kết nối được <a href="#webgl-build-fails-to-connect" id="webgl-build-fails-to-connect"></a>
 
 `UdpNetworkTransport cannot run in a browser` hoặc `TcpNetworkTransport cannot run in a browser` nghĩa là bản build dùng sai transport: build WebGL cần `WebSocketNetworkTransport`, dùng riêng hoặc đặt trong `MultiNetworkTransport`. `a server cannot listen in a browser; WebGL builds are clients only` nghĩa là bản build đã cố khởi động server hoặc host, điều mà build WebGL không làm được. Xem [WebGL](../deploy/webgl.md).

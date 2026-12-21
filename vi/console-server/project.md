@@ -16,6 +16,7 @@ MyGame/                       the Unity project
     Server~/                  the console project
         MyGame.Server.csproj
         Program.cs
+        global.json
 ```
 
 Unity bỏ qua thư mục có tên kết thúc bằng `~`, nên `Server~` bên trong project Unity không bị import và các thư mục `bin`, `obj` của nó không làm phiền Editor. Hãy checkout bản clone của package ở tag của phiên bản mà project Unity dùng, và chuyển sang tag mới khi bạn cập nhật package trong Unity.
@@ -66,6 +67,23 @@ File props thêm:
 - `LangVersion` 9.0 và tắt `Nullable`, trừ khi project của bạn tự đặt;
 - assembly Rapier và thư viện native của nó khi bạn đặt `FomoxaRapier`, như mô tả trong [physics](physics.md#adding-rapier-to-the-project).
 
+## Phiên bản .NET SDK <a href="#the-net-sdk-version" id="the-net-sdk-version"></a>
+
+Lưu nội dung này thành `Server~/global.json`:
+
+```json
+{
+  "sdk": {
+    "version": "8.0.100",
+    "rollForward": "latestMajor"
+  }
+}
+```
+
+`dotnet` lấy phiên bản SDK từ `global.json` trong thư mục hiện tại, hoặc trong thư mục cha gần nhất có file này. Unity 7 ghi một `global.json` ở gốc project Unity để ghim phiên bản SDK của Editor, và ghi lại mỗi khi mở project. Trên máy không có SDK đó, lệnh `dotnet` chạy trong project dừng với `A compatible .NET SDK was not found`.
+
+Khi có file riêng, project console build được với mọi SDK từ 8.0.100 trở lên. File này chỉ có tác dụng với lệnh chạy trong `Server~`, nên hãy chuyển vào thư mục đó trước khi build, cả trên Unity 6.
+
 ## Code sinh ra <a href="#generated-code" id="generated-code"></a>
 
 Project console biên dịch code mà Unity Editor đã sinh, nên hãy build nó sau khi Editor đã chạy. File sinh ra `FomoxaUnityRegistration.cs` không biên dịch ra gì khi ở ngoài Unity, nên `Main` tự gọi `FomoxaAdapters.RegisterAll`, như trang [viết server](runtime.md#the-program) cho thấy.
@@ -92,19 +110,20 @@ Code như vậy không được dùng `UnityEngine` và phải viết bằng C# 
 ## Build và chạy <a href="#building-and-running" id="building-and-running"></a>
 
 ```
-dotnet run --project Server~ -c Release
+cd Server~
+dotnet run -c Release
 ```
 
-Server in `server listening on port 7777` khi bắt đầu nhận kết nối. Nếu package ở chỗ khác, hãy truyền thư mục của nó: `dotnet run --project Server~ -c Release -p:Core=/path/to/com.fomoxa.networking`. Tham số đặt sau `--` được chuyển cho server: `-port <number>` đặt cổng và `-logFile <path>` ghi log vào file, như mô tả trong [chương trình](runtime.md#the-program).
+Server in `server listening on port 7777` khi bắt đầu nhận kết nối. Nếu package ở chỗ khác, hãy truyền thư mục của nó: `dotnet run -c Release -p:Core=/path/to/com.fomoxa.networking`. Tham số đặt sau `--` được chuyển cho server: `-port <number>` đặt cổng và `-logFile <path>` ghi log vào file, như mô tả trong [chương trình](runtime.md#the-program).
 
 Mỗi khi model, prefab hay scene thay đổi trong Unity, hãy để Editor sinh code và xuất scene file, rồi build lại project console. Server và client có model khác nhau, ngoài trường hợp chỉ thêm trường ở cuối, sẽ hỏng handshake với `SchemaConflict`.
 
 ## Phát hành <a href="#publishing" id="publishing"></a>
 
-Bản console của API server trim được và biên dịch được bằng Native AOT, cho ra một file thực thi chạy được trên máy không có .NET runtime:
+Bản console của API server trim được và biên dịch được bằng Native AOT, cho ra một file thực thi chạy được trên máy không có .NET runtime. Trong `Server~`, chạy:
 
 ```
-dotnet publish Server~ -c Release -p:PublishAot=true -o publish
+dotnet publish -c Release -p:PublishAot=true -o bin/publish
 ```
 
 Native AOT cần bộ công cụ C của nền tảng, ví dụ `clang` và `zlib1g-dev` trên Debian hoặc Ubuntu. Một image container có thể làm việc này trong một build stage. Lưu nội dung sau thành `MyGame/Server~/Dockerfile`:

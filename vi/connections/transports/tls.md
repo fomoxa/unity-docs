@@ -100,4 +100,4 @@ Sau bước bắt tay, lỗi TLS và việc server đóng kết nối kết thú
 - Server không làm TLS. Hãy đặt phía trước nó một proxy hoặc ingress kết thúc TLS, như [triển khai](../../deploy/deployment.md) mô tả.
 - Client không nối lại session TLS cũ, nên mỗi kết nối chạy đủ bước bắt tay.
 - UDP được mã hóa bằng [UDP mã hóa](encrypted-udp.md), không bằng TLS.
-- Package tự kiểm chứng chỉ vì `X509Chain` không có kho chứng chỉ gốc trên Mono của Unity. Unity chuyển sang CoreCLR từ Unity 6.8, và phiên bản của package dành cho Unity chạy trên CoreCLR sẽ kiểm chứng chỉ bằng `X509Chain` của .NET ([yêu cầu](../../getting-started/installation.md#requirements)).
+- Package tự kiểm chứng chỉ vì `X509Chain` không có kho chứng chỉ gốc trên Mono của Unity. Unity 7 chuyển script sang CoreCLR, và một phiên bản sau của package sẽ kiểm chứng chỉ ở đó bằng `X509Chain` của .NET ([yêu cầu](../../getting-started/installation.md#requirements)).

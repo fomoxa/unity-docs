@@ -16,6 +16,7 @@ MyGame/                       the Unity project
     Server~/                  the console project
         MyGame.Server.csproj
         Program.cs
+        global.json
 ```
 
 A folder whose name ends in `~` is ignored by Unity, so `Server~` inside the Unity project does not get imported and its `bin` and `obj` folders do not disturb the Editor. Check out the package clone at the tag of the version that the Unity project uses, and move it to the next tag when you update the package in Unity.
@@ -66,6 +67,23 @@ The props file adds:
 - `LangVersion` 9.0 and `Nullable` disabled, unless your project sets them;
 - the Rapier assembly and its native library when you set `FomoxaRapier`, as described in [physics](physics.md#adding-rapier-to-the-project).
 
+## The .NET SDK version
+
+Save this as `Server~/global.json`:
+
+```json
+{
+  "sdk": {
+    "version": "8.0.100",
+    "rollForward": "latestMajor"
+  }
+}
+```
+
+`dotnet` reads the SDK version from the `global.json` in the current folder or in the nearest parent folder that has one. Unity 7 writes a `global.json` to the root of the Unity project that pins the SDK version of the Editor, and writes it again when it opens the project. On a machine without that SDK, a `dotnet` command that runs in the project stops with `A compatible .NET SDK was not found`.
+
+With its own file, the console project builds with any SDK from 8.0.100 on. The file only applies to commands that run in `Server~`, so change to that folder before you build, on Unity 6 too.
+
 ## Generated code
 
 The console project compiles the code that the Unity Editor generated, so build it after the Editor has run. The generated `FomoxaUnityRegistration.cs` compiles to nothing outside Unity, so `Main` calls `FomoxaAdapters.RegisterAll` itself, as [writing the server](runtime.md#the-program) shows.
@@ -92,19 +110,20 @@ Such code must not use `UnityEngine` and must be written in C# 9.
 ## Building and running
 
 ```
-dotnet run --project Server~ -c Release
+cd Server~
+dotnet run -c Release
 ```
 
-The server writes `server listening on port 7777` when it accepts connections. With the package elsewhere, pass its folder: `dotnet run --project Server~ -c Release -p:Core=/path/to/com.fomoxa.networking`. Arguments after `--` go to the server: `-port <number>` sets the port and `-logFile <path>` writes the log to a file, as described in [the program](runtime.md#the-program).
+The server writes `server listening on port 7777` when it accepts connections. With the package elsewhere, pass its folder: `dotnet run -c Release -p:Core=/path/to/com.fomoxa.networking`. Arguments after `--` go to the server: `-port <number>` sets the port and `-logFile <path>` writes the log to a file, as described in [the program](runtime.md#the-program).
 
 Each time the models, prefabs or scenes change in Unity, let the Editor generate the code and export the scene files, then build the console project again. A server and a client whose models differ other than by fields added at the end fail the handshake with `SchemaConflict`.
 
 ## Publishing
 
-The console implementation of the server API can be trimmed and compiled with Native AOT, which gives an executable that runs on a machine without the .NET runtime:
+The console implementation of the server API can be trimmed and compiled with Native AOT, which gives an executable that runs on a machine without the .NET runtime. In `Server~`, run:
 
 ```
-dotnet publish Server~ -c Release -p:PublishAot=true -o publish
+dotnet publish -c Release -p:PublishAot=true -o bin/publish
 ```
 
 Native AOT needs the platform's C toolchain, for example `clang` and `zlib1g-dev` on Debian or Ubuntu. A container image can do this in a build stage. Save this as `MyGame/Server~/Dockerfile`:

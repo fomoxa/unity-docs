@@ -120,6 +120,22 @@ The message `<Type> registers an input model, but its NetworkManager uses the Va
 
 `Fomoxa dropped message 0x... (N bytes) to peer <id>: TooLarge` means a single message did not fit the transport. `Fomoxa dropped N received bytes from peer <id>: a message bundle, or a model in it, could not be read` means a received bundle failed to decode. Both warnings are logged by default and can be turned off with Log Send Dropped and Log Receive Dropped, and [debugging](../advanced/debugging.md) shows how to subscribe to the same events.
 
+## WebGL build fails on Unity 7
+
+With package version 0.11.0 or earlier, a WebGL build on Unity 7 stops in `il2cpp.exe` with `Found a method reference we cannot resolve to a method definition: System.Security.Cryptography.ECParameters System.Security.Cryptography.ECDsa::ExportParameters(System.Boolean)`. The call comes from the BouncyCastle library that ships in the package. Code stripping leaves .NET's `ECDsa` class without a method of its own, and `il2cpp.exe` then fails to resolve the call.
+
+Update the package. Later versions keep one method of `ECDsa` during a Unity 7 build. To stay on 0.11.0, save this as `Assets/link.xml`, or add its `assembly` element to the file you have:
+
+```xml
+<linker>
+  <assembly fullname="System.Security.Cryptography">
+    <type fullname="System.Security.Cryptography.ECDsa">
+      <method name="Create" />
+    </type>
+  </assembly>
+</linker>
+```
+
 ## WebGL build fails to connect
 
 `UdpNetworkTransport cannot run in a browser` or `TcpNetworkTransport cannot run in a browser` means the build uses the wrong transport: a WebGL build needs a `WebSocketNetworkTransport`, alone or inside a `MultiNetworkTransport`. `a server cannot listen in a browser; WebGL builds are clients only` means the build tried to start a server or a host, which a WebGL build cannot do. See [WebGL](../deploy/webgl.md).

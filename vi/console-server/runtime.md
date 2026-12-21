@@ -170,7 +170,7 @@ namespace MyGame.Server
 
 `ServerRunnerOptions.Parse` đọc `-port` và `-logFile` từ dòng lệnh. `FomoxaAdapters.RegisterAll` đăng ký các codec được sinh, việc mà project Unity làm qua `FomoxaUnityRegistration`. Hàm dựng `ServerRunner` tạo `NetworkManager`, phần đăng ký prefab cho nó biết cách dựng một player, và handler kết nối spawn một player cho mỗi client, như launcher của tutorial. `Run` khởi động server và trả về exit code khi server dừng.
 
-Chạy bằng `dotnet run --project Server~ -c Release`, mở một client của tutorial và bấm **Jump**: capsule đi lên và Console của client in số lần nhảy mới, như với server Unity.
+Chạy `dotnet run -c Release` trong `Server~`, mở một client của tutorial và bấm **Jump**: capsule đi lên và Console của client in số lần nhảy mới, như với server Unity.
 
 ### ServerRunnerOptions <a href="#serverrunneroptions" id="serverrunneroptions"></a>
 
