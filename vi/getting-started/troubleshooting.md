@@ -124,7 +124,7 @@ Thông báo `<Type> registers an input model, but its NetworkManager uses the Va
 
 Với package phiên bản 0.11.0 trở về trước, build WebGL trên Unity 7 dừng ở `il2cpp.exe` với `Found a method reference we cannot resolve to a method definition: System.Security.Cryptography.ECParameters System.Security.Cryptography.ECDsa::ExportParameters(System.Boolean)`. Lời gọi đó nằm trong thư viện BouncyCastle đi kèm package. Bước cắt mã làm lớp `ECDsa` của .NET không còn hàm nào của chính nó, và `il2cpp.exe` không tìm ra hàm được gọi.
 
-Hãy cập nhật package. Các phiên bản sau giữ lại một hàm của `ECDsa` khi build trên Unity 7. Nếu phải ở lại 0.11.0, lưu nội dung này thành `Assets/link.xml`, hoặc thêm phần tử `assembly` của nó vào file bạn đang có:
+Hãy cập nhật package lên phiên bản 0.11.1 hoặc mới hơn. Từ phiên bản đó, package giữ lại một hàm của `ECDsa` khi build trên Unity 7. Nếu phải ở lại 0.11.0, lưu nội dung này thành `Assets/link.xml`, hoặc thêm phần tử `assembly` của nó vào file bạn đang có:
 
 ```xml
 <linker>

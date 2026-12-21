@@ -124,7 +124,7 @@ The message `<Type> registers an input model, but its NetworkManager uses the Va
 
 With package version 0.11.0 or earlier, a WebGL build on Unity 7 stops in `il2cpp.exe` with `Found a method reference we cannot resolve to a method definition: System.Security.Cryptography.ECParameters System.Security.Cryptography.ECDsa::ExportParameters(System.Boolean)`. The call comes from the BouncyCastle library that ships in the package. Code stripping leaves .NET's `ECDsa` class without a method of its own, and `il2cpp.exe` then fails to resolve the call.
 
-Update the package. Later versions keep one method of `ECDsa` during a Unity 7 build. To stay on 0.11.0, save this as `Assets/link.xml`, or add its `assembly` element to the file you have:
+Update the package to 0.11.1 or later, which keeps one method of `ECDsa` during a Unity 7 build. To stay on 0.11.0, save this as `Assets/link.xml`, or add its `assembly` element to the file you have:
 
 ```xml
 <linker>

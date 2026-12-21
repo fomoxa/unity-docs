@@ -1,5 +1,34 @@
 # Release notes
 
+## 0.11.1
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.11.1 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.11.1` |
+| `com.fomoxa.rpc` | 0.1.15; needs `com.fomoxa.networking` 0.11.1 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.15` |
+| `com.fomoxa.networking.rapier` | 0.7.2; needs `com.fomoxa.networking` 0.11.1 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.2` |
+| `com.fomoxa.networking.steam` | 0.1.10; needs `com.fomoxa.networking` 0.11.1 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.10` |
+
+`Fomoxa.Backend.Templates` 0.1.1 and the directory and gateway at tag `0.2.0` have no new version.
+
+### Upgrading from 0.11.0
+
+Update `com.fomoxa.rpc` to 0.1.15, `com.fomoxa.networking.rapier` to 0.7.2 and `com.fomoxa.networking.steam` to 0.1.10 together with the package. Only the package version they accept changed, and the older versions report an error with the 0.11.1 package.
+
+Your code does not change. The Editor rewrites `FomoxaStamp.cs` with the new package version; commit it, or a console build fails with `FOMOXA035`. The messages of the package are the same as in 0.11.0, so builds of the two versions pass each other's handshake. Mixed versions were not tested.
+
+### Fixed
+
+- A WebGL build on Unity 7 stopped in `il2cpp.exe` with an error about `ECDsa::ExportParameters`. During a build on Unity 7, the package now keeps one method of .NET's `ECDsa` class, which avoids the error. An `Assets/link.xml` that you added only for this error is no longer needed. [Troubleshooting](getting-started/troubleshooting.md#webgl-build-fails-on-unity-7) has the full message and the fix for 0.11.0.
+
+### Unity 7
+
+The package was tested with the Unity 7 beta 7000.0.0b2 on Windows: the EditMode tests, and a WebGL build that connected from the browser with and without encryption. Android, iOS, macOS and Linux were not tested on Unity 7.
+
+Unity 7 writes a `global.json` to the root of the project, which can stop the `dotnet` commands of a console server inside the project. Give the console project [its own `global.json`](console-server/project.md#the-net-sdk-version).
+
 ## 0.11.0
 
 This release ships these parts together:

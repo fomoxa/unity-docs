@@ -1,5 +1,34 @@
 # Ghi chú phát hành
 
+## 0.11.1 <a href="#0111" id="0111"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.11.1 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.11.1` |
+| `com.fomoxa.rpc` | 0.1.15; cần `com.fomoxa.networking` 0.11.1 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.15` |
+| `com.fomoxa.networking.rapier` | 0.7.2; cần `com.fomoxa.networking` 0.11.1 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.2` |
+| `com.fomoxa.networking.steam` | 0.1.10; cần `com.fomoxa.networking` 0.11.1 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.10` |
+
+`Fomoxa.Backend.Templates` 0.1.1, directory và gateway ở tag `0.2.0` không có phiên bản mới.
+
+### Nâng cấp từ 0.11.0 <a href="#upgrading-from-0110" id="upgrading-from-0110"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.15, `com.fomoxa.networking.rapier` lên 0.7.2 và `com.fomoxa.networking.steam` lên 0.1.10 cùng lúc với package. Ba gói này chỉ đổi phiên bản package mà chúng nhận, và các phiên bản cũ báo lỗi với package 0.11.1.
+
+Code của bạn không phải đổi. Editor ghi lại `FomoxaStamp.cs` với phiên bản package mới; hãy commit file này, nếu không bản build console báo `FOMOXA035`. Các message của package giống 0.11.0, nên build của hai phiên bản qua được handshake của nhau. Chưa thử nối hai phiên bản khác nhau.
+
+### Sửa lỗi <a href="#fixed" id="fixed"></a>
+
+- Build WebGL trên Unity 7 dừng ở `il2cpp.exe` với lỗi về `ECDsa::ExportParameters`. Khi build trên Unity 7, package giờ giữ lại một hàm của lớp `ECDsa` trong .NET, nhờ đó tránh được lỗi. Nếu bạn thêm `Assets/link.xml` chỉ vì lỗi này thì không cần nó nữa. [Xử lý sự cố](getting-started/troubleshooting.md#webgl-build-fails-on-unity-7) có nguyên văn thông báo và cách sửa cho 0.11.0.
+
+### Unity 7 <a href="#unity-7" id="unity-7"></a>
+
+Package đã được kiểm với bản beta 7000.0.0b2 của Unity 7 trên Windows: các test EditMode, và một bản build WebGL kết nối từ trình duyệt, có và không có mã hóa. Android, iOS, macOS và Linux chưa được kiểm trên Unity 7.
+
+Unity 7 ghi một `global.json` ở gốc project, và file này có thể chặn các lệnh `dotnet` của server console nằm trong project. Hãy đặt cho project console [một `global.json` riêng](console-server/project.md#the-net-sdk-version).
+
 ## 0.11.0 <a href="#0110" id="0110"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:
