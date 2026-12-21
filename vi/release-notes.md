@@ -1,5 +1,41 @@
 # Ghi chú phát hành
 
+## 0.11.2 <a href="#0112" id="0112"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.11.2 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.11.2` |
+| `com.fomoxa.rpc` | 0.1.16; cần `com.fomoxa.networking` 0.11.2 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.16` |
+| `com.fomoxa.networking.rapier` | 0.7.3; cần `com.fomoxa.networking` 0.11.2 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.3` |
+| `com.fomoxa.networking.steam` | 0.1.11; cần `com.fomoxa.networking` 0.11.2 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.11` |
+
+`Fomoxa.Backend.Templates` 0.1.1, directory và gateway ở tag `0.2.0` không có phiên bản mới.
+
+### Nâng cấp từ 0.11.1 <a href="#upgrading-from-0111" id="upgrading-from-0111"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.16, `com.fomoxa.networking.rapier` lên 0.7.3 và `com.fomoxa.networking.steam` lên 0.1.11 cùng lúc với package. Ba gói này chỉ đổi phiên bản package mà chúng nhận, và các phiên bản cũ báo lỗi với package 0.11.2.
+
+Code của bạn không phải đổi. Editor ghi lại `FomoxaStamp.cs` với phiên bản package mới; hãy commit file này, nếu không bản build console báo `FOMOXA035`. Các message của package giống 0.11.1, nên build của hai phiên bản qua được handshake của nhau. Chưa thử nối hai phiên bản khác nhau.
+
+### Server giờ lắng nghe cả trên IPv6 <a href="#servers-now-listen-on-ipv6" id="servers-now-listen-on-ipv6"></a>
+
+Sau khi cập nhật, server dùng UDP, UDP mã hóa, TCP hay WebSocket cũng nhận client qua IPv6, trên cùng số port như trước. Firewall chỉ có luật IPv4 không lọc lưu lượng đó. Trước khi cập nhật một server công khai, hãy xem lại luật firewall của nó cho IPv6, rồi mở hoặc chặn port ở đó. Package không có tùy chọn tắt IPv6; để server chỉ nhận IPv4, hãy chặn port đó cho IPv6 hoặc tắt IPv6 trên máy.
+
+Server UDP mã hóa giờ không khởi động được khi một chương trình khác đã dùng port của nó trên IPv6. Các transport còn lại chỉ nhận IPv4 trong trường hợp đó và ghi log.
+
+IPv6 đã được kiểm trên Windows và Linux. macOS, Android, iOS, các mạng chuyển IPv6 sang IPv4 (NAT64), và IPv6 qua `fomoxa-gateway` và backend chưa được kiểm.
+
+### Bổ sung <a href="#added" id="added"></a>
+
+- Server nhận client IPv4 và IPv6 trên một port. Xem [IPv4 và IPv6](connections/transports/README.md#ipv4-and-ipv6).
+
+### Sửa lỗi <a href="#fixed" id="fixed"></a>
+
+- Client UDP hay UDP mã hóa luôn dùng địa chỉ đầu tiên của host name, nên không kết nối được từ mạng chỉ có IPv6 khi tên đó còn có địa chỉ IPv4. Giờ nó dùng địa chỉ đầu tiên mà hệ điều hành có đường đi tới. Nếu không địa chỉ nào có đường đi, client dừng ngay với `TransportError`.
+- Server dùng `MultiNetworkTransport` giữ lại vài byte cho mỗi kết nối nó đã nhận, tới khi server dừng.
+
 ## 0.11.1 <a href="#0111" id="0111"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:

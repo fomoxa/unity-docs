@@ -1,5 +1,41 @@
 # Release notes
 
+## 0.11.2
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.11.2 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.11.2` |
+| `com.fomoxa.rpc` | 0.1.16; needs `com.fomoxa.networking` 0.11.2 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.16` |
+| `com.fomoxa.networking.rapier` | 0.7.3; needs `com.fomoxa.networking` 0.11.2 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.3` |
+| `com.fomoxa.networking.steam` | 0.1.11; needs `com.fomoxa.networking` 0.11.2 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.11` |
+
+`Fomoxa.Backend.Templates` 0.1.1 and the directory and gateway at tag `0.2.0` have no new version.
+
+### Upgrading from 0.11.1
+
+Update `com.fomoxa.rpc` to 0.1.16, `com.fomoxa.networking.rapier` to 0.7.3 and `com.fomoxa.networking.steam` to 0.1.11 together with the package. Only the package version they accept changed, and the older versions report an error with the 0.11.2 package.
+
+Your code does not change. The Editor rewrites `FomoxaStamp.cs` with the new package version; commit it, or a console build fails with `FOMOXA035`. The messages of the package are the same as in 0.11.1, so builds of the two versions pass each other's handshake. Mixed versions were not tested.
+
+### Servers now listen on IPv6
+
+After the update, a server that uses UDP, encrypted UDP, TCP or WebSocket also accepts clients over IPv6, on the same port number as before. A firewall that only has IPv4 rules does not filter that traffic. Before you update a public server, check its IPv6 firewall rules, and open or block the port there. The package has no setting to turn IPv6 off; to keep a server on IPv4 only, block the port for IPv6 or turn off IPv6 on the machine.
+
+An encrypted UDP server now fails to start when another program already uses its port over IPv6. The other transports accept IPv4 only in that case and log it.
+
+IPv6 was tested on Windows and Linux. macOS, Android, iOS, networks that translate IPv6 to IPv4 (NAT64), and IPv6 through `fomoxa-gateway` and the backend were not tested.
+
+### Added
+
+- Servers accept IPv4 and IPv6 clients on one port. See [IPv4 and IPv6](connections/transports/README.md#ipv4-and-ipv6).
+
+### Fixed
+
+- A UDP or encrypted UDP client always used the first address of a host name, so it could not connect from a network that only has IPv6 when the name also had an IPv4 address. It now uses the first address that the operating system has a route to. If no address has a route, it stops at once with `TransportError`.
+- A server that uses `MultiNetworkTransport` kept a few bytes for every connection it had accepted until it stopped.
+
 ## 0.11.1
 
 This release ships these parts together:

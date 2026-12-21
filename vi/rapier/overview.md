@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Package | `com.fomoxa.networking.rapier` 0.7.2 |
-| Yêu cầu | `com.fomoxa.networking` 0.11.1 |
+| Package | `com.fomoxa.networking.rapier` 0.7.3 |
+| Yêu cầu | `com.fomoxa.networking` 0.11.2 |
 | Unity | 6000.5 trở lên |
 | Nền tảng | Windows x64 và arm64, Linux x64 và arm64, macOS, Android `arm64-v8a` và `armeabi-v7a`, iOS, Web; xem [cài đặt](setup.md#platforms) |
 | Rapier | `rapier3d` và `rapier2d` 0.36.0, build với `enhanced-determinism` |
