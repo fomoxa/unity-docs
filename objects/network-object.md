@@ -26,12 +26,13 @@ Put a `NetworkObject` on the root of every prefab that the server spawns, such a
 | Explicit Prefab Id | off | Keeps a hand-written Prefab Id instead of the one derived from the GUID |
 | Scene Object Id | assigned | The id of an object placed in a scene. The Editor fills it when the scene is saved. Prefab assets have 0. |
 | Despawn With Owner | on | The server despawns the object when its owner disconnects. Off: the object stays and becomes owned by the server. |
-| Visibility | Rule | `Rule`: the `NetworkManager`'s Observer Rule decides. `Everyone`: every client observes it. `OwnerOnly`: only the owner does. See [observers](observers.md). |
+| Visibility | Rule | `Rule`: the Observer Rules of the object decide, or the `NetworkManager`'s Observer Rule when that list is empty. `Everyone`: every client observes it. `OwnerOnly`: only the owner does. See [observers](observers.md). |
+| Observer Rules | empty | The object's own observer rules. When the list is not empty, it replaces the `NetworkManager`'s Observer Rule for this object. See [rules of one object](observers.md#rules-of-one-object). |
 | Pooled | off | Instances of this prefab are kept in a pool on the server and on the clients instead of being destroyed. See [built-in pool](spawning.md#built-in-pool). |
 | Warmup Count | 0 | How many pooled instances each side creates in advance |
 | Lag Compensated | off | The server keeps a history of this object's pose for [lag compensation](../physics/lag-compensation.md) |
 
-`DespawnWithOwner`, `Visibility` and `LagCompensated` can also be set from code, and the server reads their current values at the moment it needs them. After you change `Visibility` on a spawned object, call `ServerManager.RebuildObservers(networkObject)` to apply it. Otherwise the change waits for the next recalculation of that object, and without an observer rule that [recalculates periodically](observers.md#when-observers-are-recalculated) that can take a long time.
+`DespawnWithOwner`, `Visibility` and `LagCompensated` can also be set from code, and the server reads their current values at the moment it needs them. Setting `ObserverRules` from code recalculates the object's observers by itself. After you change `Visibility` on a spawned object, call `ServerManager.RebuildObservers(networkObject)` to apply it. Otherwise the change waits for the next recalculation of that object, and without an observer rule that [recalculates periodically](observers.md#when-observers-are-recalculated) that can take a long time.
 
 ## Properties
 

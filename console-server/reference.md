@@ -50,6 +50,7 @@ The only way to get an instance is `Parse`.
 | `int WarmupCount` | 0 | Objects created for the pool when the server starts |
 | `bool DespawnWithOwner` | `true` | Despawn the object when its owner disconnects |
 | `NetworkVisibility Visibility` | `Rule` | The [observer](../objects/observers.md) setting of the object |
+| `IReadOnlyList<IObserverRule> ObserverRules` | empty | The object's own [observer rules](../objects/observers.md#rules-of-one-object); when not empty, they replace `ServerManager.ObserverRule` for the object |
 | `bool LagCompensated` | `false` | Keep a pose history of the bodies for [lag compensation](../physics/lag-compensation.md) |
 
 `Register` copies the options, so changing the instance afterwards has no effect.
@@ -118,6 +119,7 @@ The layout sent to clients is an FNV-1a hash of the names and kinds plus the lay
 | `bool IsSpawned` | Whether the object is spawned. Use it instead of comparing with `null`, which detects a destroyed object only in Unity |
 | `NetworkManager NetworkManager` | The manager while spawned; `null` otherwise |
 | `bool DespawnWithOwner`, `NetworkVisibility Visibility`, `bool LagCompensated` | As in `PrefabOptions`. Set them before `Spawn` |
+| `IReadOnlyList<IObserverRule> ObserverRules` | As in `PrefabOptions`. Setting it while the object is spawned recalculates its observers |
 | `IReadOnlyList<NetworkBehaviour> Behaviours` | The behaviours in behaviour index order |
 | `Vector3 Position`, `Quaternion Rotation` | The pose in world space. With a body, the body's pose |
 | `Vector3 LocalPosition`, `Quaternion LocalRotation`, `Vector3 LocalScale` | The pose relative to the parent; without a parent, the world pose |

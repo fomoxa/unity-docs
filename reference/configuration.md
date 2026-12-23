@@ -62,6 +62,7 @@ A value outside its range throws when the manager starts.
 | Scene Object Id | `ulong` | assigned by the Editor for scene objects |
 | Despawn With Owner | `bool` | true; read when the owner leaves |
 | Visibility | `NetworkVisibility` | `Rule`; read when observers are recalculated |
+| Observer Rules | `ObserverRule[]` | empty; read when observers are recalculated |
 | Pooled | `bool` | false |
 | Warmup Count | `int` | 0, at least 0 |
 | Lag Compensated | `bool` | false; read at the end of every tick, and turning it off drops the history |

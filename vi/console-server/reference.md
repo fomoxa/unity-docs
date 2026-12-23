@@ -50,6 +50,7 @@ Chỉ có thể lấy instance qua `Parse`.
 | `int WarmupCount` | 0 | Số object tạo sẵn cho pool khi server khởi động |
 | `bool DespawnWithOwner` | `true` | Despawn object khi owner của nó ngắt kết nối |
 | `NetworkVisibility Visibility` | `Rule` | Thiết lập [observer](../objects/observers.md) của object |
+| `IReadOnlyList<IObserverRule> ObserverRules` | rỗng | Các [observer rule riêng](../objects/observers.md#rules-of-one-object) của object; khi khác rỗng, chúng thay `ServerManager.ObserverRule` cho object đó |
 | `bool LagCompensated` | `false` | Giữ lịch sử tư thế của các body cho [lag compensation](../physics/lag-compensation.md) |
 
 `Register` chép các option, nên sửa instance sau đó không có tác dụng.
@@ -118,6 +119,7 @@ Layout gửi tới client là một hash FNV-1a của các tên và loại cùng
 | `bool IsSpawned` | Object đã spawn hay chưa. Dùng nó thay cho so sánh với `null`, vốn chỉ nhận ra object đã bị hủy trong Unity |
 | `NetworkManager NetworkManager` | Manager khi đã spawn; nếu không thì `null` |
 | `bool DespawnWithOwner`, `NetworkVisibility Visibility`, `bool LagCompensated` | Như trong `PrefabOptions`. Đặt chúng trước `Spawn` |
+| `IReadOnlyList<IObserverRule> ObserverRules` | Như trong `PrefabOptions`. Đặt khi object đang spawn thì observer của nó được tính lại |
 | `IReadOnlyList<NetworkBehaviour> Behaviours` | Các behaviour theo thứ tự behaviour index |
 | `Vector3 Position`, `Quaternion Rotation` | Tư thế trong world space. Khi có body, là tư thế của body |
 | `Vector3 LocalPosition`, `Quaternion LocalRotation`, `Vector3 LocalScale` | Tư thế so với parent; khi không có parent, là tư thế trong world |

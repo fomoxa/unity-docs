@@ -26,12 +26,13 @@
 | Explicit Prefab Id | tắt | Giữ Prefab Id viết tay thay vì id suy ra từ GUID |
 | Scene Object Id | được gán | Id của object đặt trong scene. Editor điền nó khi scene được lưu. Asset prefab có giá trị 0. |
 | Despawn With Owner | bật | Server despawn object khi owner ngắt kết nối. Khi tắt, object được giữ lại và chuyển sang do server sở hữu. |
-| Visibility | Rule | `Rule`: Observer Rule của `NetworkManager` quyết định. `Everyone`: mọi client observe nó. `OwnerOnly`: chỉ owner observe. Xem [observer](observers.md). |
+| Visibility | Rule | `Rule`: Observer Rules của object quyết định, hoặc Observer Rule của `NetworkManager` khi danh sách đó rỗng. `Everyone`: mọi client observe nó. `OwnerOnly`: chỉ owner observe. Xem [observer](observers.md). |
+| Observer Rules | rỗng | Các observer rule riêng của object. Khi danh sách khác rỗng, nó thay Observer Rule của `NetworkManager` cho object này. Xem [rule của từng object](observers.md#rules-of-one-object). |
 | Pooled | tắt | Instance của prefab này được giữ trong pool trên server và trên client thay vì bị hủy. Xem [pool có sẵn](spawning.md#built-in-pool). |
 | Warmup Count | 0 | Số instance có pool mỗi bên tạo trước |
 | Lag Compensated | tắt | Server giữ lịch sử pose của object này cho [lag compensation](../physics/lag-compensation.md) |
 
-`DespawnWithOwner`, `Visibility` và `LagCompensated` cũng có thể đặt từ code, và server đọc giá trị hiện tại của chúng vào lúc cần. Sau khi đổi `Visibility` của một object đã spawn, hãy gọi `ServerManager.RebuildObservers(networkObject)` để áp dụng nó. Nếu không, thay đổi phải chờ lần tính lại kế tiếp của object đó, và khi không có observer rule [tính lại theo chu kỳ](observers.md#when-observers-are-recalculated) thì có thể phải chờ rất lâu.
+`DespawnWithOwner`, `Visibility` và `LagCompensated` cũng có thể đặt từ code, và server đọc giá trị hiện tại của chúng vào lúc cần. Đặt `ObserverRules` từ code thì observer của object tự được tính lại. Sau khi đổi `Visibility` của một object đã spawn, hãy gọi `ServerManager.RebuildObservers(networkObject)` để áp dụng nó. Nếu không, thay đổi phải chờ lần tính lại kế tiếp của object đó, và khi không có observer rule [tính lại theo chu kỳ](observers.md#when-observers-are-recalculated) thì có thể phải chờ rất lâu.
 
 ## Property <a href="#properties" id="properties"></a>
 

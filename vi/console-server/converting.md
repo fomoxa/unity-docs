@@ -382,7 +382,7 @@ Class dùng chung giữ các callback, RPC, state, input và các member predict
 | Unity | Project console |
 |---|---|
 | Các component `NetworkBehaviour` của một prefab | Hàm truyền cho `Prefabs.Register`, tạo chúng theo cùng thứ tự |
-| Các trường `NetworkObject` của prefab: Despawn With Owner, Visibility, Lag Compensated, Pooled, Warmup Count | `PrefabOptions` |
+| Các trường `NetworkObject` của prefab: Despawn With Owner, Visibility, Observer Rules, Lag Compensated, Pooled, Warmup Count | `PrefabOptions` |
 | Các trường của `NetworkTransform`, `NetworkAnimator`, `ObserverRange` | Đối số constructor, như `new NetworkTransform(syncScale: true)` |
 | Controller `Animator` của một `NetworkAnimator` | Một `AnimatorLayout` với các parameter theo thứ tự của controller |
 | Một scene object | `RegisterSceneBehaviour` cho mỗi type behaviour, và scene id trong `BootScenes` hoặc một network scene mà server nạp |

@@ -62,6 +62,7 @@ Giá trị nằm ngoài phạm vi sẽ ném exception khi manager khởi động
 | Scene Object Id | `ulong` | do Editor gán cho scene object |
 | Despawn With Owner | `bool` | true; đọc khi owner rời đi |
 | Visibility | `NetworkVisibility` | `Rule`; đọc khi observer được tính lại |
+| Observer Rules | `ObserverRule[]` | rỗng; đọc khi observer được tính lại |
 | Pooled | `bool` | false |
 | Warmup Count | `int` | 0, ít nhất 0 |
 | Lag Compensated | `bool` | false; đọc ở cuối mỗi tick, và tắt nó thì bỏ lịch sử |

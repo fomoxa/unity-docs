@@ -382,7 +382,7 @@ The shared classes keep the callbacks, RPCs, state, input and prediction members
 | Unity | Console project |
 |---|---|
 | The `NetworkBehaviour` components of a prefab | The function given to `Prefabs.Register`, which creates them in the same order |
-| The `NetworkObject` fields of a prefab: Despawn With Owner, Visibility, Lag Compensated, Pooled, Warmup Count | `PrefabOptions` |
+| The `NetworkObject` fields of a prefab: Despawn With Owner, Visibility, Observer Rules, Lag Compensated, Pooled, Warmup Count | `PrefabOptions` |
 | The fields of `NetworkTransform`, `NetworkAnimator`, `ObserverRange` | Constructor arguments, such as `new NetworkTransform(syncScale: true)` |
 | The `Animator` controller of a `NetworkAnimator` | An `AnimatorLayout` with the parameters in the order of the controller |
 | A scene object | `RegisterSceneBehaviour` for each behaviour type, and the scene id in `BootScenes` or a network scene that the server loads |

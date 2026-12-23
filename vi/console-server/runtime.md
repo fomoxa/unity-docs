@@ -241,6 +241,7 @@ manager.Prefabs.Register(FomoxaPrefabs.BulletId, FomoxaPrefabs.BulletFingerprint
 |---|---|---|
 | `DespawnWithOwner` | `true` | Despawn With Owner |
 | `Visibility` | `NetworkVisibility.Rule` | Visibility |
+| `ObserverRules` | rỗng | Observer Rules |
 | `LagCompensated` | `false` | Lag Compensated |
 | `Pooled` | `false` | Pooled |
 | `WarmupCount` | 0 | Warmup Count |

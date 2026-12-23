@@ -53,7 +53,7 @@ foreach (ulong peerId in new List<ulong>(manager.ServerManager.StartedPeers))
 
 | Member | Mô tả |
 |---|---|
-| `IObserverRule ObserverRule` | Rule cho các object có `Visibility.Rule`, thường là một asset `ObserverRule`. Đọc và ghi. |
+| `IObserverRule ObserverRule` | Rule cho các object có `Visibility.Rule` và danh sách `ObserverRules` rỗng, thường là một asset `ObserverRule`. Đọc và ghi. |
 | `int ObserverInterval` | Số tick mà sau đó mọi object được tính lại một lần. Tối thiểu 1. |
 | `ObserverGroups Groups` | Các [nhóm](../objects/observers.md#groups) peer và object |
 | `bool IsObserver(INetworkEntity networkObject, ulong peerId)` | Peer có observe object hay không |

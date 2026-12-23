@@ -53,7 +53,7 @@ foreach (ulong peerId in new List<ulong>(manager.ServerManager.StartedPeers))
 
 | Member | Description |
 |---|---|
-| `IObserverRule ObserverRule` | The rule for objects with `Visibility.Rule`, usually an `ObserverRule` asset. Get and set. |
+| `IObserverRule ObserverRule` | The rule for objects with `Visibility.Rule` and an empty `ObserverRules` list, usually an `ObserverRule` asset. Get and set. |
 | `int ObserverInterval` | Ticks over which every object is recalculated once. At least 1. |
 | `ObserverGroups Groups` | The [groups](../objects/observers.md#groups) of peers and objects |
 | `bool IsObserver(INetworkEntity networkObject, ulong peerId)` | Whether the peer observes the object |

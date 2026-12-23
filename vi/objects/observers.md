@@ -20,7 +20,11 @@ flowchart TD
     group -- "không, hoặc object không thuộc nhóm nào" --> visibility{"Visibility của NetworkObject"}
     visibility -- Everyone --> yes
     visibility -- OwnerOnly --> no
-    visibility -- Rule --> rule{"NetworkManager có<br/>Observer Rule không?"}
+    visibility -- Rule --> own{"NetworkObject có<br/>Observer Rules không?"}
+    own -- có --> every{"Mọi rule của object<br/>đều observe?"}
+    every -- có --> yes
+    every -- "không, hoặc một rule ném exception" --> no
+    own -- không --> rule{"NetworkManager có<br/>Observer Rule không?"}
     rule -- không --> yes
     rule -- có --> observes{"Observes(networkObject, peerId)"}
     observes -- true --> yes
@@ -32,7 +36,7 @@ flowchart TD
 3. Owner observe các object của chính nó, kể cả khi owner không ở nhóm nào của object.
 4. Object thuộc ít nhất một [nhóm](#groups) thì không được observe bởi peer không ở nhóm nào trong số đó.
 5. Tiếp theo là field Visibility của object. Với `Everyone`, peer observe object, còn với `OwnerOnly` thì không.
-6. Với `Rule`, giá trị mặc định, `ObserverRule` của `NetworkManager` quyết định, và nếu không có rule thì peer observe object. Nếu rule ném exception, exception được ghi log và peer không observe object.
+6. Với `Rule`, giá trị mặc định, [Observer Rules](#rules-of-one-object) của chính object quyết định khi danh sách đó khác rỗng: peer observe object chỉ khi mọi rule trong danh sách đều đồng ý. Khi danh sách rỗng, `ObserverRule` của `NetworkManager` quyết định, và nếu cũng không có rule đó thì peer observe object. Nếu một rule ném exception, exception được ghi log và peer không observe object.
 
 Điều kiện nhóm đứng trước Visibility, nên một object `Everyone` thuộc một nhóm được mọi peer của nhóm đó observe và không ai khác.
 
@@ -66,6 +70,32 @@ public sealed class TeamRule : ObserverRule
 `DistanceRule` là rule có sẵn trong package, tạo bằng Assets > Create > Fomoxa > Distance Rule. Một peer observe một object khi object nằm trong Radius (mặc định 50 đơn vị) tính từ bất kỳ object nào peer đó sở hữu, đo giữa vị trí world của các transform. Component `ObserverRange` trên một object thay Radius cho riêng object đó, ví dụ để một tòa nhà cao có bán kính lớn hơn.
 
 Peer không sở hữu object nào sẽ không observe gì qua rule này, nên hãy spawn player của peer trước khi muốn nó thấy thế giới. Ngay khi một peer có object sở hữu đầu tiên, server dựng lại observer cho peer đó.
+
+## Rule của từng object <a href="#rules-of-one-object" id="rules-of-one-object"></a>
+
+Trường Observer Rules của `NetworkObject` cho object đó một danh sách rule riêng. Khi danh sách khác rỗng, nó thay Observer Rule của `NetworkManager` cho object đó, và một peer observe object chỉ khi mọi rule trong danh sách đều đồng ý. Muốn giữ rule của manager và thêm một rule khác thì đặt cả hai asset vào danh sách.
+
+Lấy ví dụ một game trong đó người chơi thấy nhau trong vòng 50 đơn vị nhờ một `DistanceRule` trên `NetworkManager`. Lá cờ của một đội cần hiện với cả đội ở mọi nơi trên bản đồ, nên prefab lá cờ chỉ liệt kê một rule theo đội. Người chơi liệt kê rule theo đội và `DistanceRule`, nên người chơi đội kia vẫn phải lại gần mới thấy. Server hỏi các rule theo thứ tự trong danh sách và dừng ở rule đầu tiên trả lời không, nên hãy đặt rule rẻ lên trước.
+
+Từ code, `ObserverRules` nhận mọi `IObserverRule`, kể cả một `DistanceObserverRule` bạn tạo trong code:
+
+```csharp
+using Fomoxa.Networking;
+using Fomoxa.Unity;
+using UnityEngine;
+
+public sealed class FlagCarrier : MonoBehaviour
+{
+    [SerializeField] private ObserverRule teamRule;
+
+    public void HideFromOtherTeams(NetworkObject flag)
+    {
+        flag.ObserverRules = new IObserverRule[] { teamRule };
+    }
+}
+```
+
+Đặt `ObserverRules` ở server thì object đó được tính lại ngay, như `RebuildObservers(networkObject)`. Đặt `null` hoặc một danh sách rỗng thì object quay về rule của manager. Asset bị mất trong danh sách được bỏ qua. Danh sách chỉ có tác dụng khi Visibility là `Rule`, và ở client nó không có tác dụng.
 
 ## Nhóm <a href="#groups" id="groups"></a>
 
@@ -111,7 +141,7 @@ Server tính lại phần bị ảnh hưởng ngay khi một sự kiện xảy r
 
 Vì vị trí liên tục thay đổi, server cũng tính lại observer theo chu kỳ. Mỗi tick nó xử lý một phần các object, sao cho mỗi object được tính lại một lần sau mỗi Observer Interval tick (mặc định 15), tức hai lần mỗi giây ở 30 tick mỗi giây.
 
-Việc tính lại theo chu kỳ chỉ chạy khi `NetworkManager` có observer rule với `RebuildsPeriodically` là true, giá trị mặc định. Một rule mà kết quả chỉ đổi khi game đổi điều gì đó, như rule theo đội, có thể tắt nó:
+Việc tính lại theo chu kỳ chỉ xét các object có ít nhất một rule với `RebuildsPeriodically` là true, giá trị mặc định. Với object có Observer Rules riêng, đó là các rule trong danh sách. Với các object khác, đó là rule của `NetworkManager`. Một rule mà kết quả chỉ đổi khi game đổi điều gì đó, như rule theo đội, có thể tắt nó:
 
 ```csharp
 using Fomoxa.Unity;
@@ -130,7 +160,7 @@ public sealed class TeamRule : ObserverRule
 }
 ```
 
-Khi đó server chỉ hỏi rule này ở các sự kiện trên và khi bạn gọi một method bên dưới, ví dụ `RebuildObservers(networkObject)` sau khi người chơi đổi đội. Không có observer rule thì không có việc tính lại theo chu kỳ.
+Khi đó server chỉ hỏi rule này ở các sự kiện trên và khi bạn gọi một method bên dưới, ví dụ `RebuildObservers(networkObject)` sau khi người chơi đổi đội. Object không có rule nào, hoặc mọi rule của nó đều tắt việc này, không nằm trong việc tính lại theo chu kỳ, nên lá cờ chỉ có rule theo đội không tốn gì ở đó dù người chơi dùng `DistanceRule`.
 
 Khi một điều kiện mà rule dựa vào thay đổi, bạn có thể tính lại ngay thay vì chờ:
 

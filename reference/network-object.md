@@ -15,6 +15,7 @@
 | `NetworkManager` | `NetworkManager` | The manager that spawned the object, on the server or on the client; the same manager for both sides of a host. Set from before `OnStartServer` and `OnStartClient` until after `OnStopServer` and `OnStopClient`; null otherwise, `Awake` included |
 | `DespawnWithOwner` | `bool` | Get and set. Despawn when the owner disconnects; otherwise the server takes ownership. |
 | `Visibility` | `NetworkVisibility` | Get and set. `Rule`, `Everyone` or `OwnerOnly`. |
+| `ObserverRules` | `IReadOnlyList<IObserverRule>` | Get and set. The object's own observer rules, starting from the Observer Rules field. Setting it on the server recalculates the object's observers; `null` sets an empty list, and an empty list leaves the decision to the manager's rule. |
 | `Behaviours` | `IReadOnlyList<NetworkBehaviour>` | The object's behaviours in behaviour index order; filled at spawn |
 | `Body` | `NetworkBody` | The body of the `Rigidbody` on this GameObject, from the physics component of the `NetworkManager`; invalid when there is none or the object is not spawned |
 | `Body2D` | `NetworkBody2D` | The body of the `Rigidbody2D` on this GameObject; invalid when its Simulated is off |

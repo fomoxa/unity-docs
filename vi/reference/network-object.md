@@ -15,6 +15,7 @@
 | `NetworkManager` | `NetworkManager` | Manager đã spawn object, ở server hay ở client; cùng một manager cho cả hai phía của host. Có giá trị từ trước `OnStartServer`, `OnStartClient` tới sau `OnStopServer`, `OnStopClient`; null ngoài khoảng đó, kể cả trong `Awake` |
 | `DespawnWithOwner` | `bool` | Đọc và ghi. Despawn khi owner ngắt kết nối; nếu không, server nhận ownership. |
 | `Visibility` | `NetworkVisibility` | Đọc và ghi. `Rule`, `Everyone` hoặc `OwnerOnly`. |
+| `ObserverRules` | `IReadOnlyList<IObserverRule>` | Đọc và ghi. Các observer rule riêng của object, ban đầu lấy từ trường Observer Rules. Đặt ở server thì observer của object được tính lại; `null` đặt danh sách rỗng, và danh sách rỗng để rule của manager quyết định. |
 | `Behaviours` | `IReadOnlyList<NetworkBehaviour>` | Các behaviour của object theo thứ tự behaviour index; được điền khi spawn |
 | `Body` | `NetworkBody` | Body của `Rigidbody` trên GameObject này, lấy từ component physics của `NetworkManager`; không hợp lệ khi không có hoặc object chưa spawn |
 | `Body2D` | `NetworkBody2D` | Body của `Rigidbody2D` trên GameObject này; không hợp lệ khi nó tắt Simulated |

@@ -20,7 +20,11 @@ flowchart TD
     group -- "no, or the object is in no group" --> visibility{"Visibility of the NetworkObject"}
     visibility -- Everyone --> yes
     visibility -- OwnerOnly --> no
-    visibility -- Rule --> rule{"Does the NetworkManager<br/>have an Observer Rule?"}
+    visibility -- Rule --> own{"Does the NetworkObject<br/>list Observer Rules?"}
+    own -- yes --> every{"Does every rule<br/>of the object observe?"}
+    every -- yes --> yes
+    every -- "no, or one throws" --> no
+    own -- no --> rule{"Does the NetworkManager<br/>have an Observer Rule?"}
     rule -- no --> yes
     rule -- yes --> observes{"Observes(networkObject, peerId)"}
     observes -- true --> yes
@@ -32,7 +36,7 @@ flowchart TD
 3. The owner observes its own objects, even when it is in none of the object's groups.
 4. An object that belongs to at least one [group](#groups) is not observed by peers that are in none of those groups.
 5. The object's Visibility field decides next. With `Everyone`, the peer observes the object, and with `OwnerOnly`, it does not.
-6. With `Rule`, the default, the `ObserverRule` of the `NetworkManager` decides, and if there is no rule, the peer observes the object. If the rule throws, the exception is logged and the peer does not observe the object.
+6. With `Rule`, the default, the object's own [Observer Rules](#rules-of-one-object) decide when that list is not empty: the peer observes the object only when every rule in the list says so. When the list is empty, the `ObserverRule` of the `NetworkManager` decides, and if there is no rule either, the peer observes the object. If a rule throws, the exception is logged and the peer does not observe the object.
 
 The group check comes before Visibility, so an object with `Everyone` that belongs to a group is observed by every peer of that group and by nobody else.
 
@@ -66,6 +70,32 @@ public sealed class TeamRule : ObserverRule
 `DistanceRule` is the rule that comes with the package, and you create one with Assets > Create > Fomoxa > Distance Rule. A peer observes an object when the object is within Radius (50 units by default) of any object the peer owns, measured between the world positions of the transforms. An `ObserverRange` component on an object replaces Radius for that object, for example to give a tall building a larger radius.
 
 A peer that owns no object observes nothing through this rule, so spawn the peer's player before you expect it to see the world. As soon as a peer gets its first owned object, the server rebuilds that peer's observers.
+
+## Rules of one object
+
+The Observer Rules field of a `NetworkObject` gives that object its own list of rules. When the list is not empty, it replaces the Observer Rule of the `NetworkManager` for that object, and a peer observes the object only when every rule in the list says so. To keep the manager's rule and add another one, put both assets in the list.
+
+Take a game where players see each other within 50 units through a `DistanceRule` on the `NetworkManager`. The flag of a team should be visible to its whole team from anywhere on the map, so the flag prefab lists only a team rule. The players list the team rule and the `DistanceRule`, so a player of the other team still has to come close. The server asks the rules in list order and stops at the first one that says no, so put cheap rules first.
+
+From code, `ObserverRules` takes any `IObserverRule`, including a `DistanceObserverRule` that you create in code:
+
+```csharp
+using Fomoxa.Networking;
+using Fomoxa.Unity;
+using UnityEngine;
+
+public sealed class FlagCarrier : MonoBehaviour
+{
+    [SerializeField] private ObserverRule teamRule;
+
+    public void HideFromOtherTeams(NetworkObject flag)
+    {
+        flag.ObserverRules = new IObserverRule[] { teamRule };
+    }
+}
+```
+
+Setting `ObserverRules` on the server recalculates that object right away, as `RebuildObservers(networkObject)` does. Setting it to `null` or to an empty list hands the object back to the manager's rule. A missing asset in the list is skipped. The list only matters when Visibility is `Rule`, and on a client it has no effect.
 
 ## Groups
 
@@ -111,7 +141,7 @@ The server recalculates what an event affects as soon as the event happens: a sp
 
 Because positions keep changing, the server also recalculates observers periodically. Each tick it handles a share of the objects, so that every object is recalculated once every Observer Interval ticks (15 by default), which at 30 ticks per second means twice per second.
 
-The periodic recalculation runs only when the `NetworkManager` has an observer rule whose `RebuildsPeriodically` is true, which is the default. A rule whose answer changes only when the game changes something, such as a team rule, can turn it off:
+The periodic recalculation only visits objects that have at least one rule whose `RebuildsPeriodically` is true, which is the default. For an object with its own Observer Rules, these are the rules of the list. For any other object, it is the rule of the `NetworkManager`. A rule whose answer changes only when the game changes something, such as a team rule, can turn it off:
 
 ```csharp
 using Fomoxa.Unity;
@@ -130,7 +160,7 @@ public sealed class TeamRule : ObserverRule
 }
 ```
 
-The server then asks such a rule only on the events above and when you call one of the methods below, for example `RebuildObservers(networkObject)` after a player changes team. Without an observer rule, there is no periodic recalculation.
+The server then asks such a rule only on the events above and when you call one of the methods below, for example `RebuildObservers(networkObject)` after a player changes team. An object without any rule, or whose rules all turn it off, is left out of the periodic recalculation, so a flag with only a team rule costs nothing there even when the players use a `DistanceRule`.
 
 When something the rule depends on changes, you can recalculate immediately instead of waiting:
 
