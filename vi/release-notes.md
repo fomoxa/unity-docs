@@ -1,5 +1,41 @@
 # Ghi chú phát hành
 
+## 0.12.0 <a href="#0120" id="0120"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.0` |
+| `com.fomoxa.rpc` | 0.1.17; cần `com.fomoxa.networking` 0.12.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.17` |
+| `com.fomoxa.networking.rapier` | 0.7.4; cần `com.fomoxa.networking` 0.12.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.4` |
+| `com.fomoxa.networking.steam` | 0.1.12; cần `com.fomoxa.networking` 0.12.0 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.12` |
+
+`Fomoxa.Backend.Templates` 0.1.1, directory và gateway ở tag `0.2.0` không có phiên bản mới.
+
+### Nâng cấp từ 0.11.2 <a href="#upgrading-from-0112" id="upgrading-from-0112"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.17, `com.fomoxa.networking.rapier` lên 0.7.4 và `com.fomoxa.networking.steam` lên 0.1.12 cùng lúc với package. Ba gói này chỉ đổi phiên bản package mà chúng nhận, và các phiên bản cũ báo lỗi với package 0.12.0.
+
+Package có ba message riêng mới: `ObjectIdGrant`, `OwnershipRequest` và `OwnershipAnswer`. Lần sinh code đầu sau khi cập nhật ghi code của chúng. Sau lần biên dịch kế tiếp, Editor ghi lại `FomoxaStamp.cs` với phiên bản và schema mới; hãy commit cả hai, nếu không bản build console báo `FOMOXA035`. Ở batch mode, chạy bước sinh hai lần, vì lần đầu ghi code còn lần thứ hai ghi `FomoxaStamp.cs`:
+
+```
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+```
+
+Các message đã có ở 0.11.2 không đổi, nên một build 0.11.2 với một build 0.12.0 qua được handshake của nhau. Server chỉ gửi `ObjectIdGrant` khi Predicted Spawn Ids lớn hơn 0, còn client chỉ gửi hai message kia khi gọi `TakeOwnership`. Trước khi dùng một trong hai tính năng này, hãy build lại server và client cùng lúc. Chưa thử nối hai phiên bản khác nhau.
+
+Code dùng các component của package không phải đổi. Hợp đồng backend có hai member mới cho object do client spawn: `IServerEntityBackend.CreatePredicted` và `IClientEntityBackend.PreparePredicted`. Chỉ backend khác backend Unity và backend console của package bị ảnh hưởng.
+
+### Bổ sung <a href="#added" id="added"></a>
+
+- Một `NetworkObject` có thể có danh sách Observer Rules riêng. Khi danh sách khác rỗng, nó thay Observer Rule của `NetworkManager` cho object đó, và peer chỉ observe object khi mọi rule trong danh sách đồng ý. Lần tính lại theo chu kỳ chỉ xét object có rule tính lại theo chu kỳ. Xem [rule của từng object](objects/observers.md#rules-of-one-object).
+- Tuỳ chọn RPC: `ExcludeOwner` bỏ owner khỏi một observers RPC, `RunLocally` chạy cả method ở phía gửi, còn `BufferLast` giữ lời gọi observers cuối cùng cho client bắt đầu observe object sau đó. Xem [tuỳ chọn](messaging/rpc.md#options).
+- `[NetworkStateModel(Readers = StateReaders.Owner)]` chỉ gửi state và các collection của một behaviour cho owner của object, còn `SendInterval` gửi chúng mỗi vài tick. Xem [chỉ gửi state cho owner](synchronization/state.md#sending-state-to-the-owner-only) và [gửi state thưa hơn](synchronization/state.md#sending-state-less-often).
+- Client có thể spawn object bằng `ClientManager.Spawn` và dự đoán nó ngay. Server giữ sẵn một số object id cho mỗi client (Predicted Spawn Ids trên `NetworkManager`), prefab phải bật Allow Predicted Spawn, và `ServerManager.PredictedSpawnFilter` có thể từ chối một lần spawn. Xem [spawn từ client](objects/spawning.md#spawning-from-a-client).
+- Client có thể nhận owner của một object bằng `ClientManager.TakeOwnership` hoặc `NetworkObject.TakeOwnership()` và dự đoán nó trước khi server trả lời. Prefab phải bật Allow Take Ownership, và `ServerManager.OwnershipRequestFilter` có thể từ chối yêu cầu. Xem [nhận owner từ client](objects/ownership.md#taking-ownership-from-a-client).
+
 ## 0.11.2 <a href="#0112" id="0112"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:

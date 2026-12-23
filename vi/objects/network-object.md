@@ -18,7 +18,7 @@
 
 ## Field <a href="#fields" id="fields"></a>
 
-<figure><img src="../.gitbook/assets/screenshots/network-object-inspector.png" alt="Inspector của một NetworkObject: Prefab Id 172953456, Explicit Prefab Id tắt, Scene Object Id 0, Despawn With Owner bật, Visibility là Rule, Pooled tắt, Warmup Count 0 và Lag Compensated tắt." width="460"><figcaption><p>NetworkObject trên prefab Player của tutorial.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/screenshots/network-object-inspector.png" alt="Inspector của một NetworkObject: Prefab Id 172953456, Explicit Prefab Id tắt, Scene Object Id 0, Despawn With Owner bật, Visibility là Rule, danh sách Observer Rules rỗng, Pooled tắt, Warmup Count 0, và Lag Compensated, Allow Predicted Spawn, Allow Take Ownership tắt." width="460"><figcaption><p>NetworkObject trên prefab Player của tutorial.</p></figcaption></figure>
 
 | Field | Mặc định | Ý nghĩa |
 |---|---|---|

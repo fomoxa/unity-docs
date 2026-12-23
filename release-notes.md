@@ -1,5 +1,41 @@
 # Release notes
 
+## 0.12.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.0` |
+| `com.fomoxa.rpc` | 0.1.17; needs `com.fomoxa.networking` 0.12.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.17` |
+| `com.fomoxa.networking.rapier` | 0.7.4; needs `com.fomoxa.networking` 0.12.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.4` |
+| `com.fomoxa.networking.steam` | 0.1.12; needs `com.fomoxa.networking` 0.12.0 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.12` |
+
+`Fomoxa.Backend.Templates` 0.1.1 and the directory and gateway at tag `0.2.0` have no new version.
+
+### Upgrading from 0.11.2
+
+Update `com.fomoxa.rpc` to 0.1.17, `com.fomoxa.networking.rapier` to 0.7.4 and `com.fomoxa.networking.steam` to 0.1.12 together with the package. Only the package version they accept changed, and the older versions report an error with the 0.12.0 package.
+
+The package has three new messages of its own: `ObjectIdGrant`, `OwnershipRequest` and `OwnershipAnswer`. The first code generation after the update writes their code. After the next compilation the Editor rewrites `FomoxaStamp.cs` with the new version and schema; commit both, or a console build fails with `FOMOXA035`. In batch mode, run the generation twice, because the first run writes the code and the second one writes `FomoxaStamp.cs`:
+
+```
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Fomoxa.Unity.Editor.FomoxaHook.GenerateFromMenu
+```
+
+The messages that 0.11.2 already had did not change, so a 0.11.2 build and a 0.12.0 build pass each other's handshake. A server sends `ObjectIdGrant` only when Predicted Spawn Ids is above 0, and a client sends the other two only when it calls `TakeOwnership`. Before you use either, rebuild the server and the clients together. Mixed versions were not tested.
+
+Code that uses the package's components does not change. The backend contract has two new members for objects that a client spawns: `IServerEntityBackend.CreatePredicted` and `IClientEntityBackend.PreparePredicted`. Only a backend other than the Unity and console backends of the package is affected.
+
+### Added
+
+- A `NetworkObject` can list its own Observer Rules. When the list is not empty, it replaces the Observer Rule of the `NetworkManager` for that object, and a peer observes the object only when every rule in the list says so. The periodic recalculation only visits objects with a rule that rebuilds periodically. See [rules of one object](objects/observers.md#rules-of-one-object).
+- RPC options: `ExcludeOwner` skips the owner in an observers RPC, `RunLocally` also runs the method on the side that sends it, and `BufferLast` keeps the last observers call for clients that start observing the object later. See [options](messaging/rpc.md#options).
+- `[NetworkStateModel(Readers = StateReaders.Owner)]` sends the state and the collections of a behaviour only to the owner of the object, and `SendInterval` sends them every few ticks. See [sending state to the owner only](synchronization/state.md#sending-state-to-the-owner-only) and [sending state less often](synchronization/state.md#sending-state-less-often).
+- A client can spawn an object with `ClientManager.Spawn` and predict it at once. The server keeps a number of object ids for each client (Predicted Spawn Ids on the `NetworkManager`), the prefab must have Allow Predicted Spawn on, and `ServerManager.PredictedSpawnFilter` can refuse a spawn. See [spawning from a client](objects/spawning.md#spawning-from-a-client).
+- A client can take ownership of an object with `ClientManager.TakeOwnership` or `NetworkObject.TakeOwnership()` and predict it before the server answers. The prefab must have Allow Take Ownership on, and `ServerManager.OwnershipRequestFilter` can refuse the request. See [taking ownership from a client](objects/ownership.md#taking-ownership-from-a-client).
+
 ## 0.11.2
 
 This release ships these parts together:

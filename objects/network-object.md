@@ -18,7 +18,7 @@ Put a `NetworkObject` on the root of every prefab that the server spawns, such a
 
 ## Fields
 
-<figure><img src="../.gitbook/assets/screenshots/network-object-inspector.png" alt="The Inspector of a NetworkObject: Prefab Id 172953456, Explicit Prefab Id off, Scene Object Id 0, Despawn With Owner on, Visibility set to Rule, Pooled off, Warmup Count 0 and Lag Compensated off." width="460"><figcaption><p>The NetworkObject of the tutorial's Player prefab.</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/screenshots/network-object-inspector.png" alt="The Inspector of a NetworkObject: Prefab Id 172953456, Explicit Prefab Id off, Scene Object Id 0, Despawn With Owner on, Visibility set to Rule, an empty Observer Rules list, Pooled off, Warmup Count 0, and Lag Compensated, Allow Predicted Spawn and Allow Take Ownership off." width="460"><figcaption><p>The NetworkObject of the tutorial's Player prefab.</p></figcaption></figure>
 
 | Field | Default | Meaning |
 |---|---|---|
