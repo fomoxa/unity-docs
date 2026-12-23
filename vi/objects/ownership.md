@@ -41,7 +41,27 @@ sequenceDiagram
 
 Sau khi đổi, server gọi `OnOwnerChangedServer(previousOwnerId)` và mọi client đang observe gọi `OnOwnerChangedClient(previousOwnerId)`. Owner mới bắt đầu observe object nếu trước đó chưa observe, và owner cũ không còn thỏa observer rule sẽ thôi observe.
 
-Đổi owner cũng đặt lại prediction. Server bỏ input đã đệm cho object, owner cũ thôi dự đoán nó, và owner mới bắt đầu dự đoán khi server đã gửi cho nó state đầu tiên.
+Đổi owner cũng đặt lại prediction. Server bỏ input đã đệm cho object, owner cũ thôi dự đoán nó, và owner mới bắt đầu dự đoán khi server đã gửi cho nó state đầu tiên. Client tự [nhận owner](#taking-ownership-from-a-client) thì bắt đầu dự đoán ngay.
+
+## Nhận owner từ client <a href="#taking-ownership-from-a-client" id="taking-ownership-from-a-client"></a>
+
+Client có thể tự làm owner của một object mà không chờ server, ví dụ khi người chơi nhặt quả bóng. Bật Allow Take Ownership trên `NetworkObject` của prefab, rồi gọi `TakeOwnership` trên client:
+
+```csharp
+ball.TakeOwnership();
+```
+
+Client thành owner ngay: `IsOwner` chuyển thành true và `OnOwnerChangedClient` chạy. Nếu object có input model, client bắt đầu dự đoán nó ngay. Input tới server trước khi server nhận yêu cầu bị bỏ và phát `ServerManager.OnInputRejected`, và client coi state đầu tiên nhận từ server là một lần sửa.
+
+Server kiểm Allow Take Ownership trên instance của chính nó, kiểm client có observe object không, rồi gọi `ServerManager.OwnershipRequestFilter`:
+
+```csharp
+manager.ServerManager.OwnershipRequestFilter = (peerId, networkObject) => !lockedObjects.Contains(networkObject);
+```
+
+Khi server nhận, nó đổi owner bằng `ChangeOwner`, và client khác thấy một lần đổi owner bình thường. Khi server từ chối, client trở về owner mà server biết, với thêm một `OnOwnerChangedClient`, rồi phát `ClientManager.OnOwnershipRejected`. Server ghi cảnh báo cho yêu cầu sai luật; hàm lọc trả false thì không ghi gì.
+
+Trong lúc một yêu cầu chờ trả lời, client ghi lại các lần đổi owner từ server mà không hiện chúng. Khi trả lời cuối cùng tới, client hiện owner theo server và chỉ gọi `OnOwnerChangedClient` khi owner đó khác owner đang hiện. Trên host, `TakeOwnership` hỏi thẳng server.
 
 ## Đọc owner <a href="#reading-the-owner" id="reading-the-owner"></a>
 

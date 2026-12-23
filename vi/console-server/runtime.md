@@ -243,6 +243,8 @@ manager.Prefabs.Register(FomoxaPrefabs.BulletId, FomoxaPrefabs.BulletFingerprint
 | `Visibility` | `NetworkVisibility.Rule` | Visibility |
 | `ObserverRules` | rỗng | Observer Rules |
 | `LagCompensated` | `false` | Lag Compensated |
+| `AllowPredictedSpawn` | `false` | Allow Predicted Spawn |
+| `AllowTakeOwnership` | `false` | Allow Take Ownership |
 | `Pooled` | `false` | Pooled |
 | `WarmupCount` | 0 | Warmup Count |
 | `Bodies` | `null` | `Rigidbody2D` hoặc `Rigidbody` và collider ở gốc prefab và ở các GameObject con của nó, mô tả trong [physics](physics.md#bodies-of-prefabs) |

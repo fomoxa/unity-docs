@@ -243,6 +243,8 @@ manager.Prefabs.Register(FomoxaPrefabs.BulletId, FomoxaPrefabs.BulletFingerprint
 | `Visibility` | `NetworkVisibility.Rule` | Visibility |
 | `ObserverRules` | empty | Observer Rules |
 | `LagCompensated` | `false` | Lag Compensated |
+| `AllowPredictedSpawn` | `false` | Allow Predicted Spawn |
+| `AllowTakeOwnership` | `false` | Allow Take Ownership |
 | `Pooled` | `false` | Pooled |
 | `WarmupCount` | 0 | Warmup Count |
 | `Bodies` | `null` | The `Rigidbody2D` or `Rigidbody` and colliders of the prefab root and of its child GameObjects, described in [physics](physics.md#bodies-of-prefabs) |

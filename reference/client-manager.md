@@ -20,6 +20,9 @@
 | Member | Description |
 |---|---|
 | `IReadOnlyDictionary<uint, INetworkEntity> Spawned` | Objects spawned on this client, by object id; each value is a `NetworkObject` in Unity |
+| `void Spawn(INetworkEntity networkObject)` | [Spawns](../objects/spawning.md#spawning-from-a-client) an instance on this client at once, owned by the client, and asks the server to spawn it. On a host, the server spawns it at once. Throws `ArgumentNullException`, `ArgumentException` for an object already spawned, and `InvalidOperationException` when the client is not started, the prefab does not allow predicted spawns, the object is a scene object, nested, or has nested objects, its network scene is not loaded, or no object id is left. |
+| `void TakeOwnership(INetworkEntity networkObject)` | Makes this client the owner at once and asks the server to [confirm](../objects/ownership.md#taking-ownership-from-a-client). On a host, the server decides at once. Throws `ArgumentNullException`, and `InvalidOperationException` when the object is not spawned on this client or does not allow taking ownership. |
+| `int PredictedSpawnIdsLeft` | Object ids the server keeps for this client's spawns and that it has not used yet |
 | `bool IsReplaying` | True while the client replays input during reconciliation |
 | `ClientScenes Scenes` | The network scene instances of this client, described below |
 
@@ -57,6 +60,8 @@
 | `OnObjectMismatch` | `ObjectMismatchArgs`; logged when nobody subscribes |
 | `OnTransferring` | `TransferringArgs`; the server moved the client to another server. See [server transfer](../connections/transfer.md). |
 | `OnLocalPeerAssigned` | `ulong`, the client's peer id; the server accepted the client |
+| `OnPredictedSpawnRejected` | `INetworkEntity`; the server refused a spawn from this client, after the object despawned |
+| `OnOwnershipRejected` | `INetworkEntity`; the server refused an ownership request, after the owner went back to the server's owner |
 
 [Events and callbacks](callbacks.md) describes the event arguments.
 

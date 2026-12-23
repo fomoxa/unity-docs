@@ -48,6 +48,8 @@ foreach (ulong peerId in new List<ulong>(manager.ServerManager.StartedPeers))
 | `bool SetParent(INetworkEntity networkObject, INetworkEntity parent, bool worldPositionStays = true)` | [Re-parents](../objects/parenting.md#re-parent-at-run-time) a spawned object under another spawned object, or removes the parent for `null`. False when not spawned by this server; true without a message when the parent is already the same. Throws `ArgumentNullException`, `ArgumentException` for a parent that is not spawned on this server, in the object's subtree or in another scene, and for a scene object or a nested object, `InvalidOperationException` for an object with a dynamic body. |
 | `void Rewind(ulong peerId, double viewTick, Action callback)` | Moves the [lag-compensated](../physics/lag-compensation.md) objects that the peer observes back to the given view tick, calls `callback`, then restores them. Throws `InvalidOperationException` when the server is not started or inside another callback, `ArgumentNullException` for a null callback, `ArgumentOutOfRangeException` for a view tick that is not finite. |
 | `IReadOnlyDictionary<uint, INetworkEntity> Spawned` | Spawned objects by object id |
+| `Func<ulong, INetworkEntity, bool> PredictedSpawnFilter` | Get and set. Decides a [spawn from a client](../objects/spawning.md#spawning-from-a-client) with the sender's peer id and the instance, after the request's state is applied and before the spawn. `null` accepts every spawn the rules allow. |
+| `Func<ulong, INetworkEntity, bool> OwnershipRequestFilter` | Get and set. Decides an [ownership request](../objects/ownership.md#taking-ownership-from-a-client) with the sender's peer id and the object. `null` accepts every request the rules allow. |
 
 ## Observers
 

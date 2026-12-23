@@ -11,6 +11,8 @@ Every event and callback is raised on Unity's main thread, either from the `Netw
 | `OnClientConnectionState` | `ClientManager` | `ConnectionStateArgs` | The client's state changes |
 | `OnTransferring` | `ClientManager` | `TransferringArgs` | The server moved the client to another server; raised before the client's objects despawn and before `Stopped` |
 | `OnLocalPeerAssigned` | `ClientManager` | `ulong`, the client's peer id | The server accepted the client; raised before the spawns of its objects arrive |
+| `OnPredictedSpawnRejected` | `ClientManager` | `INetworkEntity`, the object | The server refused a spawn from this client; raised after the object despawned |
+| `OnOwnershipRejected` | `ClientManager` | `INetworkEntity`, the object | The server refused an ownership request; raised after the owner went back |
 
 `ServerConnectionStateArgs` has a single member, `ServerState State`. `TransferringArgs` has `string Address` and `ushort Port`, the server the client moves to. `ConnectionStateArgs` has these members:
 
@@ -46,7 +48,7 @@ Every event and callback is raised on Unity's main thread, either from the `Netw
 
 By default, Log Send Dropped and Log Receive Dropped log the first two events. `OnHandlerException` logs the exception, `OnInputRejected` and `OnServerRpcRejected` log a warning, and `OnObjectMismatch` logs an error, but only while no handler is subscribed.
 
-`OnInputRejected` and `OnServerRpcRejected` let the server count or punish a client that sends input or RPCs for an object it does not own, for example with `Kick` after several rejections. An honest client can trigger them too: input or an RPC it sent just before an [owner change](../objects/ownership.md#setting-the-owner) reached it arrives after the server has moved the object to another owner. Both events run inside the server's message handler, so an exception thrown by a subscriber goes to `OnHandlerException`.
+`OnInputRejected` and `OnServerRpcRejected` let the server count or punish a client that sends input or RPCs for an object it does not own, for example with `Kick` after several rejections. An honest client can trigger them too: input or an RPC it sent just before an [owner change](../objects/ownership.md#setting-the-owner) reached it arrives after the server has moved the object to another owner, and input sent right after [`TakeOwnership`](../objects/ownership.md#taking-ownership-from-a-client) arrives before the server has accepted the request. Both events run inside the server's message handler, so an exception thrown by a subscriber goes to `OnHandlerException`.
 
 ## Tick events
 

@@ -20,6 +20,9 @@
 | Member | Mô tả |
 |---|---|
 | `IReadOnlyDictionary<uint, INetworkEntity> Spawned` | Các object đã spawn trên client này, theo object id; trong Unity mỗi giá trị là một `NetworkObject` |
+| `void Spawn(INetworkEntity networkObject)` | [Spawn](../objects/spawning.md#spawning-from-a-client) ngay một instance trên client này, client là owner, rồi yêu cầu server spawn nó. Trên host, server spawn ngay. Ném `ArgumentNullException`, `ArgumentException` khi object đã spawn, và `InvalidOperationException` khi client chưa khởi động, prefab không cho spawn dự đoán, object là scene object, là object lồng hoặc có object lồng, network scene của nó chưa nạp, hoặc hết object id. |
+| `void TakeOwnership(INetworkEntity networkObject)` | Đặt client này làm owner ngay và yêu cầu server [xác nhận](../objects/ownership.md#taking-ownership-from-a-client). Trên host, server quyết định ngay. Ném `ArgumentNullException`, và `InvalidOperationException` khi object chưa spawn trên client này hoặc không cho nhận owner. |
+| `int PredictedSpawnIdsLeft` | Số object id server giữ cho client này để spawn mà client chưa dùng |
 | `bool IsReplaying` | True khi client đang replay input trong lúc reconciliation |
 | `ClientScenes Scenes` | Các bản network scene của client này, mô tả bên dưới |
 
@@ -57,6 +60,8 @@
 | `OnObjectMismatch` | `ObjectMismatchArgs`; được log khi không ai subscribe |
 | `OnTransferring` | `TransferringArgs`; server chuyển client sang server khác. Xem [chuyển server](../connections/transfer.md). |
 | `OnLocalPeerAssigned` | `ulong`, peer id của client; server đã chấp nhận client |
+| `OnPredictedSpawnRejected` | `INetworkEntity`; server từ chối một spawn của client này, sau khi object đã despawn |
+| `OnOwnershipRejected` | `INetworkEntity`; server từ chối một yêu cầu nhận owner, sau khi owner đã trở về owner theo server |
 
 [Event và callback](callbacks.md) mô tả các tham số event.
 

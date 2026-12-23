@@ -6,7 +6,7 @@ Package theo mô hình server-authoritative. Server giữ game state thật và 
 
 ## Những việc chỉ server làm <a href="#what-only-the-server-does" id="what-only-the-server-does"></a>
 
-Chỉ server spawn, despawn network object và đổi owner của chúng. Gọi `ServerManager.Spawn` trên một tiến trình không chạy server sẽ ném `the server is not started`.
+Chỉ server spawn, despawn network object và đổi owner của chúng. Gọi `ServerManager.Spawn` trên một tiến trình không chạy server sẽ ném `the server is not started`. Khi prefab cho phép, client có thể [spawn một object](../objects/spawning.md#spawning-from-a-client) hoặc [nhận owner](../objects/ownership.md#taking-ownership-from-a-client) trước khi server trả lời, nhưng server vẫn quyết định: nó tự spawn object hoặc đổi owner, hoặc từ chối và client rút lại thay đổi của mình.
 
 State model và [collection](../synchronization/collections.md) thay đổi trên server rồi đi xuống client, không bao giờ theo chiều ngược lại. Thay đổi một collection đã spawn trên client sẽ ném exception. Chuyển động cũng vậy: `NetworkTransform` gửi transform của server xuống client và không gửi thay đổi transform của client lên, trừ khi server cho owner quyết định như mô tả bên dưới, và chỉ parameter `NetworkAnimator` của server tới được người chơi khác.
 

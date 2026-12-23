@@ -24,6 +24,9 @@
 | `Pooled` | `bool` | Instances of the prefab are pooled ([built-in pool](../objects/spawning.md#built-in-pool)); set on the prefab |
 | `WarmupCount` | `int` | Pooled instances created in advance on each side |
 | `LagCompensated` | `bool` | Get and set. The server records the pose of the object's bodies or hitboxes each tick for [lag compensation](../physics/lag-compensation.md). |
+| `AllowPredictedSpawn` | `bool` | Get and set. A client may [spawn](../objects/spawning.md#spawning-from-a-client) instances of the prefab; the server reads its own instance's value. |
+| `AllowTakeOwnership` | `bool` | Get and set. A client may [take ownership](../objects/ownership.md#taking-ownership-from-a-client) of the object; the server reads its own instance's value. |
+| `TakeOwnership()` | `void` | Calls `ClientManager.TakeOwnership` with this object. Throws `InvalidOperationException` when the object is not spawned on a client. |
 
 ### NetworkVisibility
 

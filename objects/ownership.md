@@ -41,7 +41,27 @@ sequenceDiagram
 
 After a change, the server calls `OnOwnerChangedServer(previousOwnerId)` and every observing client calls `OnOwnerChangedClient(previousOwnerId)`. The new owner starts observing the object if it was not already, and a previous owner that no longer passes the observer rule stops observing it.
 
-A change of owner also resets prediction. The server discards the input it buffered for the object, the previous owner stops predicting it, and the new owner starts predicting once the server has sent it the first state.
+A change of owner also resets prediction. The server discards the input it buffered for the object, the previous owner stops predicting it, and the new owner starts predicting once the server has sent it the first state. A client that [takes ownership](#taking-ownership-from-a-client) itself starts predicting at once.
+
+## Taking ownership from a client
+
+A client can make itself the owner of an object without waiting for the server, for example when the player picks up a ball. Turn on Allow Take Ownership on the prefab's `NetworkObject`, then call `TakeOwnership` on the client:
+
+```csharp
+ball.TakeOwnership();
+```
+
+The client becomes the owner at once: `IsOwner` turns true and `OnOwnerChangedClient` runs. If the object has an input model, the client starts predicting it right away. Input that reaches the server before it accepts the request is dropped and raises `ServerManager.OnInputRejected`, and the client treats the first state it receives from the server as a correction.
+
+The server checks Allow Take Ownership on its own instance, checks that the client observes the object, then calls `ServerManager.OwnershipRequestFilter`:
+
+```csharp
+manager.ServerManager.OwnershipRequestFilter = (peerId, networkObject) => !lockedObjects.Contains(networkObject);
+```
+
+When the server accepts, it changes the owner with `ChangeOwner`, and the other clients see an ordinary owner change. When it refuses, the client goes back to the owner the server knows, with another `OnOwnerChangedClient`, then raises `ClientManager.OnOwnershipRejected`. The server logs a warning for a request that breaks the rules; a filter that returns false logs nothing.
+
+While a request waits for its answer, the client records owner changes from the server without showing them. When the last answer arrives, it shows the server's owner and calls `OnOwnerChangedClient` only if that owner differs from the one shown. On a host, `TakeOwnership` asks the server directly.
 
 ## Reading the owner
 

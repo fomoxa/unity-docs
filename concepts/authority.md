@@ -6,7 +6,7 @@ The package is server-authoritative. The server holds the real game state and is
 
 ## What only the server does
 
-Only the server spawns and despawns network objects and changes their owners. Calling `ServerManager.Spawn` on a process that is not running a server throws `the server is not started`.
+Only the server spawns and despawns network objects and changes their owners. Calling `ServerManager.Spawn` on a process that is not running a server throws `the server is not started`. When a prefab allows it, a client may [spawn an object](../objects/spawning.md#spawning-from-a-client) or [take ownership](../objects/ownership.md#taking-ownership-from-a-client) before the server answers, but the server still decides: it spawns the object or changes the owner itself, or refuses and the client takes its change back.
 
 State models and [collections](../synchronization/collections.md) change on the server and flow to clients, never the other way. Changing a spawned collection on a client throws. The same holds for movement: `NetworkTransform` sends the server's transform to clients and does not send a client's transform changes, unless the server lets the owner decide it as described below, and only the server's `NetworkAnimator` parameters reach other players.
 

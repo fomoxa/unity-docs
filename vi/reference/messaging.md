@@ -113,6 +113,7 @@ Các model của chính package nằm trong `Fomoxa.Networking.Messaging`. Chún
 | `TransferTicket` | Nội dung của một vé từ `TransferTickets` | Không gửi riêng |
 | `ConnectToken`, `ConnectTokenSecret`, `ConnectionGrant` | Token từ `ConnectTokens`, phần kín của nó, và vé kết nối mang token cùng các khoá phiên | Không gửi riêng |
 | `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectNestedSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove`, `ObjectParentChange` | Vòng đời object, [object lồng và object cha](../objects/parenting.md) | Reliable ordered |
+| `ObjectIdGrant`, `OwnershipRequest`, `OwnershipAnswer` | Object id giữ cho [spawn từ client](../objects/spawning.md#spawning-from-a-client), và [yêu cầu nhận owner](../objects/ownership.md#taking-ownership-from-a-client) | Reliable ordered |
 | `StateDelta`, `StateResync` | Delta của state, và yêu cầu state đầy đủ từ client | Reliable ordered |
 | `CollectionChanges` | Các thao tác gọi trên một collection trong một tick | Reliable ordered |
 | `CollectionContent`, `CollectionResync` | Toàn bộ nội dung của một collection, và yêu cầu nội dung đó từ client | Reliable ordered |

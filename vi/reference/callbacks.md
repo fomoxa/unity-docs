@@ -11,6 +11,8 @@ Mọi event và callback đều được phát trên main thread của Unity, t�
 | `OnClientConnectionState` | `ClientManager` | `ConnectionStateArgs` | Trạng thái của client thay đổi |
 | `OnTransferring` | `ClientManager` | `TransferringArgs` | Server chuyển client sang server khác; phát trước khi object của client despawn và trước `Stopped` |
 | `OnLocalPeerAssigned` | `ClientManager` | `ulong`, peer id của client | Server đã chấp nhận client; phát trước khi spawn của các object tới |
+| `OnPredictedSpawnRejected` | `ClientManager` | `INetworkEntity`, object | Server từ chối một spawn của client này; phát sau khi object đã despawn |
+| `OnOwnershipRejected` | `ClientManager` | `INetworkEntity`, object | Server từ chối một yêu cầu nhận owner; phát sau khi owner đã trở về |
 
 `ServerConnectionStateArgs` có một member duy nhất, `ServerState State`. `TransferringArgs` có `string Address` và `ushort Port`, server mà client chuyển tới. `ConnectionStateArgs` có các member sau:
 
@@ -46,7 +48,7 @@ Mọi event và callback đều được phát trên main thread của Unity, t�
 
 Mặc định, Log Send Dropped và Log Receive Dropped log hai event đầu. `OnHandlerException` log exception, `OnInputRejected` và `OnServerRpcRejected` log một cảnh báo, còn `OnObjectMismatch` log một lỗi, nhưng chỉ khi không có handler nào subscribe.
 
-Với `OnInputRejected` và `OnServerRpcRejected`, server đếm hay phạt được client gửi input hay RPC cho object mà nó không sở hữu, ví dụ `Kick` sau vài lần bị bỏ. Client trung thực cũng có thể gây ra hai event này: input hay RPC nó gửi ngay trước khi tin [đổi owner](../objects/ownership.md#setting-the-owner) tới nó sẽ đến server sau khi server đã giao object cho owner khác. Cả hai event chạy trong message handler của server, nên exception do người subscribe ném ra đi tới `OnHandlerException`.
+Với `OnInputRejected` và `OnServerRpcRejected`, server đếm hay phạt được client gửi input hay RPC cho object mà nó không sở hữu, ví dụ `Kick` sau vài lần bị bỏ. Client trung thực cũng có thể gây ra hai event này: input hay RPC nó gửi ngay trước khi tin [đổi owner](../objects/ownership.md#setting-the-owner) tới nó sẽ đến server sau khi server đã giao object cho owner khác, và input gửi ngay sau [`TakeOwnership`](../objects/ownership.md#taking-ownership-from-a-client) đến server trước khi server nhận yêu cầu. Cả hai event chạy trong message handler của server, nên exception do người subscribe ném ra đi tới `OnHandlerException`.
 
 ## Tick event <a href="#tick-events" id="tick-events"></a>
 

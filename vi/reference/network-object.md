@@ -24,6 +24,9 @@
 | `Pooled` | `bool` | Instance của prefab dùng pool ([pool có sẵn](../objects/spawning.md#built-in-pool)); đặt trên prefab |
 | `WarmupCount` | `int` | Số instance có pool tạo trước ở mỗi bên |
 | `LagCompensated` | `bool` | Get và set. Server ghi pose của body hoặc hitbox của object mỗi tick cho [lag compensation](../physics/lag-compensation.md). |
+| `AllowPredictedSpawn` | `bool` | Get và set. Client được [spawn](../objects/spawning.md#spawning-from-a-client) instance của prefab; server đọc giá trị trên instance của chính nó. |
+| `AllowTakeOwnership` | `bool` | Get và set. Client được [nhận owner](../objects/ownership.md#taking-ownership-from-a-client) của object; server đọc giá trị trên instance của chính nó. |
+| `TakeOwnership()` | `void` | Gọi `ClientManager.TakeOwnership` với object này. Ném `InvalidOperationException` khi object chưa spawn trên một client. |
 
 ### NetworkVisibility <a href="#networkvisibility" id="networkvisibility"></a>
 

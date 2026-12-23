@@ -113,6 +113,7 @@ The package's own models live in `Fomoxa.Networking.Messaging`. They are generat
 | `TransferTicket` | The content of a ticket from `TransferTickets` | Not sent on its own |
 | `ConnectToken`, `ConnectTokenSecret`, `ConnectionGrant` | A token from `ConnectTokens`, its sealed part, and the grant that carries it with the session keys | Not sent on its own |
 | `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectNestedSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove`, `ObjectParentChange` | Object lifecycle, [nested objects and parents](../objects/parenting.md) | Reliable ordered |
+| `ObjectIdGrant`, `OwnershipRequest`, `OwnershipAnswer` | Object ids kept for [spawns from a client](../objects/spawning.md#spawning-from-a-client), and [ownership requests](../objects/ownership.md#taking-ownership-from-a-client) | Reliable ordered |
 | `StateDelta`, `StateResync` | State deltas, and a client's request for a full state | Reliable ordered |
 | `CollectionChanges` | The operations called on one collection in one tick | Reliable ordered |
 | `CollectionContent`, `CollectionResync` | The full content of one collection, and a client's request for it | Reliable ordered |

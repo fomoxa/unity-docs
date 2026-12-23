@@ -43,6 +43,39 @@ manager.ServerManager.Despawn(player);
 
 The server also despawns objects on its own: those owned by a client that disconnects, unless Despawn With Owner is off, those in a network scene that the server unloads, and all of them when the server stops.
 
+## Spawning from a client
+
+A client can spawn an object itself, so that a rocket or a placed building appears at once instead of one round trip later. The client shows the object right away and the server decides whether it stays.
+
+Spawns from clients need three settings:
+
+- Predicted Spawn Ids on the server's `NetworkManager`, above 0. The server keeps that many object ids for each client and sends them when the client connects. With the default 0, clients cannot spawn.
+- Allow Predicted Spawn on the prefab's `NetworkObject`. The client checks it before sending, and the server checks it again on its own instance.
+- Optionally, `ServerManager.PredictedSpawnFilter`, which decides each spawn with the sender's peer id and the server's instance.
+
+On the client, instantiate the prefab, set its state and call `ClientManager.Spawn`:
+
+```csharp
+NetworkObject rocket = Instantiate(rocketPrefab, muzzle.position, muzzle.rotation);
+manager.ClientManager.Spawn(rocket);
+```
+
+The object spawns on the client at once with one of the kept ids, and the client owns it: `IsOwner` is true and `OnStartClient` runs. If the object has an input model, the client predicts it from the next tick. The client sends the object's pose and state to the server, which creates its own instance of the prefab at that pose, applies the state and calls the filter:
+
+```csharp
+manager.ServerManager.PredictedSpawnFilter = (peerId, networkObject) => ammo.TryTake(peerId);
+```
+
+The filter may also change the instance's state, for example to correct a value the client sent.
+
+When the server accepts, it spawns the object with the client as owner, as `ServerManager.Spawn` does, and the other observers receive an ordinary spawn. The client receives the same spawn as the confirmation. Where the server's state differs from the client's, the state's change callback runs, and a collection whose content differs is replaced with a `Reset` callback.
+
+When the server refuses, the client despawns the object as usual, with `OnStopClient`, then raises `ClientManager.OnPredictedSpawnRejected` with the object. The server logs a warning for a spawn that breaks the rules: a prefab without Allow Predicted Spawn, an id the server did not keep for that client, an unregistered prefab or a state that does not match. A filter that returns false logs nothing.
+
+After each spawn it answers, the server sends the client a new id, so `PredictedSpawnIdsLeft` climbs back to Predicted Spawn Ids. `Spawn` throws `InvalidOperationException` when no id is left. A client that spawns several objects within one round trip needs as many kept ids.
+
+A client spawns only prefab instances without a parent: a scene object, a nested object or a prefab with nested `NetworkObject` components throws. A client cannot despawn an object it spawned; it asks the server with an RPC. On a host, `ClientManager.Spawn` runs the same checks and the filter, then spawns the object on the server at once.
+
 ## Scene objects
 
 A `NetworkObject` placed directly in a scene is a scene object. The Editor gives it a scene object id when the scene is saved and checks the ids before a build. In Play Mode an unsaved scene object gets a temporary id and the package logs a warning, so save the scene to make every build use the same ids.
@@ -134,6 +167,6 @@ If the client has no reference to the prefab, for example because it loads the p
 
 ## Limitations
 
-Each `NetworkManager` has its own prefab registry. A client cannot spawn objects; it asks the server to do so with an RPC. Prefabs with nested `NetworkObject` components and re-parenting at run time are described in [parents and nested objects](parenting.md).
+Each `NetworkManager` has its own prefab registry. Apart from [spawning from a client](#spawning-from-a-client), clients ask the server to spawn objects with an RPC. Prefabs with nested `NetworkObject` components and re-parenting at run time are described in [parents and nested objects](parenting.md).
 
 For the object being spawned, see [NetworkObject](network-object.md), [ownership](ownership.md) and [observers](observers.md). The [ServerManager reference](../reference/server-manager.md) lists the spawning members, and [editor integration](../advanced/editor-integration.md) describes how the Editor assigns ids.

@@ -40,6 +40,7 @@ Hướng dẫn [NetworkManager](../connections/network-manager.md) giải thích
 | Clock Reset Ticks | `int` | 10 | tối thiểu 1 |
 | Input Redundancy | `int` | 3 | tối thiểu 1 |
 | Max Input Lead | `int` | 30 | tối thiểu 1 |
+| Predicted Spawn Ids | `int` | 0; số object id server giữ cho mỗi client để [spawn](../objects/spawning.md#spawning-from-a-client), 0 là client không spawn được | tối thiểu 0 |
 | Prediction History | `int` | 64 | tối thiểu 1 |
 | Reconcile Interval | `int` | 1 | tối thiểu 1 |
 | Lag Compensation History Seconds | `float` | 1 | tối thiểu 0.05 |
@@ -66,6 +67,8 @@ Giá trị nằm ngoài phạm vi sẽ ném exception khi manager khởi động
 | Pooled | `bool` | false |
 | Warmup Count | `int` | 0, ít nhất 0 |
 | Lag Compensated | `bool` | false; đọc ở cuối mỗi tick, và tắt nó thì bỏ lịch sử |
+| Allow Predicted Spawn | `bool` | false; đọc khi client spawn prefab và khi server nhận spawn đó |
+| Allow Take Ownership | `bool` | false; đọc khi client nhận owner và khi server nhận yêu cầu |
 
 ## NetworkTransform <a href="#networktransform" id="networktransform"></a>
 

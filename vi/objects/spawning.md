@@ -43,6 +43,39 @@ manager.ServerManager.Despawn(player);
 
 Server còn tự despawn object trong các trường hợp: object thuộc về client vừa ngắt kết nối, trừ khi Despawn With Owner tắt; object trong network scene mà server unload; và tất cả object khi server dừng.
 
+## Spawn từ client <a href="#spawning-from-a-client" id="spawning-from-a-client"></a>
+
+Client có thể tự spawn một object, để một quả tên lửa hay một công trình vừa đặt hiện ra ngay thay vì chậm một vòng đi về. Client hiện object ngay, còn server quyết định object có ở lại hay không.
+
+Spawn từ client cần ba thiết lập:
+
+- Predicted Spawn Ids trên `NetworkManager` của server, lớn hơn 0. Server giữ chừng đó object id cho mỗi client và gửi cho client khi nó kết nối. Với mặc định 0, client không spawn được.
+- Allow Predicted Spawn trên `NetworkObject` của prefab. Client kiểm cờ này trước khi gửi, và server kiểm lại trên instance của chính nó.
+- Tuỳ chọn, `ServerManager.PredictedSpawnFilter`, quyết định từng spawn theo peer id của bên gửi và instance của server.
+
+Trên client, instantiate prefab, đặt state rồi gọi `ClientManager.Spawn`:
+
+```csharp
+NetworkObject rocket = Instantiate(rocketPrefab, muzzle.position, muzzle.rotation);
+manager.ClientManager.Spawn(rocket);
+```
+
+Object spawn ngay trên client với một trong các id được giữ, và client là owner: `IsOwner` là true và `OnStartClient` chạy. Nếu object có input model, client dự đoán nó từ tick kế tiếp. Client gửi pose và state của object cho server; server tạo instance riêng của prefab tại pose đó, áp state rồi gọi hàm lọc:
+
+```csharp
+manager.ServerManager.PredictedSpawnFilter = (peerId, networkObject) => ammo.TryTake(peerId);
+```
+
+Hàm lọc cũng có thể đổi state của instance, ví dụ để sửa một giá trị client gửi lên.
+
+Khi server nhận, nó spawn object với owner là client, như `ServerManager.Spawn`, và các observer khác nhận một spawn bình thường. Client nhận chính spawn đó làm lời xác nhận. Chỗ nào state của server khác state của client thì callback đổi state chạy, và tập hợp có nội dung khác được thay bằng một callback `Reset`.
+
+Khi server từ chối, client despawn object như thường, với `OnStopClient`, rồi phát `ClientManager.OnPredictedSpawnRejected` kèm object. Server ghi cảnh báo cho spawn sai luật: prefab không bật Allow Predicted Spawn, id server không giữ cho client đó, prefab chưa đăng ký hoặc state không khớp. Hàm lọc trả false thì không ghi gì.
+
+Sau mỗi spawn đã trả lời, server gửi cho client một id mới, nên `PredictedSpawnIdsLeft` trở lại bằng Predicted Spawn Ids. `Spawn` ném `InvalidOperationException` khi hết id. Client spawn nhiều object trong một vòng đi về thì cần được giữ chừng đó id.
+
+Client chỉ spawn instance của prefab không có cha: scene object, object lồng hoặc prefab có `NetworkObject` lồng nhau đều ném. Client không despawn được object nó đã spawn; nó yêu cầu server bằng một RPC. Trên host, `ClientManager.Spawn` chạy cùng các phép kiểm và hàm lọc rồi spawn object trên server ngay.
+
 ## Scene object <a href="#scene-objects" id="scene-objects"></a>
 
 `NetworkObject` đặt trực tiếp trong scene là scene object. Editor gán cho nó một scene object id khi scene được lưu và kiểm tra các id trước khi build. Trong Play Mode, scene object chưa được lưu sẽ nhận id tạm và package log một cảnh báo, nên hãy lưu scene để mọi bản build dùng cùng các id.
@@ -134,6 +167,6 @@ Nếu client không có tham chiếu tới prefab, ví dụ vì nó nạp prefab
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
-Mỗi `NetworkManager` có prefab registry riêng. Client không thể spawn object; nó yêu cầu server spawn bằng một RPC. Prefab có `NetworkObject` lồng nhau và việc đổi cha lúc chạy được mô tả ở [object cha và object lồng nhau](parenting.md).
+Mỗi `NetworkManager` có prefab registry riêng. Ngoài [spawn từ client](#spawning-from-a-client), client yêu cầu server spawn object bằng một RPC. Prefab có `NetworkObject` lồng nhau và việc đổi cha lúc chạy được mô tả ở [object cha và object lồng nhau](parenting.md).
 
 Về object được spawn, xem [NetworkObject](network-object.md), [ownership](ownership.md) và [observer](observers.md). [Tham chiếu ServerManager](../reference/server-manager.md) liệt kê các member liên quan tới spawn, và [tích hợp Editor](../advanced/editor-integration.md) mô tả cách Editor gán id.

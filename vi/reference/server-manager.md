@@ -48,6 +48,8 @@ foreach (ulong peerId in new List<ulong>(manager.ServerManager.StartedPeers))
 | `bool SetParent(INetworkEntity networkObject, INetworkEntity parent, bool worldPositionStays = true)` | [Đổi cha](../objects/parenting.md#re-parent-at-run-time) của một object đã spawn sang một object đã spawn khác, hoặc bỏ cha với `null`. False khi server này không spawn object đó; true mà không gửi message khi cha vốn đã là cha đó. Ném `ArgumentNullException`, `ArgumentException` với cha chưa spawn trên server này, nằm trong cây con của object hoặc ở scene khác, và với scene object hay object lồng, `InvalidOperationException` với object có body dynamic. |
 | `void Rewind(ulong peerId, double viewTick, Action callback)` | Đưa các object có [lag compensation](../physics/lag-compensation.md) mà peer observe lùi về view tick đã cho, gọi `callback`, rồi khôi phục chúng. Ném `InvalidOperationException` khi server chưa khởi động hoặc khi đang ở trong một callback khác, `ArgumentNullException` với callback null, `ArgumentOutOfRangeException` với view tick không hữu hạn. |
 | `IReadOnlyDictionary<uint, INetworkEntity> Spawned` | Các object đã spawn theo object id |
+| `Func<ulong, INetworkEntity, bool> PredictedSpawnFilter` | Get và set. Quyết định một [spawn từ client](../objects/spawning.md#spawning-from-a-client) theo peer id của bên gửi và instance, sau khi state của yêu cầu đã được áp và trước khi spawn. `null` nhận mọi spawn đúng luật. |
+| `Func<ulong, INetworkEntity, bool> OwnershipRequestFilter` | Get và set. Quyết định một [yêu cầu nhận owner](../objects/ownership.md#taking-ownership-from-a-client) theo peer id của bên gửi và object. `null` nhận mọi yêu cầu đúng luật. |
 
 ## Observer <a href="#observers" id="observers"></a>
 

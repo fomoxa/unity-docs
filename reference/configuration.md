@@ -40,6 +40,7 @@ The [NetworkManager](../connections/network-manager.md) guide explains what each
 | Clock Reset Ticks | `int` | 10 | at least 1 |
 | Input Redundancy | `int` | 3 | at least 1 |
 | Max Input Lead | `int` | 30 | at least 1 |
+| Predicted Spawn Ids | `int` | 0; the server keeps this many object ids for each client to [spawn with](../objects/spawning.md#spawning-from-a-client), and 0 turns spawns from clients off | at least 0 |
 | Prediction History | `int` | 64 | at least 1 |
 | Reconcile Interval | `int` | 1 | at least 1 |
 | Lag Compensation History Seconds | `float` | 1 | at least 0.05 |
@@ -66,6 +67,8 @@ A value outside its range throws when the manager starts.
 | Pooled | `bool` | false |
 | Warmup Count | `int` | 0, at least 0 |
 | Lag Compensated | `bool` | false; read at the end of every tick, and turning it off drops the history |
+| Allow Predicted Spawn | `bool` | false; read when a client spawns the prefab and when the server receives that spawn |
+| Allow Take Ownership | `bool` | false; read when a client takes ownership and when the server receives the request |
 
 ## NetworkTransform
 
