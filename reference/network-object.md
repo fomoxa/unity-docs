@@ -123,6 +123,10 @@ Registering the same message id twice on one behaviour throws `HandlerRegistrati
 | `Use<TKey, TValue>(byte index, NetworkDictionary<TKey, TValue> dictionary, IMessageCodec<TValue> codec, NetworkDictionaryChanged<TKey, TValue> onChanged = null) where TValue : class, new()` | Registers a dictionary whose values are models. |
 | `Use<TKey, TValue>(byte index, NetworkDictionary<TKey, TValue> dictionary, NetworkDictionaryChanged<TKey, TValue> onChanged = null)` | Registers a dictionary whose values are a primitive type. |
 | `Use<T>(byte index, NetworkSet<T> set, NetworkSetChanged<T> onChanged = null)` | Registers a set of a primitive type. |
+| `Readers` | `StateReaders`, `Observers` by default. With `Owner`, the server sends the state and the collections of the behaviour only to the owner of the object. |
+| `SendInterval` | `int`, 1 by default. The server sends the state and the collections only on every this many ticks, counted from the spawn tick. A value below 1 throws `ArgumentOutOfRangeException`. |
+
+`Readers` and `SendInterval` are set during the registration, before or after the `Use` calls; setting either later throws `InvalidOperationException`. `StateReaders` is an enum in the namespace `Fomoxa.Networking` with the values `Observers` and `Owner`, which [state](../synchronization/state.md#sending-state-to-the-owner-only) explains.
 
 ### Collections
 

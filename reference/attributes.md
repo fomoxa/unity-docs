@@ -90,6 +90,8 @@ A `[ServerAuthenticationMessage]` method is `void M(ServerAuthenticationContext 
 |---|---|---|---|
 | `Model` | `string` | `<Type>State` | Name of the generated state model; set with the constructor |
 | `OnlyWhenDirty` | `bool` | `false` | The server compares the state only after `SetStateDirty()` |
+| `Readers` | `StateReaders` | `Observers` | Who receives the state and the collections: every observer, or only the owner. See [sending state to the owner only](../synchronization/state.md#sending-state-to-the-owner-only) |
+| `SendInterval` | `int` | `1` | The state and the collections are sent only every this many ticks; at least 1. See [sending state less often](../synchronization/state.md#sending-state-less-often) |
 
 ## NetworkInputAttribute and NetworkReconcileAttribute
 

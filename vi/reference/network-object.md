@@ -123,6 +123,10 @@ Mọi method gửi đều là `protected`. Với mỗi RPC, source generator th�
 | `Use<TKey, TValue>(byte index, NetworkDictionary<TKey, TValue> dictionary, IMessageCodec<TValue> codec, NetworkDictionaryChanged<TKey, TValue> onChanged = null) where TValue : class, new()` | Đăng ký một dictionary có value là model. |
 | `Use<TKey, TValue>(byte index, NetworkDictionary<TKey, TValue> dictionary, NetworkDictionaryChanged<TKey, TValue> onChanged = null)` | Đăng ký một dictionary có value kiểu nguyên thuỷ. |
 | `Use<T>(byte index, NetworkSet<T> set, NetworkSetChanged<T> onChanged = null)` | Đăng ký một set kiểu nguyên thuỷ. |
+| `Readers` | `StateReaders`, mặc định `Observers`. Với `Owner`, server chỉ gửi state và các collection của behaviour cho owner của object. |
+| `SendInterval` | `int`, mặc định 1. Server chỉ gửi state và các collection ở mỗi chừng ấy tick, đếm từ tick spawn. Giá trị nhỏ hơn 1 ném `ArgumentOutOfRangeException`. |
+
+`Readers` và `SendInterval` được đặt trong lúc đăng ký, trước hay sau các lời gọi `Use` đều được; đặt một trong hai sau đó ném `InvalidOperationException`. `StateReaders` là enum trong namespace `Fomoxa.Networking` với các giá trị `Observers` và `Owner`, được giải thích ở [state](../synchronization/state.md#sending-state-to-the-owner-only).
 
 ### Collection <a href="#collections" id="collections"></a>
 

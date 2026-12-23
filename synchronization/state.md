@@ -111,6 +111,49 @@ public sealed partial class Scoreboard : NetworkBehaviour
 
 The server then encodes and compares that state only in a tick after the behaviour called `SetStateDirty()`, so call it on the server after each change. A change made without `SetStateDirty()` is not sent. In the Editor and in Development builds, the server logs a warning when such a change has gone unsent for State Mark Warning Seconds on the `NetworkManager`, 2 by default; [debugging](../advanced/debugging.md#forgotten-state-marks) describes the check. Clients keep the last state sent, and a client that starts observing later receives that same state in its spawn message. The state captured at `Spawn` needs no call. Without `OnlyWhenDirty`, which is the default, `SetStateDirty()` does nothing and the server compares the state every tick.
 
+## Sending state to the owner only
+
+State that only one player should see, such as the cards in a hand, can go to the owner of the object alone. Set `Readers` on the class:
+
+```csharp
+using Fomoxa.Networking;
+using Fomoxa.Unity;
+
+[NetworkStateModel(Readers = StateReaders.Owner)]
+public sealed partial class Hand : NetworkBehaviour
+{
+    [NetworkState]
+    private uint gold;
+
+    [NetworkState(Index = 0)]
+    private readonly NetworkList<uint> cards = new NetworkList<uint>();
+}
+```
+
+`Readers` covers the state fields and every [collection](collections.md) of the behaviour. The server sends their changes only to the client that owns the object. Other observers receive the object without this behaviour's state: their fields and collections keep the values they had before the spawn, and their callbacks do not run. When the object has no owner, nobody receives this state.
+
+When the owner changes, the server sends the new owner the whole state and the whole content of each collection, right after the change of owner. On the new owner, `OnChanged` runs for the fields that differ from what it had, and each collection callback runs once with `Reset`. The previous owner keeps the last values it received.
+
+On a host, the host's client can read every state, because it shares the fields with the server. Its callbacks for this behaviour run only while the host's client owns the object.
+
+## Sending state less often
+
+State that changes every tick but does not need to arrive every tick, such as a slowly drifting wind, can be sent every few ticks. Set `SendInterval` on the class to a number of ticks:
+
+```csharp
+using Fomoxa.Networking;
+using Fomoxa.Unity;
+
+[NetworkStateModel(SendInterval = 3)]
+public sealed partial class Weather : NetworkBehaviour
+{
+    [NetworkState]
+    private float windSpeed;
+}
+```
+
+The server then sends the state only on every third tick, counted from the tick the object spawned in; at 30 ticks per second that is 10 times per second. Changes made on the other ticks wait for the next sending tick, so clients still end up with the last value. The operations of the behaviour's collections wait for the same ticks and keep their order. The spawn message, the full state a client asks for after a delta it could not apply, and the full state sent to a new owner do not wait. The default is 1, which sends on every tick. A value below 1 is an error: the Editor logs it in the Console and does not enter Play Mode or build.
+
 ## Server behavior
 
 Change the fields on the server only. The server gets no callback for its own changes; `OnChanged` runs on clients.
@@ -146,6 +189,6 @@ Generating the model reports, in the Console, a field whose type has no wire typ
 
 ## Limitations
 
-All the state fields of a behaviour form one model, so data that needs more than one goes into several behaviours or into [collections](collections.md) next to the state fields. State is sent at most once per tick, which merges all changes made within one tick. Every observer receives the same state, so data meant for a single client goes in a target RPC instead.
+All the state fields of a behaviour form one model, so data that needs more than one goes into several behaviours or into [collections](collections.md) next to the state fields. State is sent at most once per tick, which merges all changes made within one tick. Every observer receives the same state unless the behaviour [sends it to the owner only](#sending-state-to-the-owner-only); data meant for a client that is not the owner goes in a target RPC.
 
 State is declared in a [NetworkBehaviour](../objects/network-behaviour.md), and a field can hold a [model](../messaging/models.md). A [console server](../console-server/runtime.md) uses the generated model to send the same state; name the model with `[NetworkStateModel("...")]` when the behaviour is shared with one. [NetworkAnimator](animator.md) is built on the same mechanism.

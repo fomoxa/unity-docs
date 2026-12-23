@@ -163,6 +163,8 @@ The content that arrives with the spawn message does not trigger callbacks. It i
 
 Between two sends the server records each operation in the order you call it. After the tick's `OnTick` and `OnPostTick` events, at the same point where [state](state.md) is sent, the server sends one message per collection that has operations, to every observer. Within one behaviour the state fields go first, then the collections in increasing index order, so a collection callback already sees the new state.
 
+The `Readers` and `SendInterval` of the behaviour apply to its collections as well: a behaviour can [send them to the owner only](state.md#sending-state-to-the-owner-only) or [less often](state.md#sending-state-less-often).
+
 `Clear` drops the operations recorded since the last send, because clients only need the empty collection. Operations made while the object has no observers are dropped as well; an observer that arrives later gets the whole collection in its spawn message.
 
 The server numbers every operation. A client that starts observing between two sends receives the current content in its spawn message, including operations that the server has not sent yet. When those operations arrive, the client sees from their numbers that it already has them and skips them.

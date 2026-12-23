@@ -111,6 +111,49 @@ public sealed partial class Scoreboard : NetworkBehaviour
 
 Khi đó server chỉ encode và so sánh state đó ở tick sau lần behaviour gọi `SetStateDirty()`, nên hãy gọi nó trên server sau mỗi lần thay đổi. Thay đổi không kèm `SetStateDirty()` sẽ không được gửi. Trong Editor và trong bản build Development, server log một cảnh báo khi một thay đổi như vậy chưa được gửi sau State Mark Warning Seconds trên `NetworkManager`, mặc định 2; [debug](../advanced/debugging.md#forgotten-state-marks) mô tả phép kiểm này. Client giữ state gửi lần cuối, và client bắt đầu observe sau đó cũng nhận đúng state ấy trong message spawn. State chụp lúc `Spawn` không cần gọi. Không có `OnlyWhenDirty`, giá trị mặc định, thì `SetStateDirty()` không làm gì và server so sánh state ở mỗi tick.
 
+## Chỉ gửi state cho owner <a href="#sending-state-to-the-owner-only" id="sending-state-to-the-owner-only"></a>
+
+State chỉ một người chơi được thấy, chẳng hạn các lá bài trên tay, có thể chỉ gửi cho owner của object. Đặt `Readers` trên class:
+
+```csharp
+using Fomoxa.Networking;
+using Fomoxa.Unity;
+
+[NetworkStateModel(Readers = StateReaders.Owner)]
+public sealed partial class Hand : NetworkBehaviour
+{
+    [NetworkState]
+    private uint gold;
+
+    [NetworkState(Index = 0)]
+    private readonly NetworkList<uint> cards = new NetworkList<uint>();
+}
+```
+
+`Readers` áp cho các field state và mọi [collection](collections.md) của behaviour. Server chỉ gửi thay đổi của chúng cho client sở hữu object. Các observer khác nhận object mà không có state của behaviour này: field và collection của chúng giữ giá trị có trước khi spawn, và callback không chạy. Khi object không có owner, không ai nhận state này.
+
+Khi owner đổi, server gửi cho owner mới toàn bộ state và toàn bộ nội dung của từng collection, ngay sau lần đổi owner. Trên owner mới, `OnChanged` chạy cho các field khác với giá trị nó đang có, và callback của mỗi collection chạy một lần với `Reset`. Owner cũ giữ giá trị cuối cùng nó đã nhận.
+
+Trên host, client của host đọc được mọi state vì nó dùng chung field với server. Callback của behaviour này trên client của host chỉ chạy khi client của host là owner của object.
+
+## Gửi state thưa hơn <a href="#sending-state-less-often" id="sending-state-less-often"></a>
+
+State đổi mỗi tick nhưng không cần tới nơi mỗi tick, chẳng hạn gió đổi chậm, có thể gửi vài tick một lần. Đặt `SendInterval` trên class bằng một số tick:
+
+```csharp
+using Fomoxa.Networking;
+using Fomoxa.Unity;
+
+[NetworkStateModel(SendInterval = 3)]
+public sealed partial class Weather : NetworkBehaviour
+{
+    [NetworkState]
+    private float windSpeed;
+}
+```
+
+Khi đó server chỉ gửi state ở mỗi tick thứ ba, đếm từ tick object được spawn; với 30 tick mỗi giây là 10 lần mỗi giây. Thay đổi ở các tick khác chờ tới tick gửi kế tiếp, nên client vẫn có giá trị cuối cùng. Thao tác trên các collection của behaviour chờ cùng những tick đó và giữ nguyên thứ tự. Message spawn, state đầy đủ mà client xin sau một delta nó không áp được, và state đầy đủ gửi cho owner mới thì không chờ. Mặc định là 1, tức gửi mỗi tick. Giá trị nhỏ hơn 1 là lỗi: Editor ghi lỗi vào Console và không vào Play Mode, không build.
+
 ## Hành vi trên server <a href="#server-behavior" id="server-behavior"></a>
 
 Chỉ thay đổi các field trên server. Server không nhận callback cho thay đổi của chính nó; `OnChanged` chạy trên client.
@@ -146,6 +189,6 @@ Bước sinh model báo trong Console: field có type không có wire type, fiel
 
 ## Giới hạn <a href="#limitations" id="limitations"></a>
 
-Mọi field state của một behaviour tạo thành một model, nên dữ liệu cần nhiều hơn một model phải chia ra nhiều behaviour hoặc giữ trong [collection](collections.md) bên cạnh các field state. State được gửi nhiều nhất một lần mỗi tick, nên mọi thay đổi trong cùng một tick được gộp lại. Mọi observer nhận cùng một state, nên dữ liệu dành cho một client duy nhất phải gửi bằng target RPC.
+Mọi field state của một behaviour tạo thành một model, nên dữ liệu cần nhiều hơn một model phải chia ra nhiều behaviour hoặc giữ trong [collection](collections.md) bên cạnh các field state. State được gửi nhiều nhất một lần mỗi tick, nên mọi thay đổi trong cùng một tick được gộp lại. Mọi observer nhận cùng một state, trừ khi behaviour [chỉ gửi state cho owner](#sending-state-to-the-owner-only); dữ liệu dành cho một client không phải owner phải gửi bằng target RPC.
 
 State được khai báo trong một [NetworkBehaviour](../objects/network-behaviour.md), và một field có thể chứa một [model](../messaging/models.md). [Console server](../console-server/runtime.md) dùng model sinh ra để gửi cùng state đó; hãy đặt tên model bằng `[NetworkStateModel("...")]` khi behaviour dùng chung với một console server. [NetworkAnimator](animator.md) được xây trên cùng cơ chế này.

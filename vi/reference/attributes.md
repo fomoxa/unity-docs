@@ -90,6 +90,8 @@ Method `[ServerAuthenticationMessage]` là `void M(ServerAuthenticationContext c
 |---|---|---|---|
 | `Model` | `string` | `<Type>State` | Tên state model được sinh; đặt qua constructor |
 | `OnlyWhenDirty` | `bool` | `false` | Server chỉ so sánh state sau `SetStateDirty()` |
+| `Readers` | `StateReaders` | `Observers` | Ai nhận state và các collection: mọi observer, hay chỉ owner. Xem [chỉ gửi state cho owner](../synchronization/state.md#sending-state-to-the-owner-only) |
+| `SendInterval` | `int` | `1` | State và các collection chỉ được gửi mỗi chừng ấy tick; ít nhất 1. Xem [gửi state thưa hơn](../synchronization/state.md#sending-state-less-often) |
 
 ## NetworkInputAttribute và NetworkReconcileAttribute <a href="#networkinputattribute-and-networkreconcileattribute" id="networkinputattribute-and-networkreconcileattribute"></a>
 

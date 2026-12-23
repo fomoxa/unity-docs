@@ -163,6 +163,8 @@ Nội dung đến cùng message spawn không kích hoạt callback. Nó đã n�
 
 Giữa hai lần gửi, server ghi lại từng thao tác theo thứ tự bạn gọi. Sau các event `OnTick` và `OnPostTick` của tick, cùng chỗ [state](state.md) được gửi, server gửi một message cho mỗi collection có thao tác, tới mọi observer. Trong một behaviour, các field state đi trước, rồi tới các collection theo thứ tự index tăng dần, nên callback của collection đã thấy state mới.
 
+`Readers` và `SendInterval` của behaviour cũng áp cho các collection của nó: behaviour có thể [chỉ gửi chúng cho owner](state.md#sending-state-to-the-owner-only) hoặc [gửi thưa hơn](state.md#sending-state-less-often).
+
 `Clear` bỏ các thao tác ghi từ lần gửi trước, vì client chỉ cần collection rỗng. Thao tác thực hiện khi object không có observer nào cũng bị bỏ; observer đến sau nhận toàn bộ collection trong message spawn của nó.
 
 Server đánh số mọi thao tác. Client bắt đầu observe giữa hai lần gửi sẽ nhận nội dung hiện tại trong message spawn, gồm cả các thao tác server chưa gửi. Khi các thao tác đó đến, client thấy qua số thứ tự rằng nó đã có chúng và bỏ qua.
