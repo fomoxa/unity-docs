@@ -95,6 +95,36 @@ An RPC travels on `ReliableOrdered` by default. Set another channel on the attri
 
 A server RPC only runs when the caller owns the object. The server drops other calls and raises `ServerManager.OnServerRpcRejected` with the peer, the object, the behaviour and the RPC's message id. While nothing subscribes, it logs `Fomoxa dropped server RPC 0x... to object <id> from peer <id>, which does not own the object` instead. To let any client call it, for example on a door anyone can open, declare it with `[ServerRpc(RequireOwnership = false)]`.
 
+### Options
+
+Three properties of the attributes change who runs an RPC and who receives it:
+
+| Property | Attribute | Effect |
+|---|---|---|
+| `ExcludeOwner` | `[ClientRpc]` | The observers RPC skips the client that owns the object, and the count it returns leaves the owner out. A target RPC to the owner still goes out |
+| `RunLocally` | `[ClientRpc]`, `[ServerRpc]` | The sending side also runs the method, once, right after the call queues the RPC. The method gets the values decoded from what was sent |
+| `BufferLast` | `[ClientRpc]` | The server keeps the last observers call and sends it to every client that starts observing the object later |
+
+```csharp
+[ClientRpc(BufferLast = true, ExcludeOwner = true)]
+private void ShowCarrier(ulong carrierPeerId)
+{
+    GetComponent<FlagView>().ShowCarrier(carrierPeerId);
+}
+
+[ServerRpc(RunLocally = true)]
+private void Wave(ulong peerId)
+{
+    GetComponent<Animator>().SetTrigger("Wave");
+}
+```
+
+`RunLocally` on a client RPC makes the server run the method on its own instance when it sends the observers RPC. On a host, the host's client then does not receive that RPC, so the method runs once on the shared instance. On a server RPC, a remote client runs the server method on its own instance with its own peer id and without the ownership check; the server runs it again when the RPC arrives, with the check. A host's client runs nothing extra, because the RPC already runs on the shared instance when the server receives it. A target RPC never runs locally.
+
+`BufferLast` keeps one call for each object, behaviour and RPC, and a newer call replaces the older one. A client that starts observing the object gets the kept calls right after the object spawns there and receives its first position, in the order in which they were last called. The owner does not get a kept call that also has `ExcludeOwner`, and a client that already observed the object when the call was made does not get it twice. The server forgets the kept calls when the object despawns, also when it goes back to a pool. The calls travel as ordinary RPCs, so older builds receive them the same way.
+
+A server RPC takes only `RunLocally`. The generator passes the properties to the RPC's registration as `RpcOptions` flags, which the [registration reference](../reference/network-object.md#networkrpcs) lists.
+
 ## Sending
 
 For each RPC the generator writes `protected` send methods on the class:
@@ -109,7 +139,7 @@ The peer id parameter of a server RPC is filled in by the server, so it is not p
 
 The arguments are encoded during the call, so you may change or reuse them afterwards, and the RPC leaves with the next flush at the end of the tick.
 
-A server RPC can only be sent where the object is spawned on a client, and an observers or target RPC only where it is spawned on the server. Otherwise the call throws `<name> is not spawned on the client` or `on the server`. On a host, an observers RPC also reaches the host's client if that client observes the object, and the client RPC then runs on the shared instance.
+A server RPC can only be sent where the object is spawned on a client, and an observers or target RPC only where it is spawned on the server. Otherwise the call throws `<name> is not spawned on the client` or `on the server`. On a host, an observers RPC also reaches the host's client if that client observes the object, and the client RPC then runs on the shared instance. With `RunLocally` it runs there once, when the server sends it.
 
 ### Sending by name
 

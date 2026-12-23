@@ -102,12 +102,14 @@ Mọi method gửi đều là `protected`. Với mỗi RPC, source generator th�
 
 | Member | Mô tả |
 |---|---|
-| `OnServer<T>(IMessageCodec<T> codec, Action<ulong, T> handler, bool requireOwnership = true) where T : new()` | Server RPC có model |
-| `OnClient<T>(IMessageCodec<T> codec, Action<T> handler) where T : new()` | Client RPC có model |
-| `OnServer(string rpc, Action<ulong> handler, bool requireOwnership = true)` | Server RPC không tham số |
-| `OnClient(string rpc, Action handler)` | Client RPC không tham số |
+| `OnServer<T>(IMessageCodec<T> codec, Action<ulong, T> handler, bool requireOwnership = true, RpcOptions options = RpcOptions.None) where T : new()` | Server RPC có model |
+| `OnClient<T>(IMessageCodec<T> codec, Action<T> handler, RpcOptions options = RpcOptions.None) where T : new()` | Client RPC có model |
+| `OnServer(string rpc, Action<ulong> handler, bool requireOwnership = true, RpcOptions options = RpcOptions.None)` | Server RPC không tham số |
+| `OnClient(string rpc, Action handler, RpcOptions options = RpcOptions.None)` | Client RPC không tham số |
 
 Đăng ký cùng một message id hai lần trên một behaviour sẽ ném `HandlerRegistrationException`.
+
+`RpcOptions` là enum cờ trong namespace `Fomoxa.Networking` với các giá trị `None`, `ExcludeOwner`, `RunLocally` và `BufferLast`, được giải thích ở [tuỳ chọn RPC](../messaging/rpc.md#options). Server RPC chỉ nhận `RunLocally`; cờ khác ném `ArgumentException`.
 
 ### NetworkState <a href="#networkstate" id="networkstate"></a>
 

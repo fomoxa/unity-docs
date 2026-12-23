@@ -95,6 +95,36 @@ RPC đi trên `ReliableOrdered` theo mặc định. Đặt channel khác trên a
 
 Server RPC chỉ chạy khi bên gọi sở hữu object. Server bỏ các lời gọi khác và phát `ServerManager.OnServerRpcRejected` kèm peer, object, behaviour và message id của RPC. Khi không có gì subscribe, server log `Fomoxa dropped server RPC 0x... to object <id> from peer <id>, which does not own the object` thay vào đó. Để client nào cũng gọi được, ví dụ trên một cánh cửa ai cũng mở được, hãy khai báo nó bằng `[ServerRpc(RequireOwnership = false)]`.
 
+### Tuỳ chọn <a href="#options" id="options"></a>
+
+Ba property của attribute đổi bên nào chạy RPC và bên nào nhận:
+
+| Property | Attribute | Tác dụng |
+|---|---|---|
+| `ExcludeOwner` | `[ClientRpc]` | Observers RPC bỏ qua client sở hữu object, và số trả về không đếm owner. Target RPC tới owner vẫn được gửi |
+| `RunLocally` | `[ClientRpc]`, `[ServerRpc]` | Bên gửi cũng chạy method, một lần, ngay sau khi lời gọi xếp RPC vào hàng. Method nhận giá trị giải mã từ dữ liệu đã gửi |
+| `BufferLast` | `[ClientRpc]` | Server giữ lần gọi observers cuối và gửi nó cho mọi client bắt đầu observe object về sau |
+
+```csharp
+[ClientRpc(BufferLast = true, ExcludeOwner = true)]
+private void ShowCarrier(ulong carrierPeerId)
+{
+    GetComponent<FlagView>().ShowCarrier(carrierPeerId);
+}
+
+[ServerRpc(RunLocally = true)]
+private void Wave(ulong peerId)
+{
+    GetComponent<Animator>().SetTrigger("Wave");
+}
+```
+
+`RunLocally` trên client RPC làm server chạy method trên instance của nó khi gửi observers RPC. Ở host, client của host khi đó không nhận RPC này, nên method chạy một lần trên instance dùng chung. Trên server RPC, client từ xa chạy method của server trên instance của nó với peer id của chính nó và không kiểm owner; server chạy lại khi RPC tới, có kiểm owner. Client của host không chạy thêm gì, vì RPC đã chạy trên instance dùng chung khi server nhận. Target RPC không bao giờ chạy cục bộ.
+
+`BufferLast` giữ một lần gọi cho mỗi object, behaviour và RPC; lần gọi mới thay lần cũ. Client bắt đầu observe object nhận các lần gọi đã giữ ngay sau khi object spawn ở đó và nhận vị trí đầu tiên, theo thứ tự lần gọi cuối của chúng. Owner không nhận lần gọi đã giữ nếu nó có cả `ExcludeOwner`, và client đã observe object lúc lời gọi xảy ra không nhận lại lần nữa. Server quên các lần gọi đã giữ khi object despawn, kể cả khi object trở về pool. Các lần gọi đi như RPC thường, nên build cũ nhận chúng như mọi RPC khác.
+
+Server RPC chỉ nhận `RunLocally`. Generator truyền các property này vào lời đăng ký của RPC dưới dạng cờ `RpcOptions`, được liệt kê trong [tham chiếu đăng ký](../reference/network-object.md#networkrpcs).
+
 ## Gửi <a href="#sending" id="sending"></a>
 
 Với mỗi RPC, generator viết các method gửi `protected` trên class:
@@ -109,7 +139,7 @@ Tham số peer id của server RPC do server điền, nên nó không nằm tron
 
 Các đối số được encode ngay trong lời gọi, nên sau đó bạn được sửa hoặc dùng lại chúng, và RPC đi cùng lần flush tiếp theo ở cuối tick.
 
-Server RPC chỉ gửi được ở nơi object đã spawn trên client, còn observers RPC hoặc target RPC chỉ ở nơi object đã spawn trên server. Ngược lại, lời gọi ném `<name> is not spawned on the client` hoặc `on the server`. Trên host, observers RPC cũng tới client của host nếu client đó observe object, và client RPC khi đó chạy trên instance dùng chung.
+Server RPC chỉ gửi được ở nơi object đã spawn trên client, còn observers RPC hoặc target RPC chỉ ở nơi object đã spawn trên server. Ngược lại, lời gọi ném `<name> is not spawned on the client` hoặc `on the server`. Trên host, observers RPC cũng tới client của host nếu client đó observe object, và client RPC khi đó chạy trên instance dùng chung. Với `RunLocally`, nó chạy ở đó một lần, lúc server gửi.
 
 ### Gửi theo tên <a href="#sending-by-name" id="sending-by-name"></a>
 

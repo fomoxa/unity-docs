@@ -31,6 +31,7 @@ These attributes come from `Fomoxa.Attributes.dll`, in the namespace `Fomoxa`, a
 | `Model` | `string` | `<Type><Method>` | Name of the generated model; set with the constructor |
 | `Channel` | `Channel` | `ReliableOrdered` | Channel of the RPC |
 | `RequireOwnership` | `bool` | `true` | Only the owner may call it |
+| `RunLocally` | `bool` | `false` | The calling client also runs the method with its own peer id; see [options](../messaging/rpc.md#options) |
 | `Codec` | `string` | the model's only codec | Does not apply on a `NetworkBehaviour`; setting it is the compile error `FOMOXA009` |
 
 On a `NetworkBehaviour` the method is `void M(...)` with any parameters, and a first parameter of type `ulong` receives the caller's peer id.
@@ -43,6 +44,9 @@ On a `NetworkBehaviour` the method is `void M(...)` with any parameters, and a f
 |---|---|---|---|
 | `Model` | `string` | `<Type><Method>` | Name of the generated model |
 | `Channel` | `Channel` | `ReliableOrdered` | Channel of the RPC |
+| `ExcludeOwner` | `bool` | `false` | The observers RPC skips the owner |
+| `RunLocally` | `bool` | `false` | The server also runs the method when it sends the observers RPC |
+| `BufferLast` | `bool` | `false` | The server keeps the last observers call for clients that start observing later |
 | `Codec` | `string` | the model's only codec | Does not apply on a `NetworkBehaviour`; setting it is the compile error `FOMOXA009` |
 
 On a `NetworkBehaviour` the method is `void M(...)` with any parameters.

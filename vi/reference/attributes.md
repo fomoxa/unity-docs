@@ -31,6 +31,7 @@ Các attribute này đến từ `Fomoxa.Attributes.dll`, trong namespace `Fomoxa
 | `Model` | `string` | `<Type><Method>` | Tên model được sinh; đặt qua constructor |
 | `Channel` | `Channel` | `ReliableOrdered` | Channel của RPC |
 | `RequireOwnership` | `bool` | `true` | Chỉ owner được gọi |
+| `RunLocally` | `bool` | `false` | Client gọi cũng chạy method với peer id của chính nó; xem [tuỳ chọn](../messaging/rpc.md#options) |
 | `Codec` | `string` | codec duy nhất của model | Không áp dụng trên `NetworkBehaviour`; đặt nó là lỗi biên dịch `FOMOXA009` |
 
 Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ, và tham số đầu tiên có type `ulong` nhận peer id của bên gọi.
@@ -43,6 +44,9 @@ Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ, v
 |---|---|---|---|
 | `Model` | `string` | `<Type><Method>` | Tên model được sinh |
 | `Channel` | `Channel` | `ReliableOrdered` | Channel của RPC |
+| `ExcludeOwner` | `bool` | `false` | Observers RPC bỏ qua owner |
+| `RunLocally` | `bool` | `false` | Server cũng chạy method khi gửi observers RPC |
+| `BufferLast` | `bool` | `false` | Server giữ lần gọi observers cuối cho client bắt đầu observe về sau |
 | `Codec` | `string` | codec duy nhất của model | Không áp dụng trên `NetworkBehaviour`; đặt nó là lỗi biên dịch `FOMOXA009` |
 
 Trên `NetworkBehaviour`, method là `void M(...)` với tham số bất kỳ.

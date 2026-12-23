@@ -102,12 +102,14 @@ A `NetworkBehaviour` registers its RPCs, state and input through attributes. The
 
 | Member | Description |
 |---|---|
-| `OnServer<T>(IMessageCodec<T> codec, Action<ulong, T> handler, bool requireOwnership = true) where T : new()` | Server RPC with a model |
-| `OnClient<T>(IMessageCodec<T> codec, Action<T> handler) where T : new()` | Client RPC with a model |
-| `OnServer(string rpc, Action<ulong> handler, bool requireOwnership = true)` | Parameterless server RPC |
-| `OnClient(string rpc, Action handler)` | Parameterless client RPC |
+| `OnServer<T>(IMessageCodec<T> codec, Action<ulong, T> handler, bool requireOwnership = true, RpcOptions options = RpcOptions.None) where T : new()` | Server RPC with a model |
+| `OnClient<T>(IMessageCodec<T> codec, Action<T> handler, RpcOptions options = RpcOptions.None) where T : new()` | Client RPC with a model |
+| `OnServer(string rpc, Action<ulong> handler, bool requireOwnership = true, RpcOptions options = RpcOptions.None)` | Parameterless server RPC |
+| `OnClient(string rpc, Action handler, RpcOptions options = RpcOptions.None)` | Parameterless client RPC |
 
 Registering the same message id twice on one behaviour throws `HandlerRegistrationException`.
+
+`RpcOptions` is a flags enum in the namespace `Fomoxa.Networking` with the values `None`, `ExcludeOwner`, `RunLocally` and `BufferLast`, which [RPC options](../messaging/rpc.md#options) explains. A server RPC accepts only `RunLocally`; another flag throws `ArgumentException`.
 
 ### NetworkState
 
