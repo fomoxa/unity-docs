@@ -1,5 +1,50 @@
 # Ghi chú phát hành
 
+## 0.12.1 <a href="#0121" id="0121"></a>
+
+Bản phát hành này gồm các phần sau, phát hành cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.1 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.1` |
+| `com.fomoxa.rpc` | 0.1.18; cần `com.fomoxa.networking` 0.12.1 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.18` |
+| `com.fomoxa.networking.rapier` | 0.7.5; cần `com.fomoxa.networking` 0.12.1 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.5` |
+| `com.fomoxa.networking.steam` | 0.1.13; cần `com.fomoxa.networking` 0.12.1 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.13` |
+| `Fomoxa.Backend.Templates` | 0.1.2 | `dotnet new install Fomoxa.Backend.Templates::0.1.2` |
+| Directory và gateway | tag `0.2.1`, chỉ có mã nguồn | `https://github.com/fomoxa/gateway` |
+
+Bản này sửa cách code sinh ra đọc mảng từ mạng. Hãy cập nhật các server công khai.
+
+### Nâng cấp từ 0.12.0 <a href="#upgrading-from-0120" id="upgrading-from-0120"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.18, `com.fomoxa.networking.rapier` lên 0.7.5 và `com.fomoxa.networking.steam` lên 0.1.13 cùng lúc với package. Các phiên bản cũ báo lỗi với package 0.12.1.
+
+Phần sửa nằm trong code sinh ra, nên chỉ cập nhật package là chưa đủ. Lần sinh code kế tiếp ghi lại mọi file sinh ra, và Editor ghi lại `FomoxaStamp.cs` với phiên bản package mới. Hãy commit cả hai, rồi build lại server và client.
+
+Byte trên dây và fingerprint không đổi, nên build 0.12.0 và build 0.12.1 qua được handshake của nhau. Chưa thử nối hai phiên bản khác nhau.
+
+Nếu bạn tự viết codec, `reader.ReadArrayCount()` giờ nhận số byte nhỏ nhất mà một phần tử có thể dùng. Truyền 1 khi không biết số đó. Model và component không phải đổi.
+
+Backend tạo từ template cũ vẫn giữ `fomoxac` cũ. Chép `tools/fomoxac/` từ một backend tạo bằng 0.1.2, đặt `fomoxac = "0.2.4"` trong cả hai file `fomoxa.toml`, rồi build lại.
+
+### Sửa lỗi <a href="#fixed" id="fixed"></a>
+
+- Một message ngắn có thể khai một mảng hàng triệu phần tử, và code sinh ra tạo đủ số phần tử đó. Trong một phép thử, message 4 byte làm bộ giải mã cấp phát hơn 1 GB. Giờ số phần tử được so với số byte còn lại của message trước khi cấp phát.
+- Một message có model lồng rất sâu có thể làm tràn stack và dừng tiến trình. Giờ model chỉ được lồng tối đa 64 tầng. Mã hoá model sâu hơn ném `InvalidOperationException`.
+- Khi model lồng trong một field hoặc một mảng bị kết thúc sớm, các field thiếu của nó được đọc thành 0, hoặc đọc nhầm byte của phần tử kế tiếp. Giờ chỉ chính message được kết thúc trước các field cuối, mọi trường hợp khác là lỗi.
+
+### Thay đổi <a href="#changed" id="changed"></a>
+
+- Bước sinh code dừng với lỗi khi gặp hai kiểu model không thể dùng được: mảng của một model không có byte nào trên dây, và model chứa chính nó mà không qua một mảng.
+
+### fomoxac 0.2.4 <a href="#fomoxac-024" id="fomoxac-024"></a>
+
+Package đi kèm `fomoxac` 0.2.4 cho Windows x64, Linux x64 và macOS.
+
+### Fomoxa.Backend.Templates 0.1.2 <a href="#fomoxabackendtemplates-012" id="fomoxabackendtemplates-012"></a>
+
+Template mang cùng bản `fomoxac` đó và mã fRPC mà `com.fomoxa.rpc` đã có từ 0.1.6, mô tả ở mục [com.fomoxa.rpc 0.1.6](#comfomoxarpc-016).
+
 ## 0.12.0 <a href="#0120" id="0120"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:

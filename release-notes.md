@@ -1,5 +1,50 @@
 # Release notes
 
+## 0.12.1
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.1 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.1` |
+| `com.fomoxa.rpc` | 0.1.18; needs `com.fomoxa.networking` 0.12.1 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.18` |
+| `com.fomoxa.networking.rapier` | 0.7.5; needs `com.fomoxa.networking` 0.12.1 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.5` |
+| `com.fomoxa.networking.steam` | 0.1.13; needs `com.fomoxa.networking` 0.12.1 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.13` |
+| `Fomoxa.Backend.Templates` | 0.1.2 | `dotnet new install Fomoxa.Backend.Templates::0.1.2` |
+| Directory and gateway | tag `0.2.1`, source only | `https://github.com/fomoxa/gateway` |
+
+This release fixes the way generated code reads arrays from the network. Update public servers.
+
+### Upgrading from 0.12.0
+
+Update `com.fomoxa.rpc` to 0.1.18, `com.fomoxa.networking.rapier` to 0.7.5 and `com.fomoxa.networking.steam` to 0.1.13 together with the package. The older versions report an error with the 0.12.1 package.
+
+The fix is in the generated code, so updating the package is not enough. The next code generation rewrites every generated file, and the Editor rewrites `FomoxaStamp.cs` with the new package version. Commit both, then rebuild the server and the clients.
+
+The bytes on the wire and the fingerprints did not change, so 0.12.0 and 0.12.1 builds pass each other's handshake. Mixed versions were not tested.
+
+If you wrote a codec by hand, `reader.ReadArrayCount()` now takes the smallest number of bytes that one element can use. Pass 1 when you do not know it. Models and components do not change.
+
+A backend made from an older template keeps its old `fomoxac`. Copy `tools/fomoxac/` from a backend made with 0.1.2, set `fomoxac = "0.2.4"` in both `fomoxa.toml` files, and build again.
+
+### Fixed
+
+- A short message could claim an array with millions of elements, and generated code created them all. In a test, a 4-byte message made the decoder allocate more than 1 GB. The count is now compared with the bytes left in the message before anything is allocated.
+- A message with models nested very deeply could overflow the stack and stop the process. A model can now be nested 64 levels deep at most. Encoding a deeper one throws `InvalidOperationException`.
+- When a model nested in a field or an array ended early, its missing fields were read as zero, or as the bytes of the next element. Now only the message itself can end before its last fields, and anything else is an error.
+
+### Changed
+
+- Code generation stops with an error for two kinds of model that could not work: an array of a model that has no bytes on the wire, and a model that contains itself without an array in between.
+
+### fomoxac 0.2.4
+
+The package bundles `fomoxac` 0.2.4 for Windows x64, Linux x64 and macOS.
+
+### Fomoxa.Backend.Templates 0.1.2
+
+The template bundles the same `fomoxac` and the fRPC code that `com.fomoxa.rpc` has had since 0.1.6, described under [com.fomoxa.rpc 0.1.6](#comfomoxarpc-016).
+
 ## 0.12.0
 
 This release ships these parts together:
