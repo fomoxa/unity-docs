@@ -7,11 +7,11 @@ Top of this document: [03-DEPLOY-KUBERNETES](README.md) · Previous: [01-prepare
 Goal: a `gateway/` directory with the source of `fomoxa-directory` and `fomoxa-gateway`. They are written in Rust and live outside this repository, but the image builds need them.
 
 ```bash
-[ -d gateway ] || git clone --depth 1 -b 0.2.0 https://github.com/fomoxa/gateway.git gateway
+[ -d gateway ] || git clone --depth 1 -b 0.2.1 https://github.com/fomoxa/gateway.git gateway
 ls gateway | head
 ```
 
-This clones tag `0.2.0`, the version this repository uses, and `--depth 1` takes only the latest commit. The `gateway/` directory is in `.gitignore`. `[ -d gateway ] ||` skips the clone if the directory exists.
+This clones tag `0.2.1`, the version this repository uses, and `--depth 1` takes only the latest commit. The `gateway/` directory is in `.gitignore`. `[ -d gateway ] ||` skips the clone if the directory exists.
 
 Or run it in one go: `./scripts/build-images.sh` clones it if missing, as its first action.
 

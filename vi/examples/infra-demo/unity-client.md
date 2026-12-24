@@ -23,8 +23,8 @@ Thao tác:
 Ý nghĩa: `Packages/manifest.json` khai báo hai package lấy thẳng từ GitHub:
 
 ```json
-"com.fomoxa.networking": "https://github.com/fomoxa/com.fomoxa.networking.git#0.11.1",
-"com.fomoxa.rpc":        "https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.15"
+"com.fomoxa.networking": "https://github.com/fomoxa/com.fomoxa.networking.git#0.12.1",
+"com.fomoxa.rpc":        "https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.18"
 ```
 
 Unity gọi `git` để clone chúng về `Library/PackageCache/`; commit chính xác được ghim trong `packages-lock.json`.

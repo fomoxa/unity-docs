@@ -9,11 +9,11 @@ Mục tiêu: có thư mục `gateway/` chứa mã nguồn của `fomoxa-director
 Lệnh:
 
 ```bash
-[ -d gateway ] || git clone --depth 1 -b 0.2.0 https://github.com/fomoxa/gateway.git gateway
+[ -d gateway ] || git clone --depth 1 -b 0.2.1 https://github.com/fomoxa/gateway.git gateway
 ls gateway | head
 ```
 
-Ý nghĩa: clone đúng tag `0.2.0` (bản đã dùng cho repo này), `--depth 1` chỉ lấy commit mới nhất cho nhanh. Thư mục `gateway/` được `.gitignore`, không commit.
+Ý nghĩa: clone đúng tag `0.2.1` (bản đã dùng cho repo này), `--depth 1` chỉ lấy commit mới nhất cho nhanh. Thư mục `gateway/` được `.gitignore`, không commit.
 `[ -d gateway ] ||` bỏ qua nếu thư mục đã có.
 
 Hoặc chạy gọn: `./scripts/build-images.sh` tự clone nếu thiếu (nó là bước đầu của script).
