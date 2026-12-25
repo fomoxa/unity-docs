@@ -39,22 +39,20 @@ Package cần biết model của bạn nằm ở đâu và code sinh ra được
 
 Chọn **Tools > Fomoxa > Setup**. Cửa sổ đề xuất `Assets/Network/Models` và `Assets/Network/Generated`, hai thư mục mà tutorial dùng. Bấm **Setup**. Nút này tạo hai thư mục, một file `.gitkeep` trống trong thư mục model và `Assets/FomoxaSettings.asset` mang hai đường dẫn, rồi chạy sinh code một lần. Sau đó cửa sổ hiện đường dẫn của settings asset, và **Setup** tắt khi project đã có settings asset.
 
-Muốn tạo asset bằng tay thì làm như sau:
+<figure><img src="../.gitbook/assets/screenshots/setup-window-install.png" alt="Cửa sổ Fomoxa Setup trong một project mới. Cửa sổ báo project chưa có asset FomoxaSettings. Models Folder là Assets/Network/Models, Generated Folder là Assets/Network/Generated, và nút Setup bên dưới đang bật." width="460"><figcaption><p>Cửa sổ setup trước khi bấm.</p></figcaption></figure>
 
-1. Tạo một thư mục cho model, ví dụ `Assets/Network/Models`, và một thư mục cho code sinh ra, ví dụ `Assets/Network/Generated`.
-2. Bấm chuột phải vào một thư mục trong cửa sổ Project và chọn **Create > Fomoxa > Settings**.
-3. Chọn asset mới và đặt **Models Folder** và **Generated Folder** trong Inspector.
+Muốn dùng thư mục khác thì sửa hai đường dẫn trước khi bấm **Setup**. Muốn đổi về sau thì chọn asset và sửa các field của nó trong Inspector.
 
 <figure><img src="../.gitbook/assets/screenshots/fomoxa-settings-inspector.png" alt="Inspector của một asset FomoxaSettings với Models Folder là Assets/Network/Models và Generated Folder là Assets/Network/Generated." width="460"><figcaption><p>Settings asset dùng trong tutorial.</p></figcaption></figure>
 
-| Field | Mặc định | Ý nghĩa |
+| Field | Cửa sổ đề xuất | Ý nghĩa |
 |---|---|---|
-| Models Folder | `Assets/Models` | Thư mục `fomoxac` đọc model của bạn |
-| Generated Folder | `Assets/Generated` | Thư mục package ghi codec, adapter và các danh sách |
+| Models Folder | `Assets/Network/Models` | Thư mục `fomoxac` đọc model của bạn |
+| Generated Folder | `Assets/Network/Generated` | Thư mục package ghi codec, adapter và các danh sách |
 
 Giữ đúng một asset `FomoxaSettings` trong project. Nếu có hai, package log `more than one FomoxaSettings asset exists; keep exactly one` và không sinh gì.
 
-Thư mục model phải tồn tại trước lần sinh code đầu tiên, kể cả khi còn trống, vì `fomoxac` dừng khi thiếu một thư mục nguồn. Git không giữ thư mục trống, nên hãy đặt một file `.gitkeep` trống vào đó. Unity bỏ qua các file có tên bắt đầu bằng dấu chấm.
+Hãy commit file `.gitkeep`. `fomoxac` dừng khi thiếu thư mục model, còn Git không giữ thư mục trống. Unity bỏ qua các file có tên bắt đầu bằng dấu chấm.
 
 ## Sample Quickstart <a href="#the-quickstart-sample" id="the-quickstart-sample"></a>
 

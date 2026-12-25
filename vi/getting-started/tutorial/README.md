@@ -14,7 +14,7 @@ Tutorial này dựng một game nhiều người chơi nhỏ qua ba phần. Mỗ
 
 ## Trước khi bắt đầu <a href="#before-you-start" id="before-you-start"></a>
 
-- Hoàn thành [cài đặt](../installation.md), với thư mục model `Assets/Network/Models` và thư mục sinh code `Assets/Network/Generated`.
+- Hoàn thành [cài đặt](../installation.md). Giữ nguyên hai thư mục mà **Tools > Fomoxa > Setup** đề xuất, `Assets/Network/Models` và `Assets/Network/Generated`. Tutorial cũng dùng cửa sổ này để thiết lập scene.
 - Biết cách tạo script, prefab và scene trong Unity.
 - Đặt **Active Input Handling** trong **Project Settings > Player > Other Settings** là **Input Manager (Old)** hoặc **Both**. Script player đọc phím mũi tên bằng `Input.GetAxisRaw`, hàm này cần Input Manager. Project tạo từ template của Unity 6000.5.7f1 bắt đầu với **Input System Package (New)**. Muốn chỉ dùng Input System thì đọc input action của bạn trong `OnGatherInput`.
 

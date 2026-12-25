@@ -2,7 +2,7 @@
 
 Trong phần này bạn chuẩn bị mọi thứ game cần trước khi chạy được: một `NetworkManager` trong scene, một script player chứa state và logic nhảy, và một player prefab. Hết trang này game vẫn chưa kết nối mạng; [phần 2](server.md) mới khởi động server.
 
-Trước khi bắt đầu, hãy hoàn thành [cài đặt](../installation.md) với thư mục model `Assets/Network/Models` và thư mục sinh code `Assets/Network/Generated`.
+Trước khi bắt đầu, hãy hoàn thành [cài đặt](../installation.md) và giữ nguyên hai thư mục mà cửa sổ setup đề xuất, `Assets/Network/Models` và `Assets/Network/Generated`.
 
 ## 1. Thêm NetworkManager vào scene <a href="#1-add-a-networkmanager-to-the-scene" id="1-add-a-networkmanager-to-the-scene"></a>
 
@@ -10,13 +10,14 @@ Trước khi bắt đầu, hãy hoàn thành [cài đặt](../installation.md) v
 
 1. Tạo một scene, `Assets/Scenes/Game.unity`, và mở nó.
 2. Mở **File > Build Profiles** và thêm scene vào **Scene List**. Bản build player cần scene có trong danh sách này, và package cũng lấy danh sách scene của nó từ đây.
-3. Tạo một GameObject trống ở gốc scene và đặt tên `Network Manager`.
-4. Thêm component **Udp Network Transport** vào nó.
-5. Thêm component **Network Manager** và kéo component `UdpNetworkTransport` vào field **Transport** của nó.
+3. Chọn **Tools > Fomoxa > Setup**. Ở mục **Project**, cửa sổ hiện đường dẫn của asset `FomoxaSettings` bạn đã tạo lúc cài đặt. Nếu cửa sổ báo `The project has no FomoxaSettings asset.`, hãy bấm **Setup** trước.
+4. Bấm **Add NetworkManager to the open scene**, rồi lưu scene.
 
-**Tools > Fomoxa > Setup** có nút **Add NetworkManager to the open scene** làm sẵn bước 3 tới 5.
+<figure><img src="../../.gitbook/assets/screenshots/setup-window-add.png" alt="Cửa sổ Fomoxa Setup. Mục Project hiện FomoxaSettings: Assets/FomoxaSettings.asset; hai ô Models Folder, Generated Folder và nút Setup đang tắt. Ở mục Open scene: Game, nút Add NetworkManager to the open scene đang bật, còn nút Assign generated lists to the open scene đang tắt." width="460"><figcaption><p>Cửa sổ setup khi scene mới đang mở.</p></figcaption></figure>
 
-Để các field khác ở giá trị mặc định: **Tick Rate** 30 và **Timing Mode** Tick. [NetworkManager](../../connections/network-manager.md) mô tả từng field. Một `NetworkManager` không có transport sẽ tự thêm `UdpNetworkTransport` cho mình khi khởi động, nhưng gán transport trong scene giúp lựa chọn đó hiện rõ.
+Nút này thêm vào scene một GameObject tên `Network Manager`, có `UdpNetworkTransport` và một `NetworkManager` dùng transport đó.
+
+Để các field của `NetworkManager` ở giá trị mặc định: **Tick Rate** 30 và **Timing Mode** Tick. [NetworkManager](../../connections/network-manager.md) mô tả từng field.
 
 ## 2. Viết script cho player <a href="#2-write-the-player-script" id="2-write-the-player-script"></a>
 
@@ -116,14 +117,15 @@ Bước cuối gán cho prefab một prefab id, con số server và client dùng
 
 ## 4. Đưa các danh sách sinh ra cho NetworkManager <a href="#4-give-the-networkmanager-the-generated-lists" id="4-give-the-networkmanager-the-generated-lists"></a>
 
-Chọn `Network Manager` và kéo hai asset sinh ra vào nó:
+1. Mở scene `Game` nếu nó chưa mở.
+2. Trong **Tools > Fomoxa > Setup**, bấm **Assign generated lists to the open scene**.
+3. Lưu scene.
 
-- `Assets/Network/Generated/FomoxaPrefabList.asset` vào **Collected Prefabs**.
-- `Assets/Network/Generated/FomoxaSceneList.asset` vào **Collected Scenes**.
+<figure><img src="../../.gitbook/assets/screenshots/setup-window-assign.png" alt="Cửa sổ Fomoxa Setup sau khi bấm. Mục Open scene: Game báo scene đang mở đã có NetworkManager, và nút Add NetworkManager to the open scene đang tắt. Thông báo ở cuối cửa sổ là: Assigned Assets/Network/Generated/FomoxaPrefabList.asset and Assets/Network/Generated/FomoxaSceneList.asset to 1 NetworkManager(s)." width="460"><figcaption><p>Cửa sổ ghi tên hai danh sách vừa gán.</p></figcaption></figure>
 
-`NetworkManager` đăng ký mọi prefab trong danh sách khi khởi động. Bản build player tự gán cả hai danh sách trong lúc build, nhưng trong Editor việc đó sẽ diễn ra sau khi `NetworkManager` đã khởi động, nên hãy gán chúng trong scene. Thiếu chúng, việc spawn thất bại với `prefab id 0x... of Player(Clone) is not registered`. Nút **Assign generated lists to the open scene** trong **Tools > Fomoxa > Setup** gán cả hai danh sách cho mọi `NetworkManager` của scene đang mở.
+Nếu thông báo có `no list (none generated yet)` ở chỗ của một đường dẫn, hãy tạo danh sách còn thiếu rồi bấm lại nút: **Tools > Fomoxa > Assign Prefab Ids** ghi danh sách prefab, **Tools > Fomoxa > Collect Network Scenes** ghi danh sách scene.
 
-Lưu scene.
+`NetworkManager` đăng ký mọi prefab trong danh sách khi khởi động. Bản build player tự gán cả hai danh sách trong lúc build, nhưng trong Editor việc đó sẽ diễn ra sau khi `NetworkManager` đã khởi động, nên scene phải có sẵn chúng. Thiếu chúng, việc spawn thất bại với `prefab id 0x... of Player(Clone) is not registered`.
 
 ## Kiểm tra lại <a href="#check-your-work" id="check-your-work"></a>
 

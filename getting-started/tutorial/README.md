@@ -14,7 +14,7 @@ This tutorial builds a small multiplayer game in three parts. Every connected pl
 
 ## Before you start
 
-- Complete [installation](../installation.md), with the models folder `Assets/Network/Models` and the generated folder `Assets/Network/Generated`.
+- Complete [installation](../installation.md). Keep the folders that **Tools > Fomoxa > Setup** proposes, `Assets/Network/Models` and `Assets/Network/Generated`. The tutorial uses the same window to set up the scene.
 - Know how to create scripts, prefabs and scenes in Unity.
 - Set **Active Input Handling** in **Project Settings > Player > Other Settings** to **Input Manager (Old)** or **Both**. The player script reads the arrow keys with `Input.GetAxisRaw`, which needs the Input Manager. Projects created from the templates of Unity 6000.5.7f1 start with **Input System Package (New)**. To keep the Input System alone, read your input action in `OnGatherInput` instead.
 

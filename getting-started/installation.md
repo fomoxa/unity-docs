@@ -39,22 +39,20 @@ The package needs to know where your models are and where to write the generated
 
 Choose **Tools > Fomoxa > Setup**. The window proposes `Assets/Network/Models` and `Assets/Network/Generated`, the folders the tutorial uses. Click **Setup**. It creates both folders, an empty `.gitkeep` file in the models folder and `Assets/FomoxaSettings.asset` with the two paths, then runs code generation once. Afterwards the window shows the path of the settings asset, and **Setup** stays off while the project has one.
 
-To create the asset by hand instead:
+<figure><img src="../.gitbook/assets/screenshots/setup-window-install.png" alt="The Fomoxa Setup window in a new project. It says that the project has no FomoxaSettings asset. Models Folder is Assets/Network/Models, Generated Folder is Assets/Network/Generated, and the Setup button below them is on." width="460"><figcaption><p>The setup window before the click.</p></figcaption></figure>
 
-1. Create a folder for models, for example `Assets/Network/Models`, and one for generated code, for example `Assets/Network/Generated`.
-2. Right-click a folder in the Project window and choose **Create > Fomoxa > Settings**.
-3. Select the new asset and set **Models Folder** and **Generated Folder** in the Inspector.
+To use other folders, change the two paths before you click **Setup**. To change them later, select the asset and edit its fields in the Inspector.
 
 <figure><img src="../.gitbook/assets/screenshots/fomoxa-settings-inspector.png" alt="The Inspector of a FomoxaSettings asset with Models Folder set to Assets/Network/Models and Generated Folder set to Assets/Network/Generated." width="460"><figcaption><p>The settings asset used in the tutorial.</p></figcaption></figure>
 
-| Field | Default | Meaning |
+| Field | Proposed by the window | Meaning |
 |---|---|---|
-| Models Folder | `Assets/Models` | The folder `fomoxac` reads your models from |
-| Generated Folder | `Assets/Generated` | The folder the package writes codecs, adapters and lists to |
+| Models Folder | `Assets/Network/Models` | The folder `fomoxac` reads your models from |
+| Generated Folder | `Assets/Network/Generated` | The folder the package writes codecs, adapters and lists to |
 
 Keep exactly one `FomoxaSettings` asset in the project. With two, the package logs `more than one FomoxaSettings asset exists; keep exactly one` and generates nothing.
 
-The models folder must exist before the first generation, even while it is empty, because `fomoxac` stops when a source folder is missing. Git does not keep empty folders, so put an empty `.gitkeep` file in it. Unity ignores files whose names start with a dot.
+Commit the `.gitkeep` file. `fomoxac` stops when the models folder is missing, and Git does not keep empty folders. Unity ignores files whose names start with a dot.
 
 ## The Quickstart sample
 

@@ -2,7 +2,7 @@
 
 In this part you set up everything the game needs before it can run: a `NetworkManager` in the scene, a player script with its state and jump logic, and a player prefab. Nothing networks yet at the end of this page; [part 2](server.md) starts the server.
 
-Before you start, complete [installation](../installation.md) with the models folder `Assets/Network/Models` and the generated folder `Assets/Network/Generated`.
+Before you start, complete [installation](../installation.md) and keep the two folders that the setup window proposes, `Assets/Network/Models` and `Assets/Network/Generated`.
 
 ## 1. Add a NetworkManager to the scene
 
@@ -10,13 +10,14 @@ The `NetworkManager` runs networking for the scene. It needs a transport, the co
 
 1. Create a scene, `Assets/Scenes/Game.unity`, and open it.
 2. Open **File > Build Profiles** and add the scene to the **Scene List**. A player build needs the scene there, and the package collects its scenes from that list.
-3. Create an empty GameObject at the root of the scene and name it `Network Manager`.
-4. Add the **Udp Network Transport** component to it.
-5. Add the **Network Manager** component and drag the `UdpNetworkTransport` component into its **Transport** field.
+3. Choose **Tools > Fomoxa > Setup**. Under **Project**, the window shows the path of the `FomoxaSettings` asset you created during installation. If it says `The project has no FomoxaSettings asset.`, click **Setup** first.
+4. Click **Add NetworkManager to the open scene**, then save the scene.
 
-**Tools > Fomoxa > Setup** has a button, **Add NetworkManager to the open scene**, that does steps 3 to 5 for you.
+<figure><img src="../../.gitbook/assets/screenshots/setup-window-add.png" alt="The Fomoxa Setup window. Under Project it shows FomoxaSettings: Assets/FomoxaSettings.asset, and the Models Folder and Generated Folder fields and the Setup button are off. Under Open scene: Game, the button Add NetworkManager to the open scene is on, and the button Assign generated lists to the open scene is off." width="460"><figcaption><p>The setup window with the new scene open.</p></figcaption></figure>
 
-Leave the other fields at their defaults: **Tick Rate** 30 and **Timing Mode** Tick. [NetworkManager](../../connections/network-manager.md) describes every field. A `NetworkManager` without a transport adds a `UdpNetworkTransport` to itself when it starts, but assigning one in the scene makes the choice visible.
+The button adds a GameObject named `Network Manager` to the scene, with a `UdpNetworkTransport` and a `NetworkManager` that uses it.
+
+Leave the fields of the `NetworkManager` at their defaults: **Tick Rate** 30 and **Timing Mode** Tick. [NetworkManager](../../connections/network-manager.md) describes every field.
 
 ## 2. Write the player script
 
@@ -116,14 +117,15 @@ The `NetworkObject` must sit on the root of the prefab, and the prefab must not 
 
 ## 4. Give the NetworkManager the generated lists
 
-Select `Network Manager` and drag two generated assets into it:
+1. Open the `Game` scene if it is not open.
+2. In **Tools > Fomoxa > Setup**, click **Assign generated lists to the open scene**.
+3. Save the scene.
 
-- `Assets/Network/Generated/FomoxaPrefabList.asset` into **Collected Prefabs**.
-- `Assets/Network/Generated/FomoxaSceneList.asset` into **Collected Scenes**.
+<figure><img src="../../.gitbook/assets/screenshots/setup-window-assign.png" alt="The Fomoxa Setup window after the click. Under Open scene: Game it says that the open scene already has a NetworkManager, and the button Add NetworkManager to the open scene is off. The message at the bottom reads: Assigned Assets/Network/Generated/FomoxaPrefabList.asset and Assets/Network/Generated/FomoxaSceneList.asset to 1 NetworkManager(s)." width="460"><figcaption><p>The window names the two lists it assigned.</p></figcaption></figure>
 
-The `NetworkManager` registers every prefab in the list when it starts. A player build assigns both lists during the build, but in the Editor that would happen after the `NetworkManager` has already started, so assign them in the scene. Without them, spawning fails with `prefab id 0x... of Player(Clone) is not registered`. The button **Assign generated lists to the open scene** in **Tools > Fomoxa > Setup** assigns both lists to every `NetworkManager` of the open scene.
+If the message says `no list (none generated yet)` in place of a path, create the missing list and click the button again: **Tools > Fomoxa > Assign Prefab Ids** writes the prefab list, and **Tools > Fomoxa > Collect Network Scenes** writes the scene list.
 
-Save the scene.
+The `NetworkManager` registers every prefab in the list when it starts. A player build assigns both lists during the build, but in the Editor that would happen after the `NetworkManager` has already started, so the scene has to contain them. Without them, spawning fails with `prefab id 0x... of Player(Clone) is not registered`.
 
 ## Check your work
 
