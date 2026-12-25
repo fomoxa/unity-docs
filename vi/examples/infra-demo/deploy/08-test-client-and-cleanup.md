@@ -27,9 +27,9 @@ kubectl logs -n fomoxa -l agones.dev/role=gameserver -c fomoxa-server --prefix -
 ```
 
 ```
-[Pod] peer 1 la 'ana'
-[Agones] first player joined -> Allocate
+[Pod] peer 1 is 'ana'
 [Agones] player 1 connected (active: 1)
+[Agones] first player joined -> Allocate
 ...
 [Agones] room empty, shutting down in 30s unless a player returns
 [Agones] Shutting down...
@@ -51,13 +51,16 @@ Script này làm gì (bung ra):
 Kết quả mong đợi:
 
 ```
-=== Kiem tra DoD P5: Game server chay tren K8s + Agones ===
+=== Game server check on Kubernetes + Agones ===
+...
    ana -> arena:1 ... mine=True (OK)
    bo -> arena:1 ... mine=True (OK)
    cai -> arena:2 ... mine=True (OK)
    dan -> arena:2 ... mine=True (OK)
-So pod o trang thai Allocated: 2 (dung ky vong)
-=== DoD P5 HOAN TAT THANH CONG! ===
+...
+Pods in Allocated state: 2 (as expected)
+
+=== GAME SERVER CHECK PASSED ===
 ```
 
 Lỗi thường gặp: xem [07](../troubleshooting.md): client không nối được, ở `waiting` mãi (thiếu người thứ hai), GameServer không chuyển `Allocated`.

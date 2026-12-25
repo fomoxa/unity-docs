@@ -193,6 +193,8 @@ spec:
 
 Không có gateway thì dùng `portPolicy: Dynamic`. Agones khi đó chọn một cổng trên node cho mỗi game server và chuyển nó vào `containerPort`. Bỏ `public_address` và `public_websocket` khỏi cấu hình của directory, để vé mang địa chỉ mà mỗi pod đã đăng ký.
 
+Fleet nằm ngoài namespace `default` cần có ServiceAccount `agones-sdk` trong namespace đó. Agones chỉ tạo nó trong các namespace ghi ở giá trị `gameservers.namespaces` của Helm chart, và thiếu nó thì không pod game server nào chạy được. Ghi namespace của bạn vào giá trị này khi cài Agones.
+
 `POD_NAME` dùng tốt làm `Target` của pod, `POD_IP` làm địa chỉ của nó khi có gateway. Khoá của vai `pod` lấy từ một Secret, như các phần khác của cụm.
 
 Để luôn có sẵn game server trống khi phòng lấp đầy các pod, gắn một `FleetAutoscaler` với chính sách buffer. Buffer của nó đếm các game server ở `Ready`, ở đây là các pod chưa có phòng:

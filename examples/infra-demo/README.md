@@ -79,7 +79,7 @@ Each step follows one pattern: the goal, the commands, what they do and why, the
 
 - Commands are in `bash` blocks and run from the repository root unless noted (`cd ~/fomoxa-infra-demo`).
 - Scripts are shortcuts. Every script is expanded into the manual commands beside it, so you can follow by hand to learn what happens, or run the script. Look for "Or run it in one go: `./scripts/xxx.sh`". The full mapping is in [08](reference.md#4-scripts-and-their-manual-equivalents).
-- Expected output shows the format. Pod names, ages, hashes, and timings will differ on your machine. Log lines printed by the game programs are in Vietnamese or ASCII Vietnamese, and the documents quote them exactly.
+- Expected output shows the format. Pod names, ages, hashes, and timings will differ on your machine. Log lines are quoted exactly.
 - Kubernetes terms (pod, deployment, namespace, secret, configmap, service, context) are kept in English and explained when they first appear.
 
 ## Repository layout

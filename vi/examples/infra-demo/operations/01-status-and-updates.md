@@ -63,7 +63,7 @@ kill %1
 Kết quả `/metrics` (từ backend):
 
 ```
-# HELP fomoxa_online_players Số người chơi online (báo có mặt trong 20 giây gần nhất)
+# HELP fomoxa_online_players Players online (seen in the last 20 seconds)
 # TYPE fomoxa_online_players gauge
 fomoxa_online_players 2
 fomoxa_logins_total{mode="login",result="ok"} 5
@@ -114,9 +114,9 @@ k3d image import fomoxa-backend:latest fomoxa-server:latest -c fomoxa
 kubectl rollout restart deployment/backend -n fomoxa
 
 # 4) Game servers (the Fleet): the tag is unchanged (:latest), so Agones sees no change. Delete the Fleet and apply it again
-kubectl delete fleet fomoxa-server -n fomoxa
+kubectl delete fleet fomoxa-server -n fomoxa --cascade=foreground
 kubectl apply -f deploy/k8s/fleet.yaml
-kubectl wait --for=jsonpath='{.status.state}'=Ready gs -l agones.dev/fleet=fomoxa-server -n fomoxa --timeout=300s
+kubectl wait --for=jsonpath='{.status.readyReplicas}'=4 fleet/fomoxa-server -n fomoxa --timeout=300s
 ```
 
 Vì sao bước 4 khác bước 3: `Deployment` có lệnh `rollout restart`; `Fleet` thì chỉ tự thay pod khi *spec* đổi. Cùng tag `:latest` nghĩa là spec không đổi, nên phải xoá và tạo lại. Người đang chơi sẽ bị ngắt khi xoá Fleet;

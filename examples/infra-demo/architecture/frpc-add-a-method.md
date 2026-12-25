@@ -163,7 +163,7 @@ echo "exit code: $?"
 ```
 [selftest] OK   Echo -> st3f9a1c: hi
 [selftest] OK   Echo without text is refused
-[selftest] TAT CA DAT
+[selftest] ALL PASSED
 ```
 
 ## Step 6. Call it from the Unity client

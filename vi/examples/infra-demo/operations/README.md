@@ -26,7 +26,7 @@ Giả định bạn đã có cụm chạy theo [03](../deploy/README.md) và đa
 
 - [ ] Biết xem log từng dịch vụ và log mọi game server cùng lúc
 - [ ] Biết cập nhật image: build → `k3d image import` → `rollout restart` (backend) / xoá + apply Fleet (game server)
-- [ ] Thử drain: `kubectl delete gs ...` trên pod `Allocated` thấy `xin drain`, rồi `het nguoi choi, thoat`
+- [ ] Thử drain: `kubectl delete gs ...` trên pod `Allocated` thấy `requesting drain`, rồi `no players left, exiting`
 - [ ] Đã quyết định TLS: chứng chỉ, pin trong client, `TLS_ONLY` hay không
 - [ ] Đã sao lưu `deploy/secrets/` và có lịch `pg_dump`
 - [ ] Giám sát: Prometheus Targets đều `UP`; Alertmanager đã có nơi nhận thông báo

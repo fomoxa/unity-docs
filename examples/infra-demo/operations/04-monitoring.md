@@ -31,7 +31,7 @@ kubectl port-forward -n monitoring svc/prometheus 9090:9090     # http://127.0.0
 kubectl port-forward -n monitoring svc/alertmanager 9093:9093   # http://127.0.0.1:9093
 ```
 
-In Grafana, open the Fomoxa folder and the "Fomoxa - tổng quan" dashboard (online players, Ready GameServers, logins per second, players per pod, highest step per pod). To read logs, use Explore, pick the Loki source, and query `{namespace="fomoxa", app="backend"}` or `{pod=~"fomoxa-server-.*"}`.
+In Grafana, open the Fomoxa folder and the "Fomoxa - overview" dashboard (online players, Ready GameServers, logins per second, players per pod, highest step per pod). To read logs, use Explore, pick the Loki source, and query `{namespace="fomoxa", app="backend"}` or `{pod=~"fomoxa-server-.*"}`.
 
 In Prometheus, Status, then Targets should list these as `UP`: the backend (`:9610`), the GameServers (`:9611`), nakama (`:9100`) and the Agones controller.
 

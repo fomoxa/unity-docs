@@ -25,9 +25,10 @@ kubectl logs -n fomoxa "$GS" -c fomoxa-server -f --tail=5
 Kết quả mong đợi (khuôn dòng thật của chương trình):
 
 ```
-[Pod] SIGTERM: xin drain, cho het nguoi choi (gui tin hieu lan nua de thoat ngay)
+[Pod] SIGTERM: requesting drain, waiting for players to leave (send the signal again to exit immediately)
 ...(players keep playing normally)...
-[Pod] drain: het nguoi choi, thoat
+[Pod] drain: no players left, exiting
+[Pod] released arena:1
 ```
 
 Với pod không có người (`Ready`), dòng cuối xuất hiện gần như ngay. Fleet tạo GameServer mới thay thế.
@@ -83,7 +84,7 @@ Bạn thấy GameServer cũ chuyển `Allocated` → `Shutdown`, và Fleet tạo
 | Dấu hiệu | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | Pod `Terminating` đúng 6 phút rồi biến mất | người chơi không rời; hết hạn bị SIGKILL | bình thường; lần sau giảm `drain_seconds` hoặc báo người chơi |
-| Log không có `xin drain` | process không nhận SIGTERM (chạy qua shell bọc) | kiểm tra `ENTRYPOINT` của image gọi thẳng file chạy |
+| Log không có `requesting drain` | process không nhận SIGTERM (chạy qua shell bọc) | kiểm tra `ENTRYPOINT` của image gọi thẳng file chạy |
 | Pod xoá ngay, người chơi bị rớt | dùng `--grace-period=0` hoặc `--force` | đừng dùng cờ đó với pod có người |
 
 ## Dữ liệu tài khoản nằm ở đâu <a href="#where-account-data-lives" id="where-account-data-lives"></a>

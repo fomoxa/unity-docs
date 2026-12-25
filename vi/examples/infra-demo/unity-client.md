@@ -42,7 +42,7 @@ Lỗi thường gặp:
 
 ## Bước 2. Dựng hai scene (Rebuild Scene) <a href="#step-2-build-the-two-scenes-rebuild-scene" id="step-2-build-the-two-scenes-rebuild-scene"></a>
 
-Mục tiêu: tạo `Assets/Scenes/Lobby.unity` (sảnh) và `Assets/Scenes/Game.unity` (trận đấu) và đặt Build Settings.
+Repo đã có sẵn `Assets/Scenes/Lobby.unity` (sảnh) và `Assets/Scenes/Game.unity` (trận đấu), nên bạn có thể sang thẳng Bước 3. Dựng lại sau khi đổi các bục, prefab người chơi hoặc `DemoScene.cs`.
 
 Thao tác: menu Tools → Demo → Rebuild Scene.
 
@@ -50,8 +50,10 @@ Hoặc dòng lệnh (PowerShell, chạy từ thư mục gốc repo):
 
 ```powershell
 $Unity = "C:\Program Files\Unity\Hub\Editor\6000.5.7f1\Editor\Unity.exe"
-& $Unity -batchmode -nographics -projectPath "$PWD\MyGame" -executeMethod DemoScene.Build -logFile -
+& $Unity -batchmode -nographics -projectPath "$PWD\MyGame" -executeMethod DemoScene.Build -logFile - | Out-Host
 ```
+
+`| Out-Host` làm PowerShell đợi Unity chạy xong và in log. Đóng Editor trước, vì Unity chỉ mở một project một lần.
 
 Ý nghĩa: `DemoScene.Build` (trong `Assets/Editor/DemoScene.cs`) làm lần lượt:
 
@@ -116,7 +118,7 @@ Hoặc dòng lệnh:
 
 ```powershell
 $Unity = "C:\Program Files\Unity\Hub\Editor\6000.5.7f1\Editor\Unity.exe"
-& $Unity -batchmode -nographics -projectPath "$PWD\MyGame" -executeMethod DemoScene.BuildPlayer -logFile -
+& $Unity -batchmode -nographics -projectPath "$PWD\MyGame" -executeMethod DemoScene.BuildPlayer -logFile - | Out-Host
 ```
 
 Ý nghĩa: build hai scene `Lobby` và `Game` (theo thứ tự đó) cho `StandaloneWindows64`, ghi vào `MyGame/Builds/MyGame.exe`.
@@ -143,7 +145,7 @@ Tham số:
 | `-tls` | bật TLS khi nối backend (dùng chứng chỉ do CA công cộng cấp) |
 | `-tlspin:<SHA256-hex>` | bật TLS và chỉ tin chứng chỉ có đúng vân tay này (chứng chỉ tự ký). Lấy pin từ `scripts/gen-tls-cert.sh` hoặc từ banner của cụm giả. Thường đi với `-backend:127.0.0.1:9643` |
 | `-autojoin` | tự đăng nhập (kiểu khách qua `-device`) và vào phòng, không cần bấm UI |
-| `-name:<tên>` `-room:<phòng>` `-device:<id>` | đi kèm `-autojoin` |
+| `-name:<tên>` `-room:<phòng>` `-device:<id>` | đi kèm `-autojoin`. Nakama cần id dài 10 đến 128 ký tự |
 | `-batchmode -nographics -logFile <file>` | tham số chuẩn của Unity để chạy ẩn và ghi log (dùng cho test tự động) |
 | `-bot` | nhân vật tự chạy theo vòng tròn và nhảy định kỳ (kiểm thử) |
 | `-trace` | in vị trí nhân vật 2 giây một lần |
@@ -160,9 +162,11 @@ Ví dụ nối cụm giả qua TLS:
 Ví dụ hai client tự động (giống `test-p5`):
 
 ```powershell
-.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile ana.log -autojoin -name:ana -device:dev-ana -room:arena:1
-.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile bo.log  -autojoin -name:bo  -device:dev-bo  -room:arena:1
+.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile ana.log -autojoin -name:ana -device:dev-client-ana -room:arena:1
+.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile bo.log  -autojoin -name:bo  -device:dev-client-bo  -room:arena:1
+Start-Sleep 15
 Select-String -Path ana.log,bo.log -Pattern "mine=True"
+Stop-Process -Name MyGame      # the two hidden clients keep running until you stop them
 ```
 
 Mỗi log phải có dòng `mine=True` (đã vào pod, có nhân vật của mình).
@@ -232,7 +236,7 @@ Quy trình thêm hoặc sửa một RPC/model (ví dụ thêm trường vào `Ro
 ```bash
 cd ~/fomoxa-infra-demo
 FOMOXAC=$PWD/MyGame.Backend/tools/fomoxac/linux-x64/fomoxac
-chmod +x "$FOMOXAC"     # git does not keep the executable bit on this file
+chmod +x "$FOMOXAC"
 
 # 1) Edit the backend models and services (MyGame.Backend/MyGame.Backend/Models/*.cs, Services.cs), then generate the backend code
 ( cd MyGame.Backend/MyGame.Backend && "$FOMOXAC" generate )
@@ -276,24 +280,24 @@ Lỗi thường gặp:
 
 | Triệu chứng | Nguyên nhân / cách xử lý |
 |---|---|
-| Đăng nhập báo "sai tên hoặc mật khẩu" | đúng tên nhưng sai mật khẩu, hoặc tên chưa đăng ký (dùng thẻ Đăng ký). 5 lần sai liên tiếp bị khoá tên đó 60 giây |
-| "tên này đã có người dùng" | tên đã đăng ký (không phân biệt hoa thường). Đổi tên khác |
+| Đăng nhập báo "wrong name or password" | đúng tên nhưng sai mật khẩu, hoặc tên chưa đăng ký (dùng thẻ Đăng ký). 5 lần sai liên tiếp bị khoá tên đó 60 giây |
+| "this name is already taken" | tên đã đăng ký (không phân biệt hoa thường). Đổi tên khác |
 | Quên mật khẩu | thẻ Quên mật khẩu: tên + mã khôi phục + mật khẩu mới |
-| Bấm phòng rồi chờ mãi ở "Đang ghép trận" | cụm thật (Nakama) cần 2 người cùng bấm một phòng, trong 30 giây. Dùng "Tự động ghép trận" hoặc mở client thứ hai |
-| "Không có game server chạy phiên bản X" | client có `Application.version` khác phiên bản pod (`FOMOXA_VERSION` trong `fleet.yaml`, mặc định `1.0`). Project đang đặt `Player Settings → Version = 1.0` khớp `FOMOXA_VERSION=1.0`; nếu bạn đổi một bên thì đổi cả bên kia (cụm giả mặc định không kiểm phiên bản, trừ khi có `--strict-version`) |
+| Bấm phòng rồi chờ mãi ở "Đang ghép trận" | cụm thật (Nakama) cần 2 người cùng bấm một phòng, trong 15 giây. Dùng "Auto matchmaking" hoặc mở client thứ hai |
+| "No game server runs version X" | client có `Application.version` khác phiên bản pod (`FOMOXA_VERSION` trong `fleet.yaml`, mặc định `1.0`). Project đang đặt `Player Settings → Version = 1.0` khớp `FOMOXA_VERSION=1.0`; nếu bạn đổi một bên thì đổi cả bên kia (cụm giả mặc định không kiểm phiên bản, trừ khi có `--strict-version`) |
+| Client dừng với `PrefabMismatch` | client và game server build từ hai bản mã nguồn khác nhau: build lại cả hai từ cùng một commit. Sau khi Rebuild Scene làm đổi prefab `Player`, commit `FomoxaPrefabs.cs` và build lại cả game server |
 | Vào được phòng nhưng không thấy người khác | prefab chưa đăng ký với `NetworkManager`: chạy Rebuild Scene (Bước 2) và kiểm tra không có lỗi `[Demo] prefab:` |
 | Nhân vật đi nhưng không nhảy | Space bị UI nuốt: HUD phải ẩn khi đang chơi (Esc/Tab chỉ mở khi bạn muốn). Nếu vẫn lỗi, đảm bảo bản build mới nhất |
-| Camera đứng yên/không thấy nhân vật | Console tìm dòng `[Camera] chưa thấy nhân vật của mình` và `[Player] spawn on client ... mine=True` |
+| Camera đứng yên/không thấy nhân vật | Console tìm dòng `[Camera] have not seen my character after 8 seconds` và `[Player] spawn on client ... mine=True` |
 | Kết nối UDP mãi không vào được trong WSL2 + Windows | [07](troubleshooting.md#a-windows-client-cannot-reach-a-cluster-in-wsl2) |
 
 ## Checklist cuối <a href="#checklist" id="checklist"></a>
 
 - [ ] Unity `6000.5.7f1` mở project, Package Manager thấy 2 package Fomoxa, Console không lỗi đỏ
-- [ ] Rebuild Scene xong; Build Settings có `Lobby` (0) rồi `Game` (1)
+- [ ] Build Settings có `Lobby` (0) rồi `Game` (1)
 - [ ] Play từ `Lobby.unity`: đăng ký, lưu mã khôi phục, vào `arena:1`, scene `Game` tải sau khi có ticket
 - [ ] Trong trận: WASD theo camera, Space nhảy, HUD ẩn, Esc/Tab mở menu có bảng điểm
 - [ ] `Builds/MyGame.exe` tồn tại; hai client `-autojoin` cùng in `mine=True`
 - [ ] `fomoxac generate --check` ở cả hai cây đều `up to date`
-- [ ] Đã commit các file `.meta` mới
 
 Tiếp theo: [05: Vận hành](operations/README.md).

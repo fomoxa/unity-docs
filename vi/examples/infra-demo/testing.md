@@ -43,12 +43,13 @@ Nó làm gì: khởi động directory/backend giả + 2 pod thật, rồi một
 Kết quả mong đợi: các dòng `[selftest] OK ...`, kết thúc bằng:
 
 ```
-[selftest] TAT CA DAT
-[selftest] OK   Ket noi qua TLS (dung pin) va goi RPC (3 phong)
-[selftest] TLS DAT
+[selftest] ALL PASSED
+[selftest] OK   Connect over TLS (correct pin) and call RPC (3 rooms)
+[selftest] OK   Wrong pin is rejected (TlsRejected)
+[selftest] TLS PASSED
 ```
 
-và `mã thoát: 0`. Có dòng `FAIL`/`CO LOI` → mã thoát 3.
+và `mã thoát: 0`. Có dòng `FAIL` → mã thoát 3.
 
 Không kiểm: UDP (xem bài 2), Nakama thật (bài 4), Unity.
 
@@ -69,18 +70,18 @@ Nó làm gì: (1) bot đăng ký `botjumper` qua fRPC và xin vào `arena:1` đ�
 Kết quả mong đợi:
 
 ```
-[bot] OK   Co ticket vao arena:1 -> 127.0.0.1:7779
-[bot] ket noi: Starting None
-[bot] ket noi: Authenticating None
-[bot] ket noi: Started None
-[bot] OK   Da vao pod (client Started)
-[bot] OK   Bang diem co ten bot (botjumper:18/18)
-[bot] OK   Bot leo duoc it nhat 3 bac (steps=18)
-[bot] OK   Ky luc ca nhan duoc luu (best=18, matches=1)
-[bot] TAT CA DAT
+[bot] OK   Got a ticket for arena:1 -> 127.0.0.1:7779
+[bot] connection: Starting None
+[bot] connection: Authenticating None
+[bot] connection: Started None
+[bot] OK   Joined the pod (client Started)
+[bot] OK   Scoreboard contains the bot's name (botjumper:14/14)
+[bot] OK   Bot climbed at least 3 steps (steps=14)
+[bot] OK   Personal best is stored (best=14, matches=1)
+[bot] ALL PASSED
 ```
 
-`steps=18` nghĩa là bot leo hết 18 bục, chứng tỏ vật lý nhảy/đáp bục của server cho phép leo trọn đường đi. Số bậc bot đạt có thể khác giữa các lần chạy (bot đơn giản); ngưỡng kiểm là ≥ 3.
+`steps` là bục cao nhất bot tới được trong 18 bục. Số này khác nhau giữa các lần chạy vì bot đơn giản; ngưỡng kiểm là ≥ 3.
 
 ## 3. Module Lua của Nakama <a href="#3-the-nakama-lua-module" id="3-the-nakama-lua-module"></a>
 
@@ -111,10 +112,12 @@ Bài `pool` cho 4 người vào "auto": cặp 1 vào một phòng, cặp 2 vào 
 Kết quả mong đợi:
 
 ```
-OK: 2 client ghep dung room, ticket dung, user ngoai bi chan!
+OK: 2 clients matched into the correct room, tickets are valid, outside users are blocked!
 ...
-Chung minh thanh cong: Cap 1 (arena:1) va Cap 2 (arena:2) duoc cap 2 room khac nhau tu pool!
-=== DoD P5.5 HOAN TAT THANH CONG! ===
+Proof of success: Pair 1 (arena:1) and Pair 2 (arena:2) received two different rooms from the pool!
+
+Both tickets verified successfully!
+=== MATCHMAKING POOL CHECK PASSED ===
 ```
 
 Bản PowerShell: `scripts\test-nakama.ps1`, `scripts\test-nakama-pool.ps1`.
@@ -176,20 +179,21 @@ Giải thích các tham số quan trọng:
 Kết quả mong đợi:
 
 ```
-[selftest] OK   Dang ky tra ve ma khoi phuc (XNM7-NS5F-GBBC-QZV3)
-[selftest] OK   Khoi phuc bang ma dung
+[selftest] OK   Registration returns a recovery code (XNM7-NS5F-GBBC-QZV3)
+[selftest] OK   Recovery with the correct code
 [selftest] OK   ListRooms (auto[0/2] open, arena:1[0/2] open, arena:2[0/2] open, arena:3[0/2] open, arena:4[0/2] open)
-[selftest] OK   JoinRoom auto (2 nguoi) -> 127.0.0.1:7778 / 127.0.0.1:7778 (qua Nakama that)
-[selftest] OK   Cap ghep vao cung mot pod
-[selftest] OK   JoinRoom phong khong ton tai bi tu choi
-[selftest] OK   Bang diem xep hang (st8822e8:3/3, guestx:1/0)
-[selftest] OK   Ky luc luu lai la bac cao nhat (best=5, matches=1)
-[selftest] OK   Loi moi ket ban den nguoi nhan
-[selftest] TAT CA DAT
-=== /metrics cua backend ===
+[selftest] OK   JoinRoom auto (2 players) -> 127.0.0.1:7780 / 127.0.0.1:7780 (via real Nakama)
+[selftest] OK   Both matched to the same pod
+[selftest] OK   JoinRoom non-existent room is rejected
+[selftest] OK   Scoreboard ranking (st8822e8:3/3, guestx:1/0)
+[selftest] OK   Best record stores the highest step count (best=5, matches=1)
+[selftest] OK   Friend request reaches the recipient
+[selftest] ALL PASSED
+=== backend /metrics ===
 fomoxa_joins_total{result="ok"} 2
-fomoxa_logins_total{mode="login",result="ok"} 5
-fomoxa_logins_total{mode="register",result="ok"} 2
+fomoxa_logins_total{mode="login",result="ok"} 6
+fomoxa_logins_total{mode="login",result="fail"} 10
+fomoxa_logins_total{mode="register",result="ok"} 3
 fomoxa_score_reports_total 3
 fomoxa_online_players 2
 ```
@@ -229,7 +233,7 @@ PY
 
 Ý nghĩa: `main.lua` tồn tại ở hai nơi (file cho docker compose và bản nhúng trong ConfigMap cho K8s). Sửa một nơi mà quên nơi kia là lỗi hay gặp, bài kiểm này bắt nó. Lệnh `promtool`/`amtool` kiểm cấu hình giám sát: xem [05, mục Giám sát](operations/04-monitoring.md#104-built-in-alerts).
 
-Kết quả mong đợi: `Lien ket noi bo: OK`; `fomoxac: up to date` hai lần; `ok scripts/...`; `main.lua == ConfigMap: ok`.
+Kết quả mong đợi: `fomoxac: up to date` hai lần; `ok scripts/...`; `main.lua == ConfigMap: ok`.
 
 ## 6. `test-p5`: GameServer trên K8s + Agones (cần Unity Player) <a href="#6-test-p5-gameservers-on-kubernetes-and-agones-needs-the-unity-player" id="6-test-p5-gameservers-on-kubernetes-and-agones-needs-the-unity-player"></a>
 
@@ -252,9 +256,9 @@ Chạy một lần sau mỗi thay đổi lớn ở client (backend: cụm giả 
 | 1 | Mở `Lobby.unity`, Play | thấy form đăng nhập; thẻ Đăng nhập / Đăng ký / Quên mật khẩu |
 | 2 | Đăng ký mật khẩu < 8 ký tự | thông báo đỏ "mật khẩu phải có ít nhất 8 ký tự" |
 | 3 | Đăng ký hợp lệ | hiện mã khôi phục (ô chép được); "Tôi đã lưu mã" → vào sảnh |
-| 4 | Đăng xuất, đăng nhập sai mật khẩu | "sai tên hoặc mật khẩu" |
+| 4 | Đăng xuất, đăng nhập sai mật khẩu | "wrong name or password" |
 | 5 | Quên mật khẩu với mã đúng + mật khẩu mới | vào được, hiện mã khôi phục mới |
-| 6 | Thẻ Tài khoản: đổi mật khẩu | "Đã đổi mật khẩu" |
+| 6 | Thẻ Tài khoản: đổi mật khẩu | "Password changed" |
 | 7 | Bấm `arena:1` | scene `Game` chỉ tải sau khi có ticket; nhân vật xuất hiện |
 | 8 | Camera | đứng sau lưng nhân vật; chuột phải/Q/E xoay; cuộn zoom; W đi về phía camera nhìn |
 | 9 | Space trong trận | nhảy; không thoát phòng; HUD ẩn |

@@ -38,7 +38,7 @@ kubectl wait --for=condition=Ready pod -l app=nakama -n fomoxa --timeout=180s
 
 `nakama.yaml` holds the ConfigMap `nakama-modules` (with `main.lua`, the matchmaking and key-value logic), the Deployment, and two services: `nakama` (API on 7350, type `LoadBalancer`) and `nakama-console` (7351, inside the cluster only). The pod runs an init container, `migrate`, that creates the tables in Postgres before the main container starts. The keys come from the secret `fomoxa-nakama`.
 
-Check: `kubectl logs deploy/nakama -n fomoxa | grep -i "fomoxa match"` should print `fomoxa match module da nap (auto pool ho tro)`, which means the Lua module loaded.
+Check: `kubectl logs deploy/nakama -n fomoxa | grep -i "fomoxa match"` should print `fomoxa match module loaded (auto pool supported)`, which means the Lua module loaded.
 
 ### 9.3 Directory
 
@@ -80,20 +80,23 @@ nginx terminates TLS on port 9643 using the certificate from the secret `fomoxa-
 
 ```bash
 kubectl apply -f deploy/k8s/fleet.yaml
-kubectl wait --for=jsonpath='{.status.state}'=Ready gs -l agones.dev/fleet=fomoxa-server -n fomoxa --timeout=300s
+kubectl wait --for=jsonpath='{.status.readyReplicas}'=4 fleet/fomoxa-server -n fomoxa --timeout=300s
 ```
 
-A `Fleet` is a pool of game servers. With `replicas: 4`, Agones creates four `GameServer`s, each a pod with two containers (`fomoxa-server` and Agones' sidecar). Each pod registers with the directory and holds one room out of `arena:1..16`. For GameServers use `--for=jsonpath='{.status.state}'=Ready` instead of `--for=condition=Ready`, because Agones records the state in `.status.state` and does not use `conditions`.
+A `Fleet` is a pool of game servers. With `replicas: 4`, Agones creates four `GameServer`s, each a pod with two containers (`fomoxa-server` and Agones' sidecar). Each pod registers with the directory and holds one room out of `arena:1..16`. The wait command watches the Fleet's `.status.readyReplicas`, because Agones does not use `conditions`.
+
+The file also creates the ServiceAccount `agones-sdk` and a RoleBinding in the `fomoxa` namespace. Agones creates that account only in the namespaces listed in its `gameservers.namespaces` setting (`default` when you do not set it), and no game server pod can start without it.
 
 Expected output:
 
 ```
+serviceaccount/agones-sdk created
+rolebinding.rbac.authorization.k8s.io/agones-sdk-access created
 fleet.agones.dev/fomoxa-server created
-gameserver.agones.dev/fomoxa-server-hl9fz-2xkpq condition met
-...(four lines)
+fleet.agones.dev/fomoxa-server condition met
 ```
 
-Or run Steps 8 and 9 in one go: `./scripts/k8s-up.sh`. Once the cluster, Agones and images are ready, it applies the manifests in the order above and runs `rollout status` on each deployment.
+Or run Steps 8 and 9 in one go: `./scripts/k8s-up.sh`. Once the cluster, Agones and images are ready, it applies the manifests in the order above, runs `rollout status` on each deployment, and waits for the game servers.
 
 Common errors for Step 9:
 
@@ -103,4 +106,5 @@ Common errors for Step 9:
 | Pod `CreateContainerConfigError` | A secret is missing (Step 8). `kubectl describe pod ...` names it |
 | Pod `CrashLoopBackOff` | `kubectl logs <pod> -n fomoxa --previous` shows why. Usually a wrong or missing key, or a dependency that is not up yet |
 | Nakama `Init:Error` | The `migrate` init container cannot reach Postgres: `kubectl logs deploy/nakama -n fomoxa -c migrate`. Often the DB password differs from old data in the volume ([07](../troubleshooting.md#changing-the-db-password-stops-nakama-from-starting)) |
+| The Fleet has `CURRENT 4` but no pods, and events say `serviceaccount "agones-sdk" not found` | The ServiceAccount is missing from the namespace: `kubectl apply -f deploy/k8s/fleet.yaml` creates it |
 | GameServer stuck in `Starting` | `kubectl logs <gs-pod> -n fomoxa -c fomoxa-server`. Usually the pod cannot reach the directory on 9500 |

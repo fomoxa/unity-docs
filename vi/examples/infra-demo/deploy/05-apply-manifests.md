@@ -39,7 +39,7 @@ kubectl wait --for=condition=Ready pod -l app=nakama -n fomoxa --timeout=180s
 Ý nghĩa: `nakama.yaml` gồm ConfigMap `nakama-modules` (chứa `main.lua`, logic ghép trận và kho key-value), Deployment và hai Service: `nakama` (API 7350, kiểu `LoadBalancer`) và `nakama-console` (7351, chỉ trong cluster).
 Pod chạy một *initContainer* `migrate` (tạo bảng trong Postgres) trước rồi mới tới container chính. Khoá lấy từ secret `fomoxa-nakama`.
 
-Kiểm tra: `kubectl logs deploy/nakama -n fomoxa | grep -i "fomoxa match"` → dòng `fomoxa match module da nap (auto pool ho tro)` (module Lua đã nạp).
+Kiểm tra: `kubectl logs deploy/nakama -n fomoxa | grep -i "fomoxa match"` → dòng `fomoxa match module loaded (auto pool supported)` (module Lua đã nạp).
 
 ### 9.3. Directory <a href="#93-directory" id="93-directory"></a>
 
@@ -83,21 +83,24 @@ kubectl rollout status deployment/tls-proxy -n fomoxa --timeout=120s
 
 ```bash
 kubectl apply -f deploy/k8s/fleet.yaml
-kubectl wait --for=jsonpath='{.status.state}'=Ready gs -l agones.dev/fleet=fomoxa-server -n fomoxa --timeout=300s
+kubectl wait --for=jsonpath='{.status.readyReplicas}'=4 fleet/fomoxa-server -n fomoxa --timeout=300s
 ```
 
 Ý nghĩa: `Fleet` là "bể" game server; `replicas: 4` → Agones tạo 4 `GameServer`, mỗi cái là một pod có 2 container (`fomoxa-server` và sidecar của Agones). Mỗi pod đăng ký với directory, giữ một phòng trong `arena:1..16`.
-Với GameServer không dùng `--for=condition=Ready` mà dùng `--for=jsonpath='{.status.state}'=Ready` vì Agones lưu trạng thái ở `.status.state`, không dùng `conditions`.
+Lệnh chờ theo dõi `.status.readyReplicas` của Fleet vì Agones không dùng `conditions`.
+
+File này còn tạo ServiceAccount `agones-sdk` và một RoleBinding trong namespace `fomoxa`. Agones chỉ tạo tài khoản đó trong các namespace ghi ở thiết lập `gameservers.namespaces` (mặc định là `default`), và thiếu nó thì không pod game server nào chạy được.
 
 Kết quả mong đợi:
 
 ```
+serviceaccount/agones-sdk created
+rolebinding.rbac.authorization.k8s.io/agones-sdk-access created
 fleet.agones.dev/fomoxa-server created
-gameserver.agones.dev/fomoxa-server-hl9fz-2xkpq condition met
-...(four lines)
+fleet.agones.dev/fomoxa-server condition met
 ```
 
-Hoặc chạy gọn cho cả Bước 8-9: `./scripts/k8s-up.sh` (sau khi cluster, Agones và image đã sẵn sàng nó apply đúng thứ tự trên rồi `rollout status` từng deployment).
+Hoặc chạy gọn cho cả Bước 8-9: `./scripts/k8s-up.sh` (sau khi cluster, Agones và image đã sẵn sàng nó apply đúng thứ tự trên, `rollout status` từng deployment rồi đợi game server sẵn sàng).
 
 Lỗi thường gặp (chung Bước 9):
 
@@ -107,5 +110,6 @@ Lỗi thường gặp (chung Bước 9):
 | Pod `CreateContainerConfigError` | thiếu secret (Bước 8): `kubectl describe pod ...` ghi rõ tên secret thiếu |
 | Pod `CrashLoopBackOff` | `kubectl logs <pod> -n fomoxa --previous` xem lỗi (thường là khoá sai/thiếu, hoặc dịch vụ phụ thuộc chưa lên) |
 | Nakama `Init:Error` | initContainer `migrate` không nối được Postgres: `kubectl logs deploy/nakama -n fomoxa -c migrate`; thường do mật khẩu DB lệch với dữ liệu cũ trong volume ([07](../troubleshooting.md#changing-the-db-password-stops-nakama-from-starting)) |
+| Fleet có `CURRENT 4` nhưng không có pod, event ghi `serviceaccount "agones-sdk" not found` | namespace thiếu ServiceAccount: `kubectl apply -f deploy/k8s/fleet.yaml` sẽ tạo |
 | GameServer mãi `Starting` | `kubectl logs <gs-pod> -n fomoxa -c fomoxa-server`; thường pod không nối được directory (9500) |
 

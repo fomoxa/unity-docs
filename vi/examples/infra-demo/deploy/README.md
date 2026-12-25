@@ -40,6 +40,8 @@ Sau khi hiểu các bước trên, chạy gọn:
 ./scripts/k8s-up.sh --build
 ```
 
+Trên Windows, `scripts\k8s-up.ps1 -Build` làm cùng việc từ PowerShell (cài `kubectl`, `k3d` và `helm` bằng `winget` trước).
+
 Script làm đúng những bước nào:
 
 | Phần của `k8s-up.sh` | Tương ứng |
@@ -51,7 +53,7 @@ Script làm đúng những bước nào:
 | `k3d image import ...` | Bước 7 |
 | `kubectl apply namespace` + `scripts/gen-k8s-secrets.sh` (tự gọi `gen-keys.sh`, `gen-tls-cert.sh` nếu thiếu) | Bước 2, 8 |
 | `kubectl apply` postgres, nakama, directory, gateway, backend, tls-proxy, fleet | Bước 9 |
-| `kubectl rollout status` từng deployment, `kubectl get gs` | Bước 9-10 |
+| `kubectl rollout status` từng deployment, rồi đợi Fleet đủ game server và in `kubectl get gs` | Bước 9-10 |
 
 Biến môi trường tuỳ chọn (đặt trước lệnh, ví dụ `AUTOSCALE=1 INSTALL_MONITORING=1 ./scripts/k8s-up.sh`):
 
@@ -73,8 +75,8 @@ Biến môi trường tuỳ chọn (đặt trước lệnh, ví dụ `AUTOSCALE=
 - [ ] 6 secret trong namespace `fomoxa`
 - [ ] `kubectl get pods -n fomoxa` → mọi pod `Running`, game server `2/2`
 - [ ] `kubectl get fleet,gs -n fomoxa` → `READY 4`, GameServer `Ready`
-- [ ] Log pod game server có `registered`, `claimed room`, `[Backend] da ket noi`
-- [ ] `./scripts/test-nakama.sh` kết thúc bằng `OK: 2 client ghep dung room...`
+- [ ] Log pod game server có `registered`, `claimed room`, `[Backend] connected`
+- [ ] `./scripts/test-nakama.sh` kết thúc bằng `OK: 2 clients matched into the correct room...`
 - [ ] Client Unity vào được phòng, GameServer chuyển `Allocated`
 - [ ] `public_address` trong `directory-config` là `127.0.0.1:7777` (chạy local)
 

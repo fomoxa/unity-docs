@@ -12,7 +12,7 @@ cd fomoxa-infra-demo
 ./scripts/run-mock-cluster.sh --selftest
 ```
 
-You need the .NET 8 SDK ([prepare the environment](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)). The command builds the game server and the mock cluster and runs the selftest. If it ends with `TAT CA DAT`, the toolchain works.
+You need the .NET 8 SDK ([prepare the environment](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)). The command builds the game server and the mock cluster and runs the selftest. If it ends with `ALL PASSED`, the toolchain works.
 
 ## Where the code lives
 

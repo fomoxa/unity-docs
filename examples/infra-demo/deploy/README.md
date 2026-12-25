@@ -38,6 +38,8 @@ Once you understand the steps, build the whole cluster with:
 ./scripts/k8s-up.sh --build
 ```
 
+On Windows, `scripts\k8s-up.ps1 -Build` does the same from PowerShell (install `kubectl`, `k3d` and `helm` with `winget` first).
+
 What the script does:
 
 | Part of `k8s-up.sh` | Matches |
@@ -49,7 +51,7 @@ What the script does:
 | `k3d image import ...` | Step 7 |
 | `kubectl apply` namespace, then `scripts/gen-k8s-secrets.sh` (which calls `gen-keys.sh` and `gen-tls-cert.sh` if needed) | Steps 2, 8 |
 | `kubectl apply` postgres, nakama, directory, gateway, backend, tls-proxy, fleet | Step 9 |
-| `kubectl rollout status` for each deployment, then `kubectl get gs` | Steps 9, 10 |
+| `kubectl rollout status` for each deployment, then waits until the Fleet has all its game servers and prints `kubectl get gs` | Steps 9, 10 |
 
 Optional environment variables, set before the command, for example `AUTOSCALE=1 INSTALL_MONITORING=1 ./scripts/k8s-up.sh`:
 
@@ -58,7 +60,7 @@ Optional environment variables, set before the command, for example `AUTOSCALE=1
 | `AGONES_VERSION=1.xx.y` | pins the Agones chart version | Step 6 |
 | `AUTOSCALE=1` | turns on the `FleetAutoscaler` (keeps 2 Ready pods, 4 to 16 pods) | [05](../operations/05-scaling-security-backup.md#autoscaling) |
 | `INSTALL_MONITORING=1` | installs Prometheus, Alertmanager, Grafana and Loki | [05](../operations/04-monitoring.md#monitoring) |
-| `APPLY_NETPOL=1` | turns on NetworkPolicy (not yet tried on a real cluster) | [05](../operations/05-scaling-security-backup.md#networkpolicy-optional) |
+| `APPLY_NETPOL=1` | turns on NetworkPolicy | [05](../operations/05-scaling-security-backup.md#networkpolicy-optional) |
 | `TLS_ONLY=1` | closes unencrypted port 9600, leaving only TLS on 9643 | [05](../operations/03-tls-and-keys.md#tls-between-client-and-backend) |
 | `APPLY_INGRESS=1` | applies the experimental Ingress | [08](../reference.md) |
 
@@ -71,8 +73,8 @@ Optional environment variables, set before the command, for example `AUTOSCALE=1
 - [ ] Six secrets exist in the `fomoxa` namespace
 - [ ] `kubectl get pods -n fomoxa` shows every pod `Running`, game servers `2/2`
 - [ ] `kubectl get fleet,gs -n fomoxa` shows `READY 4` and GameServers `Ready`
-- [ ] Game server logs contain `registered`, `claimed room` and `[Backend] da ket noi`
-- [ ] `./scripts/test-nakama.sh` ends with `OK: 2 client ghep dung room...`
+- [ ] Game server logs contain `registered`, `claimed room` and `[Backend] connected`
+- [ ] `./scripts/test-nakama.sh` ends with `OK: 2 clients matched into the correct room...`
 - [ ] A Unity client joins a room and the GameServer becomes `Allocated`
 - [ ] `public_address` in `directory-config` is `127.0.0.1:7777` (local setup)
 

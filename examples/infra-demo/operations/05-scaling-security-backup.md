@@ -18,8 +18,8 @@ The `FleetAutoscaler` uses the Buffer policy. It always keeps 2 `Ready` pods (em
 Expected output:
 
 ```
-NAME                       STRATEGY   BUFFER   MIN   MAX   REPLICAS
-fomoxa-server-autoscaler   Buffer     2        4     16    4
+NAME                       AGE
+fomoxa-server-autoscaler   5s
 ```
 
 To watch it while players join: `watch -n 2 kubectl get fleet,gs -n fomoxa`. As `ALLOCATED` rises, `DESIRED` rises too, to keep 2 `Ready`.

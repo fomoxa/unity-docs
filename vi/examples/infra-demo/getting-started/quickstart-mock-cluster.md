@@ -74,21 +74,21 @@ dotnet .mock/cluster/MockCluster.dll --server=.mock/server/MyGame.Server.dll
 Kết quả mong đợi:
 
 ```
-[Mock] directory giả  : 0.0.0.0:9500
-[Mock] backend giả    : 0.0.0.0:9600  (client Unity: 127.0.0.1:9600)
-[Mock] cổng pod giả   : 0.0.0.0:9602
-[Mock] backend TLS    : cổng 9643  pin SHA-256 = C5B502A6036815A39E6E60AC21398651BFFB9AD4FF19BDD5C6397D9FF74C5167
+[Mock] mock directory : 0.0.0.0:9500
+[Mock] mock backend   : 0.0.0.0:9600  (Unity client: 127.0.0.1:9600)
+[Mock] mock pod port  : 0.0.0.0:9602
+[Mock] backend TLS    : port 9643  pin SHA-256 = C5B502A6036815A39E6E60AC21398651BFFB9AD4FF19BDD5C6397D9FF74C5167
 [Mock]   Unity: -backend:127.0.0.1:9643 -tlspin:C5B502A6036815A39E6E60AC21398651BFFB9AD4FF19BDD5C6397D9FF74C5167
-[Mock] tài khoản: trong bộ nhớ (mất khi tắt; dùng --data=file.json để giữ lại)
-[pod-4] [Backend] bao so nguoi choi ve 127.0.0.1:9602
-[pod-1] [Pod] registering mock-pod-1 (127.0.0.1:7778, version 1.0) at 127.0.0.1:9500
-[Directory] pod #1 'mock-pod-4' 127.0.0.1:7781 v1.0 dang ky
+[Mock] accounts: in memory (lost on exit; use --data=file.json to persist)
+[pod-4] [Backend] reporting player counts to 127.0.0.1:9602
+[pod-4] [Pod] registering mock-pod-4 (127.0.0.1:7781, version 1.0) at 127.0.0.1:9500
+[Directory] pod #1 'mock-pod-4' 127.0.0.1:7781 v1.0 registered
 [pod-4] [Pod] registered id=1 changed=False
 [pod-4] [Pod] listening on udp 7781
-[Directory] pod #1 giu room arena:1
+[Directory] pod #1 holds room arena:1
 [pod-4] [Pod] claimed room from pool: arena:1
 ...
-[Mock] 4 pod da dang ky. Cum gia san sang. Ctrl+C de tat.
+[Mock] 4 pods registered. Mock cluster ready. Ctrl+C to stop.
 ```
 
 (Giá trị `pin SHA-256` của bạn sẽ khác, nó được sinh một lần và lưu ở `.mock/mock-tls.pfx`.)
@@ -108,8 +108,8 @@ Lỗi thường gặp:
 | Triệu chứng | Cách xử lý |
 |---|---|
 | `Address already in use` (9600/9500/9643/9602) | có tiến trình khác giữ cổng: `ss -ltnp \| grep -E '9600\|9500\|9643\|9602'`. Đổi cổng bằng `--players=0.0.0.0:19600` v.v. hoặc tắt tiến trình đó. Nhớ cụm k3d thật cũng map 9600/9643, đừng chạy hai cụm cùng lúc |
-| `khong thay MyGame.Server.dll` | sai đường dẫn `--server=`; kiểm tra `ls .mock/server/MyGame.Server.dll` |
-| `pod chua dang ky du sau 30 giay` | xem log `[pod-N]` ngay phía trên; thường là pod chưa kết nối được `9500` |
+| `MyGame.Server.dll not found` | sai đường dẫn `--server=`; kiểm tra `ls .mock/server/MyGame.Server.dll` |
+| `pods did not register in time after 30 seconds` | xem log `[pod-N]` ngay phía trên; thường là pod chưa kết nối được `9500` |
 
 ## Bước 3. Cho client Unity kết nối <a href="#step-3-connect-the-unity-client" id="step-3-connect-the-unity-client"></a>
 
@@ -151,26 +151,27 @@ Hoặc chạy gọn: `./scripts/run-mock-cluster.sh --selftest --pods=2`
 Kết quả mong đợi (đã rút gọn: bỏ bớt dòng, giá trị mã/cổng của bạn sẽ khác):
 
 ```
-[selftest] OK   Dang ky trung ten bi tu choi
-[selftest] OK   Dang ky mat khau yeu bi tu choi
-[selftest] OK   Sai mat khau bi tu choi
-[selftest] OK   Dang ky tra ve ma khoi phuc (CXNZ-UN6J-UVGD-4JGS)
-[selftest] OK   Khoi phuc bang ma dung
-[selftest] OK   Ma khoi phuc cu het hieu luc
+[selftest] OK   Duplicate name registration is rejected
+[selftest] OK   Weak password registration is rejected
+[selftest] OK   Wrong password is rejected
+[selftest] OK   Registration returns a recovery code (CXNZ-UN6J-UVGD-4JGS)
+[selftest] OK   Recovery with the correct code
+[selftest] OK   Old recovery code is no longer valid
 [selftest] OK   ListRooms (auto[0/2] open, arena:1[0/16] open, arena:2[0/16] open)
-[selftest] OK   JoinRoom auto (2 nguoi) -> 127.0.0.1:7778 / 127.0.0.1:7778
-[selftest] OK   Presence (st8822e8@arena:1)
-[selftest] OK   Doi mat khau
-[selftest] OK   Bang diem xep hang (st8822e8:3/3, guestx:1/0)
-[selftest] OK   Ky luc luu lai la bac cao nhat (best=5, matches=1)
-[selftest] OK   Thanh ban be hai chieu
-[selftest] OK   Moi ban vao phong
-[selftest] TAT CA DAT
-[selftest] OK   Ket noi qua TLS (dung pin) va goi RPC (3 phong)
-[selftest] TLS DAT
+[selftest] OK   JoinRoom auto (2 players) -> 127.0.0.1:7778 / 127.0.0.1:7779
+[selftest] OK   Presence (fr8822e8@arena:2, st8822e8@arena:1)
+[selftest] OK   Change password
+[selftest] OK   Scoreboard ranking (st8822e8:3/3, guestx:1/0)
+[selftest] OK   Best record stores the highest step count (best=5, matches=1)
+[selftest] OK   Friendship is mutual
+[selftest] OK   Invite a friend to a room
+[selftest] ALL PASSED
+[selftest] OK   Connect over TLS (correct pin) and call RPC (3 rooms)
+[selftest] OK   Wrong pin is rejected (TlsRejected)
+[selftest] TLS PASSED
 ```
 
-Kiểm tra: `echo $?` ngay sau lệnh → `0`. Có dòng `FAIL` hoặc `CO LOI` là có phần hỏng.
+Kiểm tra: `echo $?` ngay sau lệnh → `0`. Có dòng `FAIL` là có mục kiểm tra không đạt.
 
 ### 4.2. `--bot-test`: bot leo bục qua UDP thật <a href="#42---bot-test-a-bot-climbs-the-platforms-over-real-udp" id="42---bot-test-a-bot-climbs-the-platforms-over-real-udp"></a>
 
@@ -186,15 +187,15 @@ Hoặc chạy gọn: `./scripts/run-mock-cluster.sh --bot-test --pods=2`
 Kết quả mong đợi (đã rút gọn):
 
 ```
-[bot] OK   Co ticket vao arena:1 -> 127.0.0.1:7779
-[bot] ket noi: Starting None
-[bot] ket noi: Authenticating None
-[bot] ket noi: Started None
-[bot] OK   Da vao pod (client Started)
-[bot] OK   Bang diem co ten bot (botjumper:18/18)
-[bot] OK   Bot leo duoc it nhat 3 bac (steps=18)
-[bot] OK   Ky luc ca nhan duoc luu (best=18, matches=1)
-[bot] TAT CA DAT
+[bot] OK   Got a ticket for arena:1 -> 127.0.0.1:7779
+[bot] connection: Starting None
+[bot] connection: Authenticating None
+[bot] connection: Started None
+[bot] OK   Joined the pod (client Started)
+[bot] OK   Scoreboard contains the bot's name (botjumper:14/14)
+[bot] OK   Bot climbed at least 3 steps (steps=14)
+[bot] OK   Personal best is stored (best=14, matches=1)
+[bot] ALL PASSED
 ```
 
 Thêm biến môi trường `BOT_TRACE=1` phía trước lệnh để xem vị trí bot theo thời gian.
@@ -219,9 +220,9 @@ Thêm biến môi trường `BOT_TRACE=1` phía trước lệnh để xem vị t
 ## Checklist cuối <a href="#checklist" id="checklist"></a>
 
 - [ ] Hai lệnh `dotnet publish` chạy xong, có `.mock/server/MyGame.Server.dll` và `.mock/cluster/MockCluster.dll`
-- [ ] Chạy cụm giả thấy dòng `4 pod da dang ky. Cum gia san sang`
-- [ ] `--selftest` kết thúc bằng `TAT CA DAT` và `TLS DAT`
-- [ ] `--bot-test` kết thúc bằng `TAT CA DAT`
+- [ ] Chạy cụm giả thấy dòng `4 pods registered. Mock cluster ready.`
+- [ ] `--selftest` kết thúc bằng `ALL PASSED` và `TLS PASSED`
+- [ ] `--bot-test` kết thúc bằng `ALL PASSED`
 - [ ] (Có Unity) đăng ký → vào `arena:1` → nhảy được
 
 Tiếp theo: [03: Triển khai Kubernetes](../deploy/README.md) để dựng cụm thật, hoặc [04, Client Unity](../unity-client.md).

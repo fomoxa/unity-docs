@@ -31,7 +31,7 @@ kubectl port-forward -n monitoring svc/prometheus 9090:9090     # http://127.0.0
 kubectl port-forward -n monitoring svc/alertmanager 9093:9093   # http://127.0.0.1:9093
 ```
 
-Trong Grafana: thư mục Fomoxa → "Fomoxa, tổng quan" (người chơi online, GameServer Ready, đăng nhập/giây, người trong từng pod, số bậc cao nhất...). Xem log: *Explore* → nguồn Loki → `{namespace="fomoxa", app="backend"}` hoặc `{pod=~"fomoxa-server-.*"}`.
+Trong Grafana: thư mục Fomoxa → "Fomoxa - overview" (người chơi online, GameServer Ready, đăng nhập/giây, người trong từng pod, số bậc cao nhất...). Xem log: *Explore* → nguồn Loki → `{namespace="fomoxa", app="backend"}` hoặc `{pod=~"fomoxa-server-.*"}`.
 
 Trong Prometheus, trang Status → Targets phải thấy các target `UP`: backend (`:9610`), các GameServer (`:9611`), nakama (`:9100`) và controller Agones.
 

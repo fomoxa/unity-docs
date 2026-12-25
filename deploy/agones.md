@@ -193,6 +193,8 @@ spec:
 
 Without a gateway, use `portPolicy: Dynamic` instead. Agones then picks a port on the node for each game server and forwards it to `containerPort`. Leave `public_address` and `public_websocket` out of the directory's settings, so tickets carry the address each pod registered.
 
+A fleet in a namespace other than `default` needs the ServiceAccount `agones-sdk` there. Agones creates it only in the namespaces listed in the `gameservers.namespaces` value of its Helm chart, and no game server pod starts without it. List your namespace in that value when you install Agones.
+
 `POD_NAME` makes a good `Target` for the pod and `POD_IP` its address with a gateway. The key of the `pod` role comes from a Secret, as for the other parts of the cluster.
 
 To keep spare game servers ready as rooms fill pods, attach a `FleetAutoscaler` with a buffer policy. Its buffer counts `Ready` game servers, which here are the pods without rooms:

@@ -18,7 +18,7 @@ File tồn tại ở hai nơi phải luôn giống hệt: chính file đó, đư
 | `kv_get`, `kv_put` | backend | `http_key` | kho key-value cho tài khoản |
 | `health` | bất kỳ ai | không | trả `{ ok, now }` |
 
-RPC chỉ dành cho backend kiểm tra `ctx.user_id`. Gọi bằng `http_key` thì không có user id và được qua. Người chơi đã đăng nhập có user id nên bị từ chối với "chi backend duoc goi RPC nay" (mã 7, permission denied). Vì vậy người chơi không gọi được `kv_get` để đọc tài khoản người khác. [Test Nakama bằng curl](../deploy/07-test-nakama.md) kiểm tra điều này.
+RPC chỉ dành cho backend kiểm tra `ctx.user_id`. Gọi bằng `http_key` thì không có user id và được qua. Người chơi đã đăng nhập có user id nên bị từ chối với "only the backend may call this RPC" (mã 7, permission denied). Vì vậy người chơi không gọi được `kv_get` để đọc tài khoản người khác. [Test Nakama bằng curl](../deploy/07-test-nakama.md) kiểm tra điều này.
 
 ## Các collection trong storage <a href="#storage-collections" id="storage-collections"></a>
 
@@ -26,7 +26,7 @@ Mọi bản ghi được ghi dưới user hệ thống `00000000-0000-0000-0000-
 
 | Collection | Key | Chứa | Thời gian sống |
 |---|---|---|---|
-| `match_queue` | `pool:auto` hoặc key phòng | người đang chờ và lúc bắt đầu chờ | 30 giây |
+| `match_queue` | `pool:auto` hoặc key phòng | người đang chờ và lúc bắt đầu chờ | 15 giây |
 | `match_result` | `<hàng chờ>:<user>`, `<phòng>:<user>`, `user:<user>` | kết quả `matched` kèm phòng, ticket và hạn | đến khi ticket hết hạn |
 | `match_ticket` | id của ticket | phòng, hai user, hạn | 120 giây |
 | `room_stat` | key phòng | hai user trong phòng và hạn | 120 giây |
@@ -37,7 +37,7 @@ Mọi bản ghi được ghi dưới user hệ thống `00000000-0000-0000-0000-
 `find_match` nhận `{ room, pool }`. Phòng là `auto`, `pool` hoặc rỗng nghĩa là "phòng nào cũng được". Khi đó key hàng chờ là `pool:auto`, còn lại là key phòng.
 
 1. Xoá kết quả cũ đã xong của user này trong hàng chờ, để `poll_match` không trả về trận trước đó.
-2. Đọc bản ghi hàng chờ. Nếu một người khác đang chờ và bắt đầu chưa quá 30 giây, ghép với họ. Nếu chính người đó xin lại, trả `waiting`.
+2. Đọc bản ghi hàng chờ. Nếu một người khác đang chờ và bắt đầu chưa quá 15 giây, ghép với họ. Nếu chính người đó xin lại, tính lại thời gian chờ từ đầu và trả `waiting`. Thời gian này bằng 15 giây mà backend chờ, nên không ai bị ghép với người đã bỏ cuộc.
 3. Để ghép, làm rỗng bản ghi hàng chờ bằng version của bản ghi, nên chỉ một request thắng. Rồi chọn phòng: phòng được yêu cầu, hoặc với `auto` là phòng kế tiếp trong `pool` (bộ đếm quay vòng ở `pool:counter`). Ghi ticket, trạng thái phòng và kết quả cho cả hai người.
 4. Nếu không ai chờ, ghi người này vào hàng chờ và trả `waiting`.
 5. Cả hai lần ghi dùng version của bản ghi vừa đọc. Nếu request khác đã đổi nó giữa chừng, lần ghi thất bại và vòng lặp thử lại, tối đa năm lần, rồi RPC trả "match_queue ban, thu lai" (mã 14, unavailable).

@@ -4,7 +4,7 @@ Top of this document: [03-DEPLOY-KUBERNETES](README.md) · Previous: [06-verify-
 
 ## Step 12. Test Nakama with `curl`
 
-Goal: show that Nakama pairs two players into one room, issues a valid ticket, and rejects outsiders. This test was run for real, against the Nakama from `docker compose` that has the same `main.lua` module.
+Goal: show that Nakama pairs two players into one room, issues a valid ticket, and rejects outsiders.
 
 Get the cluster's Nakama keys:
 
@@ -85,7 +85,7 @@ Expected output:
 
 ```
 {"exp":1793533330,"ok":true,"room":"arena:1"}
-{"message":"ticket khong thuoc user nay","ok":false}
+{"message":"ticket does not belong to this user","ok":false}
 ```
 
 ### 12.4 Players must not call internal RPCs
@@ -98,7 +98,7 @@ curl -s -X POST "$BASE/v2/rpc/verify_ticket?unwrap" -H "Authorization: Bearer $T
 Expected output:
 
 ```
-{"code":7,"error":{},"message":"chi backend duoc goi RPC nay"}
+{"code":7,"error":{},"message":"only the backend may call this RPC"}
 ```
 
 Code 7 is `PERMISSION_DENIED`. The RPCs `verify_ticket`, `reset_match`, `list_rooms`, `kv_get` and `kv_put` can only be called by the backend, which holds the `http_key`.
@@ -116,19 +116,24 @@ Expected output of `test-nakama.sh` (the end):
    -> {"exp":1793533330,"room":"arena:1","status":"matched","ticket":"f32f69a2-72cc-4ecb-b7ee-5c23eb0fa788"}
 6) Backend verify_ticket...
    -> {"exp":1793533330,"ok":true,"room":"arena:1"}
-7) Verify voi user khac (phai bi tu choi)...
-   -> {"message":"ticket khong thuoc user nay","ok":false}
+7) Verify with a different user (must be rejected)...
+   -> {"message":"ticket does not belong to this user","ok":false}
 
-OK: 2 client ghep dung room, ticket dung, user ngoai bi chan!
+OK: 2 clients matched into the correct room, tickets are valid, outside users are blocked!
 ```
 
 Expected output of `test-nakama-pool.sh` (the end):
 
 ```
-   -> Cap 1 matched vao room: arena:1 (ticket: e0d102e4-...)
-   -> Cap 2 matched vao room: arena:2 (ticket: 324b9b2d-...)
-Chung minh thanh cong: Cap 1 (arena:1) va Cap 2 (arena:2) duoc cap 2 room khac nhau tu pool!
-=== DoD P5.5 HOAN TAT THANH CONG! ===
+   -> Pair 1 matched into room: arena:1 (ticket: e0d102e4-...)
+   -> ana poll result: OK
+4/4 Pair 2 (chi + dung) joins the auto pool...
+   -> Pair 2 matched into room: arena:2 (ticket: 324b9b2d-...)
+   -> chi poll result: OK
+Proof of success: Pair 1 (arena:1) and Pair 2 (arena:2) received two different rooms from the pool!
+
+Both tickets verified successfully!
+=== MATCHMAKING POOL CHECK PASSED ===
 ```
 
 Common errors:

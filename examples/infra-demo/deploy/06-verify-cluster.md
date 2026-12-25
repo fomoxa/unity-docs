@@ -41,7 +41,7 @@ NAME                                 SCHEDULING   DESIRED   CURRENT   ALLOCATED 
 fleet.agones.dev/fomoxa-server       Packed       4         4         0           4       2m
 
 NAME                                      STATE   ADDRESS      PORT   NODE                  AGE
-gameserver.agones.dev/fomoxa-server-...   Ready   10.42.0.x    7778   k3d-fomoxa-server-0   2m
+gameserver.agones.dev/fomoxa-server-...   Ready   172.18.0.x   7778   k3d-fomoxa-server-0   2m
 ```
 
 How to read it:
@@ -59,14 +59,15 @@ kubectl logs -n fomoxa -l agones.dev/role=gameserver -c fomoxa-server --tail=20 
 Expected output:
 
 ```
-[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Pod] registered id=1 changed=False
-[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Pod] listening on udp 7778
-[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Pod] claimed room from pool: arena:1
 [pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Agones] Ready
-[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Backend] da ket noi
+[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Backend] reporting player counts to backend-pods.fomoxa.svc.cluster.local:9602
+[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Backend] connected
+[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Pod] registered id=1 changed=False
+[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Pod] claimed room from pool: arena:1
+[pod/fomoxa-server-hl9fz-2xkpq/fomoxa-server] [Agones] holding room arena:1 (state stays Ready until first player)
 ```
 
-`[Backend] da ket noi` means the pod reached the backend on port 9602, which it uses to report player counts and scores.
+`[Backend] connected` means the pod reached the backend on port 9602, which it uses to report player counts and scores.
 
 The backend log:
 
@@ -75,11 +76,13 @@ kubectl logs deploy/backend -n fomoxa | head -5
 ```
 
 ```
-[Nakama] cấu hình http://nakama.fomoxa.svc.cluster.local:7350
+[Nakama] config http://nakama.fomoxa.svc.cluster.local:7350
 [Metrics] http://0.0.0.0:9610/metrics
 backend: players on tcp 0.0.0.0:9600, websocket 0.0.0.0:9601; pods on tcp 0.0.0.0:9602; directory at directory.fomoxa.svc.cluster.local:9500
 [Nakama] self test ok <uuid>
 ```
+
+If the backend started before Nakama, the line `[Nakama] not reachable yet, trying again: ...` comes first. That is normal, and `self test ok` follows once Nakama is up.
 
 The directory and gateway are Rust programs with their own log format. A healthy one shows no repeating error lines: `kubectl logs deploy/directory -n fomoxa --tail=20` and `kubectl logs deploy/gateway -n fomoxa --tail=20`.
 
@@ -114,6 +117,7 @@ TCP 9600: open
 TCP 9643: open
 TCP 7350: open
 7777/udp -> 0.0.0.0:7777
+7777/udp -> [::]:7777
 SERVING
 exit=0
 Nakama healthcheck: HTTP 200

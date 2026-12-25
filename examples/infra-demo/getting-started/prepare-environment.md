@@ -273,10 +273,8 @@ Expected output:
 
 ```
 main
-MyGame  MyGame.Backend  PLAN.md  README.md  deploy  docs  scripts  server-deps  tools
+LICENSE  MyGame  MyGame.Backend  README.md  deploy  scripts  server-deps  tools
 ```
-
-If you are working on another branch (for example `claude/vibrant-bardeen-g301qh`), switch to it with `git checkout <branch>`.
 
 From here on, commands run in this directory: `cd ~/fomoxa-infra-demo`.
 

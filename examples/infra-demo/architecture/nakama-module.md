@@ -18,7 +18,7 @@ The file exists in two places that must stay identical: the file itself, which d
 | `kv_get`, `kv_put` | backend | `http_key` | the key-value store for accounts |
 | `health` | anyone | none | returns `{ ok, now }` |
 
-A backend-only RPC checks `ctx.user_id`. A call made with the `http_key` has no user id and passes. A call made by a logged-in player has one and is rejected with "chi backend duoc goi RPC nay" (code 7, permission denied). This is why a player cannot call `kv_get` to read someone else's account. [Testing Nakama with curl](../deploy/07-test-nakama.md) checks it.
+A backend-only RPC checks `ctx.user_id`. A call made with the `http_key` has no user id and passes. A call made by a logged-in player has one and is rejected with "only the backend may call this RPC" (code 7, permission denied). This is why a player cannot call `kv_get` to read someone else's account. [Testing Nakama with curl](../deploy/07-test-nakama.md) checks it.
 
 ## Storage collections
 
@@ -26,7 +26,7 @@ All records are written under the system user `00000000-0000-0000-0000-000000000
 
 | Collection | Key | Holds | Lifetime |
 |---|---|---|---|
-| `match_queue` | `pool:auto` or a room key | the player waiting and when they started | 30 seconds |
+| `match_queue` | `pool:auto` or a room key | the player waiting and when they started | 15 seconds |
 | `match_result` | `<queue>:<user>`, `<room>:<user>`, `user:<user>` | the result `matched` with room, ticket and expiry | until the ticket expires |
 | `match_ticket` | the ticket id | room, the two users, expiry | 120 seconds |
 | `room_stat` | the room key | the two users in the room and an expiry | 120 seconds |
@@ -37,7 +37,7 @@ All records are written under the system user `00000000-0000-0000-0000-000000000
 `find_match` takes `{ room, pool }`. A room of `auto`, `pool` or empty means "any room". The queue key is then `pool:auto`, and otherwise the room key.
 
 1. Remove any old finished result for this user in this queue, so `poll_match` cannot return an earlier match.
-2. Read the queue record. If a different player waits and started less than 30 seconds ago, pair with them. If the same player asks again, answer `waiting`.
+2. Read the queue record. If a different player waits and started at most 15 seconds ago, pair with them. If the same player asks again, restart their time and answer `waiting`. The time equals the 15 seconds the backend waits, so nobody is paired with a player who has given up.
 3. To pair, empty the queue record with the record's version, so only one request wins. Then choose the room: the requested one, or for `auto` the next room from `pool` (a round-robin counter in `pool:counter`). Write the ticket, the room state and the results for both players.
 4. If nobody waits, write this player into the queue and answer `waiting`.
 5. Both writes use the version of the record that was read. If another request changed it in between, the write fails and the loop tries again, up to five times, then the RPC answers "match_queue ban, thu lai" (code 14, unavailable).

@@ -41,11 +41,25 @@ Cause: 7777, 9600, 9643 or 7350 is held by something else (the compose Nakama, a
 Fix:
 
 ```bash
-docker ps --format '{{.Names}}\t{{.Ports}}' | grep -E ':(7777|9600|9643|7350)->'      # which container holds it?
-ss -ltnup | grep -E ':(7777|9600|9643|7350)\b'                                          # which process holds it?
+# which container holds them? (no output: none)
+for p in 7777/udp 9600 9643 7350; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
+# which process holds them?
+ss -ltnup | grep -E ':(7777|9600|9643|7350)\b'
 docker compose -f deploy/compose.yaml down        # if it is the compose Nakama
 k3d cluster delete fomoxa                         # if it is an old cluster
 ```
+
+### On Windows a port is in use, but no program holds it
+
+Cause: with `networkingMode=mirrored` in `.wslconfig`, WSL2 shares its ports with Windows. A port that a program used inside WSL2 can stay reserved on the Windows side after that program stops, and `netstat -ano` shows no owner.
+
+Fix: run `wsl --shutdown` in PowerShell and open WSL2 again. This stops everything that runs in WSL2.
+
+### On Windows `kubectl` or `helm` cannot reach `host.docker.internal`
+
+Cause: k3d on Windows writes `host.docker.internal` into the kubeconfig, and that name can point to a LAN address that refuses the connection.
+
+Fix: create the cluster with a fixed address: add `--api-port "127.0.0.1:6550"` to `k3d cluster create`. `scripts\k8s-up.ps1` already does this.
 
 ### `kubectl` shows the wrong thing or finds no resources
 
@@ -95,6 +109,14 @@ helm uninstall agones -n agones-system && helm install agones agones/agones --na
     --set "agones.allocator.install=false" --set "agones.ping.install=false" --wait --timeout 10m
 ```
 
+### The Fleet shows `CURRENT 4` but no game server pod appears
+
+Symptom: `kubectl get events -n fomoxa` says `serviceaccount "agones-sdk" not found`.
+
+Cause: Agones creates the ServiceAccount `agones-sdk` only in the namespaces listed in its `gameservers.namespaces` setting (`default` when you do not set it). This cluster uses `fomoxa`.
+
+Fix: `kubectl apply -f deploy/k8s/fleet.yaml`. The file creates the account and its RoleBinding. For another namespace, change `namespace:` in all three objects.
+
 ### A GameServer stays in `Starting` and never reaches `Ready`
 
 Cause: the game container cannot reach the Agones sidecar or the directory.
@@ -113,7 +135,7 @@ Look for `Connection refused` to `directory...:9500` (the directory is not up, o
 
 Cause: no player has actually connected over UDP to the pod yet. `Allocated` happens when the first player connects, not when someone requests a room.
 
-Fix: see [the client cannot connect](#6-client-connection). The pod log must show `[Pod] peer N la '<name>'` and then `[Agones] first player joined -> Allocate`.
+Fix: see [the client cannot connect](#6-client-connection). The pod log must show `[Pod] peer N is '<name>'` and then `[Agones] first player joined -> Allocate`.
 
 ### A pod goes to `Shutdown` about 30 seconds after everyone leaves
 
@@ -137,7 +159,7 @@ Fix: catch the mismatch with the [static checks](testing.md#5-static-checks-gene
 
 ### Matchmaking: one player stays `waiting`
 
-Cause: a specific room such as `arena:1` needs exactly two players to ask for that same room within 30 seconds. Or the two asked for different rooms, or an old queue entry remains.
+Cause: a specific room such as `arena:1` needs exactly two players to ask for that same room within 15 seconds. Or the two asked for different rooms, or an old queue entry remains.
 
 Fix: use "Auto matchmaking" (`auto`), or clear the queue with `reset_match` (needs the `http_key`). See [03, Step 12.2](deploy/07-test-nakama.md#step-12-test-nakama-with-curl).
 
@@ -151,7 +173,7 @@ Fix: compare the ConfigMap with the file and restart Nakama.
 
 The `server-key` or `http-key` is wrong. The Kubernetes cluster uses its own keys in the secret `fomoxa-nakama`, while `docker compose` uses `defaultkey` and `defaulthttpkey`. See [03, Step 12](deploy/07-test-nakama.md#step-12-test-nakama-with-curl).
 
-### `{"code":7,...,"message":"chi backend duoc goi RPC nay"}`
+### `{"code":7,...,"message":"only the backend may call this RPC"}`
 
 That is expected. Players (a Bearer token) cannot call internal RPCs. Only the backend, which holds the `http_key`, can.
 
@@ -183,11 +205,11 @@ The backend cannot talk to Nakama, where accounts are stored.
 
 Fix: `kubectl get pods -n fomoxa | grep nakama`; `kubectl logs deploy/backend -n fomoxa | grep -i nakama`; check that the backend's `Fomoxa__Nakama__HttpKey` matches the secret's `http-key` (the backend takes it from the same `fomoxa-nakama` secret, so they differ only if you edited something by hand).
 
-### "Nakama đang bật: hãy đăng nhập bằng tài khoản" (Nakama is on: log in with an account)
+### "Nakama is on: log in with an account"
 
 A backend with Nakama refuses a name-only login. Use the Register or Login tab (with a password), or the guest form `-autojoin ... -device:<id>`.
 
-### "tên này đã có người dùng", "sai tên hoặc mật khẩu", or a too-many-tries lock
+### "this name is already taken", "wrong name or password", or "too many wrong tries"
 
 The name is already registered (case-insensitive), the password is wrong, or five wrong tries in a row locked that name for 60 seconds. Wait a minute.
 
@@ -201,7 +223,7 @@ The code is kept for only 10 minutes in backend memory, and the client takes it 
 
 ### The scoreboard is empty or records are not saved
 
-The pod must reach the backend on port 9602 (the pod log must contain `[Backend] da ket noi`). If not, check the secret `fomoxa-backend-pod-key` and the service `backend-pods`: `kubectl get svc backend-pods -n fomoxa`. Guests (no account) still appear on the scoreboard, but their records are not saved.
+The pod must reach the backend on port 9602 (the pod log must contain `[Backend] connected`). If not, check the secret `fomoxa-backend-pod-key` and the service `backend-pods`: `kubectl get svc backend-pods -n fomoxa`. Guests (no account) still appear on the scoreboard, but their records are not saved.
 
 ## 6. Client connection
 
@@ -226,7 +248,7 @@ Cause: WSL2's `localhost` forwarding is not reliable for UDP. Docker Desktop (wi
 
 Fix: use Docker Desktop instead of a Docker Engine you installed inside WSL2 ([01, Step 3A](getting-started/prepare-environment.md#3a-wsl2-ubuntu-on-windows-docker-desktop)). From Windows PowerShell, `Test-NetConnection 127.0.0.1 -Port 9600` checks TCP. Alternatively run the client inside WSL2 or Linux, or use the mock cluster ([02](getting-started/quickstart-mock-cluster.md)).
 
-### "Không có game server chạy phiên bản X" (no game server runs version X)
+### "No game server runs version X"
 
 The client version (Player Settings Version, default `1.0`) differs from the pod's `FOMOXA_VERSION` (in `fleet.yaml`, default `1.0`). The directory pairs only pods of the same version (`filter = "pod.version == client.version"`). The mock cluster skips this check by default.
 
@@ -244,14 +266,14 @@ The HUD was visible and a button had focus. The current build hides the HUD whil
 
 ### The camera does not follow the character
 
-Check the Console for `[Player] spawn on client ... mine=True`. If it is missing, your character has not spawned (the connection did not reach the pod). The line `[Camera] chưa thấy nhân vật của mình sau 8 giây` confirms that.
+Check the Console for `[Player] spawn on client ... mine=True`. If it is missing, your character has not spawned (the connection did not reach the pod). The line `[Camera] have not seen my character after 8 seconds` confirms that.
 
 ## 7. TLS
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| "không kết nối được backend: TlsRejected (… không khớp)" (cannot connect: TLS rejected, fingerprint mismatch) | the client's pin differs from the certificate the server presents | Get the right pin: `openssl s_client -connect 127.0.0.1:9643 </dev/null 2>/dev/null \| openssl x509 -noout -fingerprint -sha256`, and remove the colons. Or `./scripts/gen-tls-cert.sh` prints the pin of the existing file. If you regenerated the certificate, update the pin in every client |
-| "không kết nối được backend: Failed" with `-backend:...:9643` | the TLS proxy is not running or port 9643 is not mapped | `kubectl get pods -n fomoxa \| grep tls-proxy`; `docker port k3d-fomoxa-serverlb \| grep 9643` (a cluster created before port 9643 existed must be recreated) |
+| "cannot connect to the backend: TlsRejected (...)" | the client's pin differs from the certificate the server presents | Get the right pin: `openssl s_client -connect 127.0.0.1:9643 </dev/null 2>/dev/null \| openssl x509 -noout -fingerprint -sha256`, and remove the colons. Or `./scripts/gen-tls-cert.sh` prints the pin of the existing file. If you regenerated the certificate, update the pin in every client |
+| "cannot connect to the backend: Failed" with `-backend:...:9643` | the TLS proxy is not running or port 9643 is not mapped | `kubectl get pods -n fomoxa \| grep tls-proxy`; `docker port k3d-fomoxa-serverlb \| grep 9643` (a cluster created before port 9643 existed must be recreated) |
 | `tls-proxy` is in `CrashLoopBackOff` | the `fomoxa-tls` secret is missing or wrong | `kubectl get secret fomoxa-tls -n fomoxa`; recreate it ([03, Step 8](deploy/04-secrets.md#step-8-namespace-and-secrets)) |
 | You want a public CA certificate but the client still asks for a pin | leave the pin empty and pass `-tls` | [05, section 8.4](operations/03-tls-and-keys.md#84-production-with-a-domain-name) |
 
@@ -277,9 +299,9 @@ Go to Connections, Data sources, Prometheus, and choose Save & test. Look at Pro
 |---|---|
 | `Address already in use` when starting the mock cluster | `ss -ltnp \| grep -E '9600\|9500\|9643\|9602'`; stop the running mock or k3d cluster, or change ports with `--players=`, `--directory=` and the like |
 | `--selftest` fails at "register a duplicate name" against a real backend | accounts persist; the selftest already uses random names, so rerun it |
-| `test-nakama.sh` stops: "port 7350 points at a compose container" | You would be testing the compose Nakama. Stop compose, or do it on purpose: `ALLOW_COMPOSE=1 ./scripts/test-nakama.sh` |
-| `test-p5`: "Truoc khi join da co N pod Allocated" (N pods were already Allocated) | Old players remain; wait for empty pods to shut down in 30 seconds, or `kubectl delete gs --all -n fomoxa` |
-| `test-p5` reports "Ky vong 2 pod Allocated nhung thuc te la 0" (expected 2, got 0) | The clients did not reach a pod: see [section 6](#6-client-connection) and read `logs/p5-k8s-*.log` |
+| `test-nakama.sh` stops: "port 7350 points to a compose container" | You would be testing the compose Nakama. Stop compose, or do it on purpose: `ALLOW_COMPOSE=1 ./scripts/test-nakama.sh` |
+| `test-p5`: "Before joining there are already N Allocated pods" | Old players remain; wait for empty pods to shut down in 30 seconds, or `kubectl delete gs --all -n fomoxa` |
+| `test-p5`: "Expected 2 Allocated pods but found 0" | The clients did not reach a pod: see [section 6](#6-client-connection) and read `logs/p5-k8s-*.log` |
 | `test-real-backend.sh`: `Connection refused` right at the start of the selftest | The backend was not up yet (raise `sleep 6` in the script), or port 9600 or 9500 is taken |
 | `dotnet publish` fails on NuGet | The machine cannot reach `api.nuget.org`; check the network or proxy |
 | A .NET image build reports `NU1301` | The build container cannot reach the Internet (a proxy). Configure a proxy for the Docker daemon |

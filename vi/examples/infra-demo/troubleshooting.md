@@ -36,11 +36,21 @@ Cách đọc: dòng đầu phải ra `k3d-fomoxa`; lệnh thứ ba nên rỗng (
 - Xử lý:
 
 ```bash
-docker ps --format '{{.Names}}\t{{.Ports}}' | grep -E ':(7777|9600|9643|7350)->'      # which container holds it?
-ss -ltnup | grep -E ':(7777|9600|9643|7350)\b'                                          # which process holds it?
+# which container holds them? (no output: none)
+for p in 7777/udp 9600 9643 7350; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
+# which process holds them?
+ss -ltnup | grep -E ':(7777|9600|9643|7350)\b'
 docker compose -f deploy/compose.yaml down        # if it is the compose Nakama
 k3d cluster delete fomoxa                         # if it is an old cluster
 ```
+
+### Trên Windows cổng đang bị dùng nhưng không thấy chương trình nào giữ <a href="#on-windows-a-port-is-in-use-but-no-program-holds-it" id="on-windows-a-port-is-in-use-but-no-program-holds-it"></a>
+- Nguyên nhân: với `networkingMode=mirrored` trong `.wslconfig`, WSL2 dùng chung cổng với Windows. Cổng mà một chương trình trong WSL2 từng dùng có thể vẫn bị giữ ở phía Windows sau khi chương trình đó dừng, và `netstat -ano` không ghi chủ sở hữu.
+- Xử lý: chạy `wsl --shutdown` trong PowerShell rồi mở lại WSL2. Lệnh này dừng mọi thứ đang chạy trong WSL2.
+
+### Trên Windows `kubectl` hoặc `helm` không nối được `host.docker.internal` <a href="#on-windows-kubectl-or-helm-cannot-reach-hostdockerinternal" id="on-windows-kubectl-or-helm-cannot-reach-hostdockerinternal"></a>
+- Nguyên nhân: k3d trên Windows ghi `host.docker.internal` vào kubeconfig, và tên này có thể trỏ tới một địa chỉ LAN không nhận kết nối.
+- Xử lý: tạo cluster với địa chỉ cố định: thêm `--api-port "127.0.0.1:6550"` vào `k3d cluster create`. `scripts\k8s-up.ps1` đã làm sẵn.
 
 ### `kubectl` báo sai/không thấy tài nguyên <a href="#kubectl-shows-the-wrong-thing-or-finds-no-resources" id="kubectl-shows-the-wrong-thing-or-finds-no-resources"></a>
 - Nguyên nhân: `kubectl` đang trỏ cluster khác (rất hay gặp khi có nhiều cluster).
@@ -82,6 +92,11 @@ helm uninstall agones -n agones-system && helm install agones agones/agones --na
     --set "agones.allocator.install=false" --set "agones.ping.install=false" --wait --timeout 10m
 ```
 
+### Fleet ghi `CURRENT 4` nhưng không có pod game server <a href="#the-fleet-shows-current-4-but-no-game-server-pod-appears" id="the-fleet-shows-current-4-but-no-game-server-pod-appears"></a>
+- Triệu chứng: `kubectl get events -n fomoxa` ghi `serviceaccount "agones-sdk" not found`.
+- Nguyên nhân: Agones chỉ tạo ServiceAccount `agones-sdk` trong các namespace ghi ở thiết lập `gameservers.namespaces` (mặc định là `default`). Cụm này dùng `fomoxa`.
+- Xử lý: `kubectl apply -f deploy/k8s/fleet.yaml`. File này tạo tài khoản đó và RoleBinding của nó. Dùng namespace khác thì sửa `namespace:` ở cả ba đối tượng.
+
 ### GameServer mãi ở `Starting`, không lên `Ready` <a href="#a-gameserver-stays-in-starting-and-never-reaches-ready" id="a-gameserver-stays-in-starting-and-never-reaches-ready"></a>
 - Nguyên nhân: container game không gọi được sidecar Agones hoặc không nối được directory.
 - Xử lý:
@@ -96,7 +111,7 @@ kubectl logs "$GS" -n fomoxa -c agones-gameserver-sidecar --tail=30
 
 ### Game server `Ready` nhưng không bao giờ `Allocated` <a href="#a-game-server-is-ready-but-never-allocated" id="a-game-server-is-ready-but-never-allocated"></a>
 - Nguyên nhân: chưa có người chơi nào thật sự nối UDP vào pod. `Allocated` chỉ xảy ra khi người chơi đầu tiên kết nối (không phải khi có người xin phòng).
-- Xử lý: xem [client không nối được](#6-client-connection). Log pod phải có `[Pod] peer N la '<tên>'` rồi `[Agones] first player joined -> Allocate`.
+- Xử lý: xem [client không nối được](#6-client-connection). Log pod phải có `[Pod] peer N is '<tên>'` rồi `[Agones] first player joined -> Allocate`.
 
 ### Pod `Shutdown` sau ~30 giây khi mọi người rời <a href="#a-pod-goes-to-shutdown-about-30-seconds-after-everyone-leaves" id="a-pod-goes-to-shutdown-about-30-seconds-after-everyone-leaves"></a>
 - Không phải lỗi. Phòng trống 30 giây thì pod tự tắt (`[Agones] room empty, shutting down`) và Fleet tạo pod mới `Ready`. Người quay lại trong 30 giây thì việc tắt bị huỷ.
@@ -114,7 +129,7 @@ kubectl logs deploy/nakama -n fomoxa | grep -iE 'lua|error' | tail
 - Xử lý: bắt lỗi lệch bằng [kiểm tra tĩnh](testing.md#5-static-checks-generated-code-yaml-shell-lua-monitoring-config); sau khi sửa `kubectl apply -f deploy/k8s/nakama.yaml && kubectl rollout restart deployment/nakama -n fomoxa`.
 
 ### Ghép trận: một người `waiting` mãi <a href="#matchmaking-one-player-stays-waiting" id="matchmaking-one-player-stays-waiting"></a>
-- Nguyên nhân: phòng cụ thể (ví dụ `arena:1`) cần đúng 2 người cùng xin phòng đó trong vòng 30 giây; hoặc hai người xin hai phòng khác nhau; hoặc hàng chờ cũ chưa xoá.
+- Nguyên nhân: phòng cụ thể (ví dụ `arena:1`) cần đúng 2 người cùng xin phòng đó trong vòng 15 giây; hoặc hai người xin hai phòng khác nhau; hoặc hàng chờ cũ chưa xoá.
 - Xử lý: dùng "Tự động ghép trận" (`auto`); hoặc xoá hàng chờ bằng `reset_match` (cần `http_key`), xem [03, Bước 12.2](deploy/07-test-nakama.md#step-12-test-nakama-with-curl).
 
 ### Người vừa chơi xong xin phòng khác lại bị đưa vào phòng cũ <a href="#a-player-who-just-finished-a-match-asks-for-another-room-and-lands-in-the-old-one" id="a-player-who-just-finished-a-match-asks-for-another-room-and-lands-in-the-old-one"></a>
@@ -124,7 +139,7 @@ kubectl logs deploy/nakama -n fomoxa | grep -iE 'lua|error' | tail
 ### `401 Unauthorized` khi gọi Nakama <a href="#401-unauthorized-from-nakama" id="401-unauthorized-from-nakama"></a>
 - Sai `server-key`/`http-key`. Cụm K8s dùng khoá riêng trong secret `fomoxa-nakama`; `docker compose` dùng `defaultkey`/`defaulthttpkey`. Xem [03, Bước 12](deploy/07-test-nakama.md#step-12-test-nakama-with-curl).
 
-### `{"code":7,...,"message":"chi backend duoc goi RPC nay"}` <a href="#code7messagechi-backend-duoc-goi-rpc-nay" id="code7messagechi-backend-duoc-goi-rpc-nay"></a>
+### `{"code":7,...,"message":"only the backend may call this RPC"}` <a href="#code7messageonly-the-backend-may-call-this-rpc" id="code7messageonly-the-backend-may-call-this-rpc"></a>
 - Không phải lỗi. Người chơi (token Bearer) không được gọi các RPC nội bộ; chỉ backend (có `http_key`) gọi được.
 
 ### Đổi mật khẩu DB làm Nakama không khởi động <a href="#changing-the-db-password-stops-nakama-from-starting" id="changing-the-db-password-stops-nakama-from-starting"></a>
@@ -149,10 +164,10 @@ kubectl apply -f deploy/k8s/postgres.yaml -f deploy/k8s/nakama.yaml
 - Backend không nói chuyện được với Nakama (tài khoản lưu trong Nakama storage).
 - Xử lý: `kubectl get pods -n fomoxa | grep nakama`; `kubectl logs deploy/backend -n fomoxa | grep -i nakama`; kiểm `Fomoxa__Nakama__HttpKey` của backend trùng `http-key` trong secret (backend lấy từ cùng secret `fomoxa-nakama` nên chỉ lệch khi bạn sửa tay).
 
-### "Nakama đang bật: hãy đăng nhập bằng tài khoản" <a href="#nakama-đang-bật-hãy-đăng-nhập-bằng-tài-khoản-nakama-is-on-log-in-with-an-account" id="nakama-đang-bật-hãy-đăng-nhập-bằng-tài-khoản-nakama-is-on-log-in-with-an-account"></a>
+### "Nakama is on: log in with an account" <a href="#nakama-is-on-log-in-with-an-account" id="nakama-is-on-log-in-with-an-account"></a>
 - Backend có Nakama từ chối đăng nhập chỉ bằng tên. Dùng thẻ Đăng ký/Đăng nhập (mật khẩu), hoặc kiểu khách `-autojoin ... -device:<id>`.
 
-### "tên này đã có người dùng" / "sai tên hoặc mật khẩu" / "thử sai quá nhiều lần" <a href="#tên-này-đã-có-người-dùng-sai-tên-hoặc-mật-khẩu-or-a-too-many-tries-lock" id="tên-này-đã-có-người-dùng-sai-tên-hoặc-mật-khẩu-or-a-too-many-tries-lock"></a>
+### "this name is already taken" / "wrong name or password" / "too many wrong tries" <a href="#this-name-is-already-taken-wrong-name-or-password-or-too-many-wrong-tries" id="this-name-is-already-taken-wrong-name-or-password-or-too-many-wrong-tries"></a>
 - Tên đã đăng ký (không phân biệt hoa thường) / sai mật khẩu / 5 lần sai liên tiếp → khoá tên đó 60 giây (đợi một phút).
 
 ### Quên mật khẩu và mất mã khôi phục <a href="#forgot-the-password-and-lost-the-recovery-code" id="forgot-the-password-and-lost-the-recovery-code"></a>
@@ -162,7 +177,7 @@ kubectl apply -f deploy/k8s/postgres.yaml -f deploy/k8s/nakama.yaml
 - Mã chỉ lưu tạm 10 phút trong bộ nhớ backend và client lấy một lần ngay sau đăng ký. Nếu client đóng ngay hoặc backend restart đúng lúc đó thì mất. Dùng đổi mật khẩu (khi còn đăng nhập) hoặc đăng ký tài khoản khác.
 
 ### Bảng điểm trống / kỷ lục không lưu <a href="#the-scoreboard-is-empty-or-records-are-not-saved" id="the-scoreboard-is-empty-or-records-are-not-saved"></a>
-- Pod phải nối được backend ở cổng 9602 (log pod phải có `[Backend] da ket noi`). Không có → kiểm secret `fomoxa-backend-pod-key` và Service `backend-pods`: `kubectl get svc backend-pods -n fomoxa`.
+- Pod phải nối được backend ở cổng 9602 (log pod phải có `[Backend] connected`). Không có → kiểm secret `fomoxa-backend-pod-key` và Service `backend-pods`: `kubectl get svc backend-pods -n fomoxa`.
 - Người chơi khách (không tài khoản) vẫn lên bảng điểm nhưng kỷ lục không được lưu.
 
 ## 6. Kết nối của client <a href="#6-client-connection" id="6-client-connection"></a>
@@ -183,7 +198,7 @@ docker port k3d-fomoxa-serverlb | grep 7777
 - Nguyên nhân: chuyển tiếp `localhost` của WSL2 không đáng tin với UDP. Docker Desktop (WSL Integration) publish cổng container ra thẳng `localhost` của Windows, kể cả UDP.
 - Xử lý: dùng Docker Desktop thay vì Docker Engine tự cài trong WSL2 ([01, Bước 3A](getting-started/prepare-environment.md#3a-wsl2-ubuntu-on-windows-docker-desktop)); kiểm tra từ PowerShell Windows `Test-NetConnection 127.0.0.1 -Port 9600`. Cách khác: chạy client trong WSL2/Linux hoặc dùng cụm giả ([02](getting-started/quickstart-mock-cluster.md)).
 
-### "Không có game server chạy phiên bản X" <a href="#không-có-game-server-chạy-phiên-bản-x-no-game-server-runs-version-x" id="không-có-game-server-chạy-phiên-bản-x-no-game-server-runs-version-x"></a>
+### "No game server runs version X" <a href="#no-game-server-runs-version-x" id="no-game-server-runs-version-x"></a>
 - Phiên bản client (`Player Settings → Version`, mặc định `1.0`) khác `FOMOXA_VERSION` của pod (`fleet.yaml`, mặc định `1.0`). Directory chỉ ghép pod cùng phiên bản (`filter = "pod.version == client.version"`). Cụm giả mặc định bỏ qua kiểm tra này.
 
 ### Lỗi bắt tay giao thức ("handshake failed" / "schema"), bản `MyGame.exe` cũ không vào được <a href="#handshake-or-schema-errors-an-old-mygameexe-cannot-get-in" id="handshake-or-schema-errors-an-old-mygameexe-cannot-get-in"></a>
@@ -196,14 +211,14 @@ docker port k3d-fomoxa-serverlb | grep 7777
 - HUD đang hiện và nút giữ focus. Bản hiện tại ẩn HUD khi đang chơi và các nút không nhận focus bàn phím; nếu vẫn gặp, build lại client từ mã mới nhất.
 
 ### Camera không đi theo nhân vật <a href="#the-camera-does-not-follow-the-character" id="the-camera-does-not-follow-the-character"></a>
-- Console: có `[Player] spawn on client ... mine=True` không? Nếu không thì nhân vật của bạn chưa spawn (kết nối chưa vào pod). Dòng `[Camera] chưa thấy nhân vật của mình sau 8 giây` xác nhận điều đó.
+- Console: có `[Player] spawn on client ... mine=True` không? Nếu không thì nhân vật của bạn chưa spawn (kết nối chưa vào pod). Dòng `[Camera] have not seen my character after 8 seconds` xác nhận điều đó.
 
 ## 7. TLS <a href="#7-tls" id="7-tls"></a>
 
 | Triệu chứng | Nguyên nhân | Xử lý |
 |---|---|---|
-| "không kết nối được backend: TlsRejected (vân tay chứng chỉ ... không khớp)" | pin trong client khác chứng chỉ server đang trình | lấy pin đúng: `openssl s_client -connect 127.0.0.1:9643 </dev/null 2>/dev/null \| openssl x509 -noout -fingerprint -sha256`, bỏ dấu `:`; hoặc `./scripts/gen-tls-cert.sh` in pin của file hiện có. Chứng chỉ đã tạo lại thì phải cập nhật pin ở mọi client |
-| "không kết nối được backend: Failed" khi dùng `-backend:...:9643` | proxy TLS không chạy hoặc cổng 9643 chưa được map | `kubectl get pods -n fomoxa \| grep tls-proxy`; `docker port k3d-fomoxa-serverlb \| grep 9643` (cluster tạo trước khi có cổng 9643 thì phải tạo lại) |
+| "cannot connect to the backend: TlsRejected (...)" | pin trong client khác chứng chỉ server đang trình | lấy pin đúng: `openssl s_client -connect 127.0.0.1:9643 </dev/null 2>/dev/null \| openssl x509 -noout -fingerprint -sha256`, bỏ dấu `:`; hoặc `./scripts/gen-tls-cert.sh` in pin của file hiện có. Chứng chỉ đã tạo lại thì phải cập nhật pin ở mọi client |
+| "cannot connect to the backend: Failed" khi dùng `-backend:...:9643` | proxy TLS không chạy hoặc cổng 9643 chưa được map | `kubectl get pods -n fomoxa \| grep tls-proxy`; `docker port k3d-fomoxa-serverlb \| grep 9643` (cluster tạo trước khi có cổng 9643 thì phải tạo lại) |
 | `tls-proxy` `CrashLoopBackOff` | thiếu/sai secret `fomoxa-tls` | `kubectl get secret fomoxa-tls -n fomoxa`; tạo lại ([03, Bước 8](deploy/04-secrets.md#step-8-namespace-and-secrets)) |
 | Muốn dùng chứng chỉ CA thật nhưng client vẫn đòi pin | để trống pin, truyền `-tls` | [05, mục 8.4](operations/03-tls-and-keys.md#84-production-with-a-domain-name) |
 
@@ -226,8 +241,8 @@ docker port k3d-fomoxa-serverlb | grep 7777
 | `Address already in use` khi chạy cụm giả | `ss -ltnp \| grep -E '9600\|9500\|9643\|9602'`; tắt cụm giả/ cụm k3d đang chạy; hoặc đổi cổng bằng `--players=`, `--directory=`... |
 | `--selftest` thất bại ở "Dang ky trung ten" khi chạy vào backend thật | tài khoản được lưu lâu dài; selftest đã dùng tên ngẫu nhiên, nếu vẫn gặp thì chạy lại |
 | `test-nakama.sh` dừng: "cổng 7350 đang trỏ tới container ... compose" | bạn đang test nhầm Nakama của compose. Tắt compose, hoặc cố ý: `ALLOW_COMPOSE=1 ./scripts/test-nakama.sh` |
-| `test-p5`: "Truoc khi join da co N pod Allocated" | còn người chơi cũ; đợi pod trống 30 giây tự tắt, hoặc `kubectl delete gs --all -n fomoxa` |
-| `test-p5` báo "Ky vong 2 pod Allocated nhung thuc te la 0" | client không vào được pod: xem [mục 6](#6-client-connection); đọc `logs/p5-k8s-*.log` |
+| `test-p5`: "Before joining there are already N Allocated pods" | còn người chơi cũ; đợi pod trống 30 giây tự tắt, hoặc `kubectl delete gs --all -n fomoxa` |
+| `test-p5`: "Expected 2 Allocated pods but found 0" | client không vào được pod: xem [mục 6](#6-client-connection); đọc `logs/p5-k8s-*.log` |
 | `test-real-backend.sh`: `Connection refused` ngay đầu selftest | backend chưa kịp lên (tăng `sleep 6` trong script) hoặc cổng 9600/9500 đang bị chiếm |
 | `dotnet publish` lỗi NuGet | máy không ra được `api.nuget.org`; kiểm tra mạng/proxy |
 | Build image .NET báo `NU1301` | container build không ra được Internet (proxy). Cấu hình proxy cho Docker daemon |

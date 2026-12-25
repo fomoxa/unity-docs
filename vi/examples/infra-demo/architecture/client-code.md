@@ -44,7 +44,7 @@ Các scene được dựng bằng script editor, không dựng tay: **Tools > De
 | `-autojoin` | đăng nhập và vào phòng không cần bấm, dùng cho test |
 | `-room:<key>` | phòng cho `-autojoin` |
 | `-name:<tên>` | tên người chơi cho `-autojoin` |
-| `-device:<id>` | device id cho đăng nhập khách |
+| `-device:<id>` | device id cho đăng nhập khách, dài 10 đến 128 ký tự khi có Nakama |
 | `-pod`, `-host`, `-client` | chạy game trực tiếp không qua sảnh |
 
 ## Luồng đăng nhập và vào phòng ở client <a href="#the-login-and-join-flow-in-the-client" id="the-login-and-join-flow-in-the-client"></a>

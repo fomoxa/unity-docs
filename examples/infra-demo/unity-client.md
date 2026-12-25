@@ -39,14 +39,16 @@ Common errors:
 
 ## Step 2. Build the two scenes (Rebuild Scene)
 
-Goal: create `Assets/Scenes/Lobby.unity` (the lobby) and `Assets/Scenes/Game.unity` (the match), and set Build Settings.
+The repository already contains `Assets/Scenes/Lobby.unity` (the lobby) and `Assets/Scenes/Game.unity` (the match), so you can skip to Step 3. Rebuild them after you change the platforms, the player prefab or `DemoScene.cs`.
 
 Use the menu Tools, then Demo, then Rebuild Scene. From the command line (PowerShell, in the repository root):
 
 ```powershell
 $Unity = "C:\Program Files\Unity\Hub\Editor\6000.5.7f1\Editor\Unity.exe"
-& $Unity -batchmode -nographics -projectPath "$PWD\MyGame" -executeMethod DemoScene.Build -logFile -
+& $Unity -batchmode -nographics -projectPath "$PWD\MyGame" -executeMethod DemoScene.Build -logFile - | Out-Host
 ```
+
+`| Out-Host` makes PowerShell wait for Unity and print the log. Close the Editor first, because Unity opens a project only once.
 
 `DemoScene.Build` (in `Assets/Editor/DemoScene.cs`) does the following in order:
 
@@ -110,7 +112,7 @@ Use the menu Tools, then Demo, then Build Windows Player. From the command line:
 
 ```powershell
 $Unity = "C:\Program Files\Unity\Hub\Editor\6000.5.7f1\Editor\Unity.exe"
-& $Unity -batchmode -nographics -projectPath "$PWD\MyGame" -executeMethod DemoScene.BuildPlayer -logFile -
+& $Unity -batchmode -nographics -projectPath "$PWD\MyGame" -executeMethod DemoScene.BuildPlayer -logFile - | Out-Host
 ```
 
 This builds the `Lobby` and `Game` scenes, in that order, for `StandaloneWindows64`, and writes `MyGame/Builds/MyGame.exe`.
@@ -137,7 +139,7 @@ Flags:
 | `-tls` | Use TLS to the backend (for a certificate issued by a public CA) |
 | `-tlspin:<SHA256-hex>` | Use TLS and trust only the certificate with this fingerprint (self-signed certificates). Get the pin from `scripts/gen-tls-cert.sh` or the mock cluster's banner. Usually paired with `-backend:127.0.0.1:9643` |
 | `-autojoin` | Log in automatically (as a guest, through `-device`) and join a room with no UI clicks |
-| `-name:<name>` `-room:<room>` `-device:<id>` | Used with `-autojoin` |
+| `-name:<name>` `-room:<room>` `-device:<id>` | Used with `-autojoin`. Nakama needs an id of 10 to 128 characters |
 | `-batchmode -nographics -logFile <file>` | Standard Unity flags for a hidden run with a log file (used in automated tests) |
 | `-bot` | The character runs in circles and jumps now and then (for testing) |
 | `-trace` | Print the character's position every two seconds |
@@ -154,9 +156,11 @@ Replace the pin with the one printed when you start the mock cluster or run `gen
 Two automatic clients, the way `test-p5` does it:
 
 ```powershell
-.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile ana.log -autojoin -name:ana -device:dev-ana -room:arena:1
-.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile bo.log  -autojoin -name:bo  -device:dev-bo  -room:arena:1
+.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile ana.log -autojoin -name:ana -device:dev-client-ana -room:arena:1
+.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile bo.log  -autojoin -name:bo  -device:dev-client-bo  -room:arena:1
+Start-Sleep 15
 Select-String -Path ana.log,bo.log -Pattern "mine=True"
+Stop-Process -Name MyGame      # the two hidden clients keep running until you stop them
 ```
 
 Each log must contain a `mine=True` line (the client joined a pod and owns a character).
@@ -223,7 +227,7 @@ To add or change an RPC or model (for example a new field on `RoomInfo`):
 ```bash
 cd ~/fomoxa-infra-demo
 FOMOXAC=$PWD/MyGame.Backend/tools/fomoxac/linux-x64/fomoxac
-chmod +x "$FOMOXAC"     # git does not keep the executable bit on this file
+chmod +x "$FOMOXAC"
 
 # 1) Edit the backend models and services (MyGame.Backend/MyGame.Backend/Models/*.cs, Services.cs), then generate the backend code
 ( cd MyGame.Backend/MyGame.Backend && "$FOMOXAC" generate )
@@ -266,24 +270,24 @@ Common errors:
 
 | Symptom | Cause and fix |
 |---|---|
-| Login says "sai tên hoặc mật khẩu" (wrong name or password) | The password is wrong, or the name is not registered (use the Register tab). After 5 wrong tries in a row the name is locked for 60 seconds |
-| "tên này đã có người dùng" (name already taken) | Names are case-insensitive. Pick another |
+| Login says "wrong name or password" | The password is wrong, or the name is not registered (use the Register tab). After 5 wrong tries in a row the name is locked for 60 seconds |
+| "this name is already taken" | Names are case-insensitive. Pick another |
 | Forgot the password | Use the Forgot password tab: name, recovery code, new password |
-| Stuck on "Joining" after clicking a room | A real cluster (Nakama) needs two players to click the same room within 30 seconds. Use "Auto matchmaking" or open a second client |
-| "Không có game server chạy phiên bản X" (no game server runs version X) | The client's `Application.version` differs from the pod's. The project sets Player Settings Version to 1.0, matching `FOMOXA_VERSION=1.0`. If you change one, change the other (the mock cluster skips this check unless `--strict-version` is set) |
+| Stuck on "Joining" after clicking a room | A real cluster (Nakama) needs two players to click the same room within 15 seconds. Use "Auto matchmaking" or open a second client |
+| "No game server runs version X" | The client's `Application.version` differs from the pod's. The project sets Player Settings Version to 1.0, matching `FOMOXA_VERSION=1.0`. If you change one, change the other (the mock cluster skips this check unless `--strict-version` is set) |
+| The client stops with `PrefabMismatch` | The client and the game server were built from different sources. Rebuild both from the same commit. After Rebuild Scene changes the `Player` prefab, commit `FomoxaPrefabs.cs` and rebuild the game server too |
 | You join a room but see nobody | The prefab is not registered with the `NetworkManager`. Run Rebuild Scene (Step 2) and confirm there is no `[Demo] prefab:` error |
 | The character moves but cannot jump | Space is being swallowed by the UI. The HUD must be hidden while playing. Rebuild the client from the latest code if it persists |
-| The camera does not follow the character | Look in the Console for `[Camera] chưa thấy nhân vật của mình` and `[Player] spawn on client ... mine=True` |
+| The camera does not follow the character | Look in the Console for `[Camera] have not seen my character after 8 seconds` and `[Player] spawn on client ... mine=True` |
 | UDP never connects with WSL2 and Windows | [07](troubleshooting.md#a-windows-client-cannot-reach-a-cluster-in-wsl2) |
 
 ## Checklist
 
 - [ ] Unity `6000.5.7f1` opens the project, Package Manager shows both Fomoxa packages, and the Console has no red errors
-- [ ] Rebuild Scene is done, and Build Settings lists `Lobby` (0) then `Game` (1)
+- [ ] Build Settings lists `Lobby` (0) then `Game` (1)
 - [ ] Playing from `Lobby.unity`: register, save the recovery code, enter `arena:1`, and the `Game` scene loads only after the ticket arrives
 - [ ] In a match: WASD follows the camera, Space jumps, the HUD is hidden, and Esc or Tab opens the menu with the scoreboard
 - [ ] `Builds/MyGame.exe` exists, and two `-autojoin` clients both print `mine=True`
 - [ ] `fomoxac generate --check` reports `up to date` in both trees
-- [ ] The new `.meta` files are committed
 
 Next: [05 Operations](operations/README.md).

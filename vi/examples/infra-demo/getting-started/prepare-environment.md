@@ -290,10 +290,8 @@ Kết quả mong đợi:
 
 ```
 main
-MyGame  MyGame.Backend  PLAN.md  README.md  deploy  docs  scripts  server-deps  tools
+LICENSE  MyGame  MyGame.Backend  README.md  deploy  scripts  server-deps  tools
 ```
-
-Đang làm việc trên một nhánh khác (ví dụ `claude/vibrant-bardeen-g301qh`)? Chuyển sang nhánh đó: `git checkout <tên-nhánh>`.
 
 Từ giờ, mọi lệnh trong tài liệu chạy ở thư mục này: `cd ~/fomoxa-infra-demo`.
 

@@ -13,7 +13,7 @@ cd ~/fomoxa-infra-demo
 docker info --format 'Docker {{.ServerVersion}} - OK'
 
 # Does any container already hold a port we need? (compose Nakama, an old cluster, ...)
-docker ps --format '{{.Names}}\t{{.Ports}}' | grep -E ':(7777|9600|9643|7350)->' || echo "The ports are free"
+for p in 7777/udp 9600 9643 7350; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
 
 # Does any process outside Docker listen on them? (the mock cluster from document 02, ...)
 ss -ltnu | grep -E ':(7777|9600|9643|7350)\b' || echo "Nothing is listening"
@@ -25,7 +25,6 @@ Expected output:
 
 ```
 Docker 27.3.1 - OK
-The ports are free
 Nothing is listening
 ```
 
@@ -84,7 +83,7 @@ Or run it in one go: `./scripts/gen-keys.sh` writes the 12 keys above, and `./sc
 Expected output (from `gen-keys.sh` and `gen-tls-cert.sh`):
 
 ```
-=== Sinh keys cho Fomoxa ===
+=== Generating keys for Fomoxa ===
   + directory/root
   + directory/admin
   + directory/backend
@@ -97,9 +96,10 @@ Expected output (from `gen-keys.sh` and `gen-tls-cert.sh`):
   + nakama/session-key
   + nakama/refresh-key
   + nakama/db-password
-Hoan tat sinh keys tai /home/you/fomoxa-infra-demo/deploy/secrets
-Da tao /home/you/fomoxa-infra-demo/deploy/secrets/tls/tls.crt va tls.key (CN=fomoxa.local)
-Van tay SHA-256 (pin): FB3FF3780A89AD4A3CB83402C454F0247AA0238C1B304EA8DB475497B73C94DE
+Finished generating keys at /home/you/fomoxa-infra-demo/deploy/secrets
+Created /home/you/fomoxa-infra-demo/deploy/secrets/tls/tls.crt and tls.key (CN=fomoxa.local)
+SHA-256 fingerprint (pin): FB3FF3780A89AD4A3CB83402C454F0247AA0238C1B304EA8DB475497B73C94DE
+Unity client: -backend:127.0.0.1:9643 -tlspin:FB3FF3780A89AD4A3CB83402C454F0247AA0238C1B304EA8DB475497B73C94DE
 ```
 
 Check:

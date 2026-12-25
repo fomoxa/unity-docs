@@ -43,12 +43,13 @@ It starts a mock directory and backend plus two real pods, and then a "client" u
 Expected output: `[selftest] OK ...` lines, ending with:
 
 ```
-[selftest] TAT CA DAT
-[selftest] OK   Ket noi qua TLS (dung pin) va goi RPC (3 phong)
-[selftest] TLS DAT
+[selftest] ALL PASSED
+[selftest] OK   Connect over TLS (correct pin) and call RPC (3 rooms)
+[selftest] OK   Wrong pin is rejected (TlsRejected)
+[selftest] TLS PASSED
 ```
 
-and `exit code: 0`. Any `FAIL` or `CO LOI` line gives exit code 3.
+and `exit code: 0`. Any `FAIL` line gives exit code 3.
 
 Not covered: UDP (see test 2), a real Nakama (test 4), Unity.
 
@@ -68,18 +69,18 @@ What happens: (1) the bot registers `botjumper` over fRPC and asks to join `aren
 Expected output:
 
 ```
-[bot] OK   Co ticket vao arena:1 -> 127.0.0.1:7779
-[bot] ket noi: Starting None
-[bot] ket noi: Authenticating None
-[bot] ket noi: Started None
-[bot] OK   Da vao pod (client Started)
-[bot] OK   Bang diem co ten bot (botjumper:18/18)
-[bot] OK   Bot leo duoc it nhat 3 bac (steps=18)
-[bot] OK   Ky luc ca nhan duoc luu (best=18, matches=1)
-[bot] TAT CA DAT
+[bot] OK   Got a ticket for arena:1 -> 127.0.0.1:7779
+[bot] connection: Starting None
+[bot] connection: Authenticating None
+[bot] connection: Started None
+[bot] OK   Joined the pod (client Started)
+[bot] OK   Scoreboard contains the bot's name (botjumper:14/14)
+[bot] OK   Bot climbed at least 3 steps (steps=14)
+[bot] OK   Personal best is stored (best=14, matches=1)
+[bot] ALL PASSED
 ```
 
-`steps=18` means the bot climbed all 18 platforms, which shows the server's jump and landing physics allow the whole route. The step count varies between runs because the bot is simple. The test threshold is 3 or more.
+`steps` is the highest of the 18 platforms the bot reached. It varies between runs because the bot is simple. The test needs 3 or more.
 
 ## 3. The Nakama Lua module
 
@@ -109,10 +110,12 @@ The scripts' steps are expanded into manual `curl` commands in [03, Step 12](dep
 Expected output:
 
 ```
-OK: 2 client ghep dung room, ticket dung, user ngoai bi chan!
+OK: 2 clients matched into the correct room, tickets are valid, outside users are blocked!
 ...
-Chung minh thanh cong: Cap 1 (arena:1) va Cap 2 (arena:2) duoc cap 2 room khac nhau tu pool!
-=== DoD P5.5 HOAN TAT THANH CONG! ===
+Proof of success: Pair 1 (arena:1) and Pair 2 (arena:2) received two different rooms from the pool!
+
+Both tickets verified successfully!
+=== MATCHMAKING POOL CHECK PASSED ===
 ```
 
 PowerShell versions: `scripts\test-nakama.ps1` and `scripts\test-nakama-pool.ps1`.
@@ -175,20 +178,21 @@ The parameters:
 Expected output:
 
 ```
-[selftest] OK   Dang ky tra ve ma khoi phuc (XNM7-NS5F-GBBC-QZV3)
-[selftest] OK   Khoi phuc bang ma dung
+[selftest] OK   Registration returns a recovery code (XNM7-NS5F-GBBC-QZV3)
+[selftest] OK   Recovery with the correct code
 [selftest] OK   ListRooms (auto[0/2] open, arena:1[0/2] open, arena:2[0/2] open, arena:3[0/2] open, arena:4[0/2] open)
-[selftest] OK   JoinRoom auto (2 nguoi) -> 127.0.0.1:7778 / 127.0.0.1:7778 (qua Nakama that)
-[selftest] OK   Cap ghep vao cung mot pod
-[selftest] OK   JoinRoom phong khong ton tai bi tu choi
-[selftest] OK   Bang diem xep hang (st8822e8:3/3, guestx:1/0)
-[selftest] OK   Ky luc luu lai la bac cao nhat (best=5, matches=1)
-[selftest] OK   Loi moi ket ban den nguoi nhan
-[selftest] TAT CA DAT
-=== /metrics cua backend ===
+[selftest] OK   JoinRoom auto (2 players) -> 127.0.0.1:7780 / 127.0.0.1:7780 (via real Nakama)
+[selftest] OK   Both matched to the same pod
+[selftest] OK   JoinRoom non-existent room is rejected
+[selftest] OK   Scoreboard ranking (st8822e8:3/3, guestx:1/0)
+[selftest] OK   Best record stores the highest step count (best=5, matches=1)
+[selftest] OK   Friend request reaches the recipient
+[selftest] ALL PASSED
+=== backend /metrics ===
 fomoxa_joins_total{result="ok"} 2
-fomoxa_logins_total{mode="login",result="ok"} 5
-fomoxa_logins_total{mode="register",result="ok"} 2
+fomoxa_logins_total{mode="login",result="ok"} 6
+fomoxa_logins_total{mode="login",result="fail"} 10
+fomoxa_logins_total{mode="register",result="ok"} 3
 fomoxa_score_reports_total 3
 fomoxa_online_players 2
 ```
@@ -228,7 +232,7 @@ PY
 
 `main.lua` exists in two places: the file used by docker compose, and the copy embedded in the ConfigMap for Kubernetes. Editing one and forgetting the other is a common mistake, and this check catches it. `promtool` and `amtool` check the monitoring config: see [05, built-in alerts](operations/04-monitoring.md#104-built-in-alerts).
 
-Expected output: `Lien ket noi bo: OK`, `fomoxac: up to date` twice, `ok scripts/...` lines, and `main.lua == ConfigMap: ok`.
+Expected output: `fomoxac: up to date` twice, `ok scripts/...` lines, and `main.lua == ConfigMap: ok`.
 
 ## 6. `test-p5`: GameServers on Kubernetes and Agones (needs the Unity player)
 
@@ -250,9 +254,9 @@ Run this once after any large client change, with the mock cluster as the backen
 | 1 | Open `Lobby.unity` and press Play | A login form with Login, Register and Forgot password tabs |
 | 2 | Register with a password under 8 characters | A red message saying the password needs at least 8 characters |
 | 3 | A valid registration | The recovery code appears (copyable); "I saved the code" takes you to the lobby |
-| 4 | Log out, then log in with a wrong password | "sai tên hoặc mật khẩu" |
+| 4 | Log out, then log in with a wrong password | "wrong name or password" |
 | 5 | Forgot password with the right code and a new password | You are in, and a new recovery code is shown |
-| 6 | Account tab: change the password | "Đã đổi mật khẩu" |
+| 6 | Account tab: change the password | "Password changed" |
 | 7 | Click `arena:1` | The `Game` scene loads only after the ticket arrives; the character appears |
 | 8 | Camera | Behind the character; right mouse or Q and E rotate; the wheel zooms; W moves toward where the camera looks |
 | 9 | Space in a match | Jumps; does not leave the room; the HUD stays hidden |

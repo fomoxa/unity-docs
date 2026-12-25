@@ -6,7 +6,7 @@ Top of this document: [05-OPERATIONS](README.md) · Previous: [01-status-and-upd
 
 Goal: stop or replace a game server without cutting off players.
 
-How it works (implemented in `MyGame/Server~/Program.cs`): when the pod gets `SIGTERM` (Kubernetes sends it when a pod is deleted), the game server calls `RequestDrain` on the directory. The directory stops assigning new players and rooms to that pod, and the pod waits until no players remain before exiting. It waits at most `drain_seconds = 300`, after which the directory forces it to stop. Kubernetes gives the pod `terminationGracePeriodSeconds: 360` before `SIGKILL`, and 360 must stay larger than 300. A second `SIGTERM` makes it exit at once.
+How it works (implemented in `MyGame/Server~/Program.cs`): when the pod gets `SIGTERM` (Kubernetes sends it when a pod is deleted), the game server calls `RequestDrain` on the directory. The directory stops assigning new players and rooms to that pod, and the pod waits until no players remain, releases its rooms, and exits. It waits at most `drain_seconds = 300`, after which the directory forces it to stop. Kubernetes gives the pod `terminationGracePeriodSeconds: 360` before `SIGKILL`, and 360 must stay larger than 300. A second `SIGTERM` makes it exit at once.
 
 To try it:
 
@@ -23,12 +23,13 @@ kubectl logs -n fomoxa "$GS" -c fomoxa-server -f --tail=5
 Expected output:
 
 ```
-[Pod] SIGTERM: xin drain, cho het nguoi choi (gui tin hieu lan nua de thoat ngay)
+[Pod] SIGTERM: requesting drain, waiting for players to leave (send the signal again to exit immediately)
 ...(players keep playing normally)...
-[Pod] drain: het nguoi choi, thoat
+[Pod] drain: no players left, exiting
+[Pod] released arena:1
 ```
 
-For a pod with no players (`Ready`) the last line appears almost immediately, and the Fleet creates a replacement GameServer.
+For a pod with no players (`Ready`) the last two lines appear almost immediately, and the Fleet creates a replacement GameServer.
 
 ## 7. Accounts and player data
 
@@ -80,7 +81,7 @@ The old GameServer moves from `Allocated` to `Shutdown`, and the Fleet creates a
 | Sign | Common cause | What to do |
 |---|---|---|
 | Pod stays `Terminating` for exactly six minutes, then vanishes | players did not leave; SIGKILL after the deadline | expected; next time lower `drain_seconds` or warn players |
-| No `xin drain` line in the log | the process never received SIGTERM (wrapped in a shell) | check the image `ENTRYPOINT` runs the binary directly |
+| No `requesting drain` line in the log | the process never received SIGTERM (wrapped in a shell) | check the image `ENTRYPOINT` runs the binary directly |
 | Pod disappears at once and players are dropped | `--grace-period=0` or `--force` was used | do not use those flags on pods with players |
 
 ## Where account data lives

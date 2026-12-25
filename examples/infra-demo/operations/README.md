@@ -21,7 +21,7 @@ Day-to-day tasks and the operational features: logs, scaling, updates, graceful 
 
 - [ ] You can read each service's logs and all game servers' logs at once
 - [ ] You can update images: build, `k3d image import`, then `rollout restart` (backend) or delete and apply the Fleet (game servers)
-- [ ] You tried a drain: `kubectl delete gs ...` on an `Allocated` pod shows `xin drain`, then `het nguoi choi, thoat`
+- [ ] You tried a drain: `kubectl delete gs ...` on an `Allocated` pod shows `requesting drain`, then `no players left, exiting`
 - [ ] You decided on TLS: the certificate, the pin in the client, and whether to use `TLS_ONLY`
 - [ ] `deploy/secrets/` is backed up and `pg_dump` is scheduled
 - [ ] Monitoring: Prometheus Targets are all `UP`, and Alertmanager has somewhere to send notifications

@@ -44,7 +44,7 @@ Read in `RoomJoiner.ApplyCommandLine` and the autojoin code.
 | `-autojoin` | log in and join without clicking, for tests |
 | `-room:<key>` | the room for `-autojoin` |
 | `-name:<name>` | the player name for `-autojoin` |
-| `-device:<id>` | the device id for guest login |
+| `-device:<id>` | the device id for guest login, 10 to 128 characters with Nakama |
 | `-pod`, `-host`, `-client` | run the game directly without the lobby |
 
 ## The login and join flow in the client

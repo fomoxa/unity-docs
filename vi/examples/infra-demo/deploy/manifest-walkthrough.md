@@ -15,7 +15,7 @@ Mười một file trong `deploy/k8s/`:
 | `gateway.yaml` (+ `gateway.k8s.toml`) | ConfigMap `gateway-config`, Deployment, Service `gateway` | bước 9.4 |
 | `backend.yaml` | Deployment, Service `backend`, `backend-pods` | bước 9.5 |
 | `tls-proxy.yaml` | ConfigMap, Deployment, Service `tls-proxy` | bước 9.6 |
-| `fleet.yaml` | Fleet `fomoxa-server` | bước 9.7 |
+| `fleet.yaml` | ServiceAccount `agones-sdk`, RoleBinding, Fleet `fomoxa-server` | bước 9.7 |
 | `fleet-autoscaler.yaml` | FleetAutoscaler (tuỳ chọn) | `AUTOSCALE=1` |
 | `networkpolicy.yaml` | NetworkPolicy (tuỳ chọn) | `APPLY_NETPOL=1` |
 | `ingress.yaml` | Ingress thử nghiệm (tuỳ chọn) | `APPLY_INGRESS=1` |
@@ -82,7 +82,7 @@ Năm dòng: tạo namespace `fomoxa`. Phải áp dụng trước mọi thứ kh�
 
 ## `nakama.yaml` <a href="#nakamayaml" id="nakamayaml"></a>
 
-File dài nhất (475 dòng) vì chứa toàn bộ `main.lua` trong ConfigMap `nakama-modules`. Phần còn lại ngắn:
+File dài nhất vì chứa toàn bộ `main.lua` trong ConfigMap `nakama-modules`. Phần còn lại ngắn:
 
 Hai bản của `main.lua`. Bản gốc nằm ở `deploy/nakama/modules/main.lua` (docker compose dùng), bản trong ConfigMap phải giống hệt. CI kiểm tra hai bản. Sửa Lua thì sửa gốc rồi chép vào YAML, rồi `kubectl apply` và `rollout restart deployment/nakama`.
 
@@ -179,7 +179,9 @@ Chứng chỉ lấy từ secret `fomoxa-tls` (gắn tại `/tls`). Image `nginx-
 
 ## `fleet.yaml` <a href="#fleetyaml" id="fleetyaml"></a>
 
-Fleet `fomoxa-server`, `replicas: 4`. Các trường quan trọng:
+File bắt đầu bằng ServiceAccount `agones-sdk` và một RoleBinding tới ClusterRole cùng tên. Sidecar của Agones trong mỗi pod game server dùng tài khoản này để đổi trạng thái GameServer của nó. Agones chỉ tạo tài khoản này trong các namespace ghi ở thiết lập `gameservers.namespaces`, nên file tự tạo cho `fomoxa`.
+
+Tiếp theo là Fleet `fomoxa-server`, `replicas: 4`. Các trường quan trọng:
 
 | Trường | Giá trị | Ý nghĩa |
 |---|---|---|
@@ -200,11 +202,11 @@ Fleet dùng hai secret: `fomoxa-pod-key` (pod↔directory) và `fomoxa-backend-p
 
 ## `fleet-autoscaler.yaml` (tuỳ chọn) <a href="#fleet-autoscaleryaml-optional" id="fleet-autoscaleryaml-optional"></a>
 
-22 dòng: loại `Buffer` giữ 2 pod `Ready` dư, tối thiểu 4, tối đa 16. Cách tính và thử xem ở [05 phần 5](../operations/05-scaling-security-backup.md). Bật bằng `AUTOSCALE=1`.
+Loại `Buffer` giữ 2 pod `Ready` dư, tối thiểu 4, tối đa 16. Cách tính và thử xem ở [05 phần 5](../operations/05-scaling-security-backup.md). Bật bằng `AUTOSCALE=1`.
 
 ## `networkpolicy.yaml` (tuỳ chọn) <a href="#networkpolicyyaml-optional" id="networkpolicyyaml-optional"></a>
 
-132 dòng. Chính sách đầu tiên, `default-deny-ingress`, chặn mọi lưu lượng đi vào pod trong namespace; các chính sách sau mở từng đường cần thiết (ví dụ `postgres-from-nakama` chỉ cho pod `nakama` vào cổng 5432). Luồng được mở: client→gateway (UDP 7777)→pod (UDP 7778); client→backend (9600, 9601); backend→directory (9500) và nakama (7350); gateway và pod→directory (9500); pod→backend (9602).
+Chính sách đầu tiên, `default-deny-ingress`, chặn mọi lưu lượng đi vào pod trong namespace; các chính sách sau mở từng đường cần thiết (ví dụ `postgres-from-nakama` chỉ cho pod `nakama` vào cổng 5432). Luồng được mở: client→gateway (UDP 7777)→pod (UDP 7778); client→backend (9600, 9601); backend→directory (9500) và nakama (7350); gateway và pod→directory (9500); pod→backend (9602).
 
 k3s có sẵn bộ thực thi NetworkPolicy (kube-router). Nếu có gì không nối được, gỡ bằng `kubectl delete -f deploy/k8s/networkpolicy.yaml`. Bật bằng `APPLY_NETPOL=1`; bảng luồng chi tiết ở [05 phần 5](../operations/05-scaling-security-backup.md).
 
@@ -216,13 +218,13 @@ Ingress cho lớp `traefik` (Traefik là bộ định tuyến HTTP đi kèm k3s)
 - chỉ chuyển HTTP/WebSocket; cổng 9600 là fRPC trên TCP thô nên không đi qua Ingress được, client vẫn nối thẳng Service `backend`;
 - không được `k8s-up.sh` áp dụng mặc định (cần `APPLY_INGRESS=1`).
 
-## Tự kiểm tra manifest mà không cần cụm <a href="#checking-a-manifest-without-a-cluster" id="checking-a-manifest-without-a-cluster"></a>
+## Kiểm tra manifest trước khi áp dụng <a href="#checking-a-manifest-before-you-apply-it" id="checking-a-manifest-before-you-apply-it"></a>
 
 ```bash
 kubectl apply --dry-run=client -f deploy/k8s/backend.yaml
 ```
 
-`--dry-run=client` chỉ kiểm cú pháp ở phía máy bạn, không cần cụm. Dùng `--dry-run=server` (cần cụm) để API server kiểm tra luôn quy tắc hợp lệ. Với Fleet cần Agones đã cài.
+`--dry-run=client` in ra những gì sẽ được tạo và không thay đổi gì. Nó vẫn đọc các loại tài nguyên từ cụm nên cụm phải đang chạy. `--dry-run=server` để API server kiểm tra thêm các quy tắc hợp lệ. Với Fleet cần Agones đã cài. Khi không có cụm, [kiểm tra tĩnh](../testing.md#5-static-checks-generated-code-yaml-shell-lua-monitoring-config) xác nhận mọi file là YAML hợp lệ.
 
 Xem sự khác biệt trước khi áp dụng bản sửa:
 

@@ -20,8 +20,8 @@ Khi người chơi làm pod chuyển `Allocated`, số `Ready` tụt dưới 2 �
 Kết quả mong đợi:
 
 ```
-NAME                       STRATEGY   BUFFER   MIN   MAX   REPLICAS
-fomoxa-server-autoscaler   Buffer     2        4     16    4
+NAME                       AGE
+fomoxa-server-autoscaler   5s
 ```
 
 Quan sát khi có người vào: `watch -n 2 kubectl get fleet,gs -n fomoxa`, `ALLOCATED` tăng thì `DESIRED` tăng theo để còn 2 `Ready`.

@@ -65,21 +65,21 @@ dotnet .mock/cluster/MockCluster.dll --server=.mock/server/MyGame.Server.dll
 Expected output:
 
 ```
-[Mock] directory giả  : 0.0.0.0:9500
-[Mock] backend giả    : 0.0.0.0:9600  (client Unity: 127.0.0.1:9600)
-[Mock] cổng pod giả   : 0.0.0.0:9602
-[Mock] backend TLS    : cổng 9643  pin SHA-256 = C5B502A6036815A39E6E60AC21398651BFFB9AD4FF19BDD5C6397D9FF74C5167
+[Mock] mock directory : 0.0.0.0:9500
+[Mock] mock backend   : 0.0.0.0:9600  (Unity client: 127.0.0.1:9600)
+[Mock] mock pod port  : 0.0.0.0:9602
+[Mock] backend TLS    : port 9643  pin SHA-256 = C5B502A6036815A39E6E60AC21398651BFFB9AD4FF19BDD5C6397D9FF74C5167
 [Mock]   Unity: -backend:127.0.0.1:9643 -tlspin:C5B502A6036815A39E6E60AC21398651BFFB9AD4FF19BDD5C6397D9FF74C5167
-[Mock] tài khoản: trong bộ nhớ (mất khi tắt; dùng --data=file.json để giữ lại)
-[pod-4] [Backend] bao so nguoi choi ve 127.0.0.1:9602
-[pod-1] [Pod] registering mock-pod-1 (127.0.0.1:7778, version 1.0) at 127.0.0.1:9500
-[Directory] pod #1 'mock-pod-4' 127.0.0.1:7781 v1.0 dang ky
+[Mock] accounts: in memory (lost on exit; use --data=file.json to persist)
+[pod-4] [Backend] reporting player counts to 127.0.0.1:9602
+[pod-4] [Pod] registering mock-pod-4 (127.0.0.1:7781, version 1.0) at 127.0.0.1:9500
+[Directory] pod #1 'mock-pod-4' 127.0.0.1:7781 v1.0 registered
 [pod-4] [Pod] registered id=1 changed=False
 [pod-4] [Pod] listening on udp 7781
-[Directory] pod #1 giu room arena:1
+[Directory] pod #1 holds room arena:1
 [pod-4] [Pod] claimed room from pool: arena:1
 ...
-[Mock] 4 pod da dang ky. Cum gia san sang. Ctrl+C de tat.
+[Mock] 4 pods registered. Mock cluster ready. Ctrl+C to stop.
 ```
 
 Your `pin SHA-256` will differ. It is generated once and saved in `.mock/mock-tls.pfx`.
@@ -99,8 +99,8 @@ Common errors:
 | Symptom | Fix |
 |---|---|
 | `Address already in use` (9600, 9500, 9643, 9602) | another process holds the port: `ss -ltnp \| grep -E '9600\|9500\|9643\|9602'`. Change ports with `--players=0.0.0.0:19600` and similar flags, or stop the other process. The k3d cluster also maps 9600 and 9643, so do not run both at once |
-| `khong thay MyGame.Server.dll` (cannot find the server DLL) | wrong `--server=` path. Check `ls .mock/server/MyGame.Server.dll` |
-| `pod chua dang ky du sau 30 giay` (pods not registered after 30 s) | read the `[pod-N]` lines above it. The usual cause is a pod that cannot reach port 9500 |
+| `MyGame.Server.dll not found` | wrong `--server=` path. Check `ls .mock/server/MyGame.Server.dll` |
+| `pods did not register in time after 30 seconds` | read the `[pod-N]` lines above it. The usual cause is a pod that cannot reach port 9500 |
 
 ## Step 3. Connect the Unity client
 
@@ -142,26 +142,27 @@ Or run it in one go: `./scripts/run-mock-cluster.sh --selftest --pods=2`
 Expected output (shortened: some lines are removed, and your codes and ports will differ):
 
 ```
-[selftest] OK   Dang ky trung ten bi tu choi
-[selftest] OK   Dang ky mat khau yeu bi tu choi
-[selftest] OK   Sai mat khau bi tu choi
-[selftest] OK   Dang ky tra ve ma khoi phuc (CXNZ-UN6J-UVGD-4JGS)
-[selftest] OK   Khoi phuc bang ma dung
-[selftest] OK   Ma khoi phuc cu het hieu luc
+[selftest] OK   Duplicate name registration is rejected
+[selftest] OK   Weak password registration is rejected
+[selftest] OK   Wrong password is rejected
+[selftest] OK   Registration returns a recovery code (CXNZ-UN6J-UVGD-4JGS)
+[selftest] OK   Recovery with the correct code
+[selftest] OK   Old recovery code is no longer valid
 [selftest] OK   ListRooms (auto[0/2] open, arena:1[0/16] open, arena:2[0/16] open)
-[selftest] OK   JoinRoom auto (2 nguoi) -> 127.0.0.1:7778 / 127.0.0.1:7778
-[selftest] OK   Presence (st8822e8@arena:1)
-[selftest] OK   Doi mat khau
-[selftest] OK   Bang diem xep hang (st8822e8:3/3, guestx:1/0)
-[selftest] OK   Ky luc luu lai la bac cao nhat (best=5, matches=1)
-[selftest] OK   Thanh ban be hai chieu
-[selftest] OK   Moi ban vao phong
-[selftest] TAT CA DAT
-[selftest] OK   Ket noi qua TLS (dung pin) va goi RPC (3 phong)
-[selftest] TLS DAT
+[selftest] OK   JoinRoom auto (2 players) -> 127.0.0.1:7778 / 127.0.0.1:7779
+[selftest] OK   Presence (fr8822e8@arena:2, st8822e8@arena:1)
+[selftest] OK   Change password
+[selftest] OK   Scoreboard ranking (st8822e8:3/3, guestx:1/0)
+[selftest] OK   Best record stores the highest step count (best=5, matches=1)
+[selftest] OK   Friendship is mutual
+[selftest] OK   Invite a friend to a room
+[selftest] ALL PASSED
+[selftest] OK   Connect over TLS (correct pin) and call RPC (3 rooms)
+[selftest] OK   Wrong pin is rejected (TlsRejected)
+[selftest] TLS PASSED
 ```
 
-Check `echo $?` right after the command: it should print `0`. Any `FAIL` or `CO LOI` line means a part failed.
+Check `echo $?` right after the command: it should print `0`. Any `FAIL` line means a check failed.
 
 ### 4.2 `--bot-test`: a bot climbs the platforms over real UDP
 
@@ -176,15 +177,15 @@ Or run it in one go: `./scripts/run-mock-cluster.sh --bot-test --pods=2`
 Expected output (shortened):
 
 ```
-[bot] OK   Co ticket vao arena:1 -> 127.0.0.1:7779
-[bot] ket noi: Starting None
-[bot] ket noi: Authenticating None
-[bot] ket noi: Started None
-[bot] OK   Da vao pod (client Started)
-[bot] OK   Bang diem co ten bot (botjumper:18/18)
-[bot] OK   Bot leo duoc it nhat 3 bac (steps=18)
-[bot] OK   Ky luc ca nhan duoc luu (best=18, matches=1)
-[bot] TAT CA DAT
+[bot] OK   Got a ticket for arena:1 -> 127.0.0.1:7779
+[bot] connection: Starting None
+[bot] connection: Authenticating None
+[bot] connection: Started None
+[bot] OK   Joined the pod (client Started)
+[bot] OK   Scoreboard contains the bot's name (botjumper:14/14)
+[bot] OK   Bot climbed at least 3 steps (steps=14)
+[bot] OK   Personal best is stored (best=14, matches=1)
+[bot] ALL PASSED
 ```
 
 Put `BOT_TRACE=1` before the command to print the bot's position over time.
@@ -209,9 +210,9 @@ Put `BOT_TRACE=1` before the command to print the bot's position over time.
 ## Checklist
 
 - [ ] Both `dotnet publish` commands finished and `.mock/server/MyGame.Server.dll` and `.mock/cluster/MockCluster.dll` exist
-- [ ] The cluster prints `4 pod da dang ky. Cum gia san sang`
-- [ ] `--selftest` ends with `TAT CA DAT` and `TLS DAT`
-- [ ] `--bot-test` ends with `TAT CA DAT`
+- [ ] The cluster prints `4 pods registered. Mock cluster ready.`
+- [ ] `--selftest` ends with `ALL PASSED` and `TLS PASSED`
+- [ ] `--bot-test` ends with `ALL PASSED`
 - [ ] With Unity: register, join `arena:1`, and jump
 
 Next: [03 Deploy to Kubernetes](../deploy/README.md) for the real cluster, or [04 Unity client](../unity-client.md).

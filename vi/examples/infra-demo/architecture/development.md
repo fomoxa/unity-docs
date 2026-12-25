@@ -12,7 +12,7 @@ cd fomoxa-infra-demo
 ./scripts/run-mock-cluster.sh --selftest
 ```
 
-Bạn cần .NET SDK 8 ([chuẩn bị môi trường](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)). Lệnh trên build game server và cụm giả rồi chạy selftest. Nếu kết thúc bằng `TAT CA DAT` thì bộ công cụ đã hoạt động.
+Bạn cần .NET SDK 8 ([chuẩn bị môi trường](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)). Lệnh trên build game server và cụm giả rồi chạy selftest. Nếu kết thúc bằng `ALL PASSED` thì bộ công cụ đã hoạt động.
 
 ## Mã nằm ở đâu <a href="#where-the-code-lives" id="where-the-code-lives"></a>
 

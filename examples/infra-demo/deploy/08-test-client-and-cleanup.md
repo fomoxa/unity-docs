@@ -27,9 +27,9 @@ kubectl logs -n fomoxa -l agones.dev/role=gameserver -c fomoxa-server --prefix -
 ```
 
 ```
-[Pod] peer 1 la 'ana'
-[Agones] first player joined -> Allocate
+[Pod] peer 1 is 'ana'
 [Agones] player 1 connected (active: 1)
+[Agones] first player joined -> Allocate
 ...
 [Agones] room empty, shutting down in 30s unless a player returns
 [Agones] Shutting down...
@@ -44,19 +44,22 @@ What the script does, step by step:
 1. `kubectl get gs -n fomoxa` confirms there are GameServers and no `Allocated` pods before it starts.
 2. It calls the Windows PowerShell through WSL2 interop and runs `scripts/test-p5.ps1`, which starts four hidden copies of `MyGame.exe`: `-batchmode -nographics -autojoin -name:ana|bo|cai|dan -device:p5-k8s-<name> -room:arena:1|arena:1|arena:2|arena:2`. Each room needs exactly two players, so ana pairs with bo and cai with dan.
 3. It waits for each client to print `mine=True` in its log (it joined a pod and owns a character).
-4. It counts `Allocated` pods with `kubectl` (through `wsl.exe` when started from `test-p5.sh`). There must be exactly two, or the script fails.
+4. It counts `Allocated` pods with `kubectl` (the one in WSL2, called through `wsl.exe`, when started from `test-p5.sh`). There must be exactly two, or the script fails.
 5. With `TEST_SCALE=1 ./scripts/test-p5.sh` it also scales the Fleet up by one, then back, and checks the GameServer count.
 
 Expected output:
 
 ```
-=== Kiem tra DoD P5: Game server chay tren K8s + Agones ===
+=== Game server check on Kubernetes + Agones ===
+...
    ana -> arena:1 ... mine=True (OK)
    bo -> arena:1 ... mine=True (OK)
    cai -> arena:2 ... mine=True (OK)
    dan -> arena:2 ... mine=True (OK)
-So pod o trang thai Allocated: 2 (dung ky vong)
-=== DoD P5 HOAN TAT THANH CONG! ===
+...
+Pods in Allocated state: 2 (as expected)
+
+=== GAME SERVER CHECK PASSED ===
 ```
 
 Common errors are in [07](../troubleshooting.md): a client that cannot connect, one stuck on `waiting` (no second player), and a GameServer that never becomes `Allocated`.

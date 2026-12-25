@@ -15,7 +15,7 @@ There are eleven files in `deploy/k8s/`:
 | `gateway.yaml` (+ `gateway.k8s.toml`) | ConfigMap `gateway-config`, Deployment, Service `gateway` | step 9.4 |
 | `backend.yaml` | Deployment, Services `backend` and `backend-pods` | step 9.5 |
 | `tls-proxy.yaml` | ConfigMap, Deployment, Service `tls-proxy` | step 9.6 |
-| `fleet.yaml` | Fleet `fomoxa-server` | step 9.7 |
+| `fleet.yaml` | ServiceAccount `agones-sdk`, RoleBinding, Fleet `fomoxa-server` | step 9.7 |
 | `fleet-autoscaler.yaml` | FleetAutoscaler (optional) | `AUTOSCALE=1` |
 | `networkpolicy.yaml` | NetworkPolicy (optional) | `APPLY_NETPOL=1` |
 | `ingress.yaml` | experimental Ingress (optional) | `APPLY_INGRESS=1` |
@@ -82,7 +82,7 @@ Postgres only reads `POSTGRES_PASSWORD` the first time, while the data directory
 
 ## `nakama.yaml`
 
-This is the longest file (475 lines) because it embeds all of `main.lua` in the ConfigMap `nakama-modules`. The rest is short.
+This is the longest file because it embeds all of `main.lua` in the ConfigMap `nakama-modules`. The rest is short.
 
 Two copies of `main.lua`. The original is `deploy/nakama/modules/main.lua` (used by docker compose). The copy in the ConfigMap must be identical, and CI checks that. To change the Lua, edit the original, copy it into the YAML, run `kubectl apply`, then `rollout restart deployment/nakama`.
 
@@ -179,7 +179,9 @@ The certificate comes from the secret `fomoxa-tls`, mounted at `/tls`. The `ngin
 
 ## `fleet.yaml`
 
-Fleet `fomoxa-server` with `replicas: 4`. The fields that matter:
+The file starts with the ServiceAccount `agones-sdk` and a RoleBinding to the ClusterRole of the same name. The Agones sidecar in each game server pod uses this account to change the state of its GameServer. Agones creates the account only in the namespaces listed in its `gameservers.namespaces` setting, so the file creates it for `fomoxa`.
+
+Then comes the Fleet `fomoxa-server` with `replicas: 4`. The fields that matter:
 
 | Field | Value | Meaning |
 |---|---|---|
@@ -200,11 +202,11 @@ The Fleet uses two secrets: `fomoxa-pod-key` (pod to directory) and `fomoxa-back
 
 ## `fleet-autoscaler.yaml` (optional)
 
-Twenty-two lines. A `Buffer` policy keeps 2 spare `Ready` pods, with a minimum of 4 and a maximum of 16, checked every 15 seconds. The arithmetic and a test are in [05 part 5](../operations/05-scaling-security-backup.md). Turn it on with `AUTOSCALE=1`.
+A `Buffer` policy keeps 2 spare `Ready` pods, with a minimum of 4 and a maximum of 16, checked every 15 seconds. The arithmetic and a test are in [05 part 5](../operations/05-scaling-security-backup.md). Turn it on with `AUTOSCALE=1`.
 
 ## `networkpolicy.yaml` (optional)
 
-132 lines. The first policy, `default-deny-ingress`, blocks all traffic going into pods in the namespace. The later policies open each needed path (for example `postgres-from-nakama` lets only `nakama` pods reach port 5432). The paths opened are client to gateway (UDP 7777) to pod (UDP 7778); client to backend (9600, 9601); backend to directory (9500) and nakama (7350); gateway and pods to directory (9500); pods to backend (9602).
+The first policy, `default-deny-ingress`, blocks all traffic going into pods in the namespace. The later policies open each needed path (for example `postgres-from-nakama` lets only `nakama` pods reach port 5432). The paths opened are client to gateway (UDP 7777) to pod (UDP 7778); client to backend (9600, 9601); backend to directory (9500) and nakama (7350); gateway and pods to directory (9500); pods to backend (9602).
 
 k3s ships with a NetworkPolicy enforcer (kube-router). If something stops connecting, remove it with `kubectl delete -f deploy/k8s/networkpolicy.yaml`. Turn it on with `APPLY_NETPOL=1`. The full flow table is in [05 part 5](../operations/05-scaling-security-backup.md).
 
@@ -216,13 +218,13 @@ An Ingress for the `traefik` class (Traefik is the HTTP router bundled with k3s)
 - it only forwards HTTP and WebSocket. Port 9600 is fRPC over raw TCP and cannot pass through an Ingress, so clients still connect straight to the `backend` Service;
 - `k8s-up.sh` does not apply it by default (it needs `APPLY_INGRESS=1`).
 
-## Checking a manifest without a cluster
+## Checking a manifest before you apply it
 
 ```bash
 kubectl apply --dry-run=client -f deploy/k8s/backend.yaml
 ```
 
-`--dry-run=client` only checks syntax on your machine and needs no cluster. `--dry-run=server` (needs a cluster) lets the API server validate the rules too. The Fleet needs Agones installed for this.
+`--dry-run=client` prints what would be created and changes nothing. It still reads the resource types from the cluster, so the cluster must be running. `--dry-run=server` also lets the API server validate the rules. The Fleet needs Agones installed for this. Without a cluster, the [static checks](../testing.md#5-static-checks-generated-code-yaml-shell-lua-monitoring-config) confirm that every file is valid YAML.
 
 To see what a change would do before applying it:
 

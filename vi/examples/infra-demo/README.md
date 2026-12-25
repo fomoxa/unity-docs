@@ -82,7 +82,7 @@ Mỗi bước có cùng một khuôn: mục tiêu, lệnh, lệnh làm gì và v
 
 - Lệnh nằm trong khối `bash` và chạy từ thư mục gốc của repo nếu không ghi khác (`cd ~/fomoxa-infra-demo`).
 - Script chỉ là đường tắt. Mọi script đều được bung ra thành các lệnh tay ngay cạnh, nên bạn có thể làm bằng tay để hiểu chuyện gì xảy ra, hoặc chạy script. Tìm dòng "Hoặc chạy gọn: `./scripts/xxx.sh`". Bảng đối chiếu đầy đủ ở [08](reference.md#4-scripts-and-their-manual-equivalents).
-- Kết quả mong đợi cho biết định dạng. Tên pod, tuổi, hash và thời gian trên máy bạn sẽ khác. Dòng log mà các chương trình của game in ra là tiếng Việt hoặc tiếng Việt không dấu, và tài liệu trích nguyên văn.
+- Kết quả mong đợi cho biết định dạng. Tên pod, tuổi, hash và thời gian trên máy bạn sẽ khác. Dòng log và chữ trên giao diện game là tiếng Anh, tài liệu trích nguyên văn.
 - Thuật ngữ Kubernetes (pod, deployment, namespace, secret, configmap, service, context) giữ nguyên tiếng Anh và được giải thích ở lần đầu xuất hiện.
 
 ## Cấu trúc thư mục repo <a href="#repository-layout" id="repository-layout"></a>
