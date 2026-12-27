@@ -54,6 +54,8 @@ manager.ServerManager.OnRemoteConnectionState += args =>
 
 Một peer ở `Starting` trong lúc handshake chạy, ở `Authenticating` trong lúc [authenticator](authentication.md) của bạn kiểm tra nó, và tới `Started` khi được cho vào. Khi không có authenticator, peer đi qua `Authenticating` và tới `Started` trong cùng một lần cập nhật. Hãy spawn object của peer ở `Started`, vì trước đó nó chưa nhận được chúng. `StartedPeers` giữ id của các peer ở `Started`, tức các peer mà `Broadcast` gửi tới. [Vòng đời](../concepts/lifecycle.md#server) đưa ra toàn bộ trình tự cho một client.
 
+Khi một client đã khởi động gọi `StopConnection`, peer của nó dừng với `PeerClosed`. Client bị mất mạng dừng với `TransportError` hoặc `Timeout`, nên game có thể giữ chỗ cho người chơi đó. Thoát game cũng gửi message rời đi, nhưng tiến trình có thể kết thúc trước khi proxy chuyển xong message này. Vì vậy, khi có proxy ở giữa, peer của người chơi thoát game có thể dừng với `TransportError`. Trên UDP, peer dừng với `Timeout` nếu mọi bản của message rời đi đều bị mất.
+
 | Member | Mục đích |
 |---|---|
 | `PeerCount` | Số peer đã kết nối, kể cả peer chưa khởi động xong |

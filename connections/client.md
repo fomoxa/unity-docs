@@ -16,7 +16,7 @@ On an [encrypted UDP](transports/encrypted-udp.md) transport, the client connect
 
 If the same `NetworkManager` is running a server, `StartConnection` ignores the address and port and connects through the in-process connection instead. This is [host mode](host-mode.md).
 
-`StopConnection()` sends a leave message to the server, closes the connection, despawns every object on the client and cancels any pending reconnect.
+`StopConnection()` sends a leave message to the server, closes the connection, despawns every object on the client and cancels any pending reconnect. The client is `Stopped` when the call returns, and you can connect again at once. Over TCP and WebSocket, the old socket stays open for up to two seconds while the server closes its side.
 
 ## Connection states
 

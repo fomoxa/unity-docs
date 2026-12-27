@@ -16,7 +16,7 @@ Trên transport [UDP mã hóa](transports/encrypted-udp.md), client kết nối 
 
 Nếu cùng `NetworkManager` đang chạy server, `StartConnection` bỏ qua địa chỉ và port và kết nối qua kết nối trong tiến trình. Đây là [host mode](host-mode.md).
 
-`StopConnection()` gửi message rời đi tới server, đóng kết nối, despawn mọi object trên client và hủy mọi lần kết nối lại đang chờ.
+`StopConnection()` gửi message rời đi tới server, đóng kết nối, despawn mọi object trên client và hủy mọi lần kết nối lại đang chờ. Client đã ở `Stopped` khi lời gọi trả về, và bạn có thể kết nối lại ngay. Trên TCP và WebSocket, socket cũ còn mở tối đa hai giây trong lúc server đóng phía của nó.
 
 ## Trạng thái kết nối <a href="#connection-states" id="connection-states"></a>
 

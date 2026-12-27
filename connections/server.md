@@ -54,6 +54,8 @@ manager.ServerManager.OnRemoteConnectionState += args =>
 
 A peer is `Starting` while the handshake runs, `Authenticating` while your [authenticator](authentication.md) checks it, and `Started` once it is let in. Without an authenticator, a peer passes `Authenticating` and reaches `Started` in the same update. Spawn a peer's objects at `Started`, since it cannot receive them earlier. `StartedPeers` holds the ids of the peers in `Started`, the peers that `Broadcast` sends to. [Lifecycle](../concepts/lifecycle.md#server) shows the whole sequence for one client.
 
+When a started client calls `StopConnection`, its peer stops with `PeerClosed`. A client that loses its network stops with `TransportError` or `Timeout`, so a game can keep a place for that player. Quitting the game also sends the leave message, but the process may end before a proxy has passed it on. Behind a proxy, the peer of a player who quit can therefore stop with `TransportError`. Over UDP, it stops with `Timeout` if every copy of the leave message is lost.
+
 | Member | Purpose |
 |---|---|
 | `PeerCount` | Connected peers, including those that have not started yet |
