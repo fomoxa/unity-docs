@@ -1,5 +1,34 @@
 # Ghi chú phát hành
 
+## 0.12.2 <a href="#0122" id="0122"></a>
+
+Bản phát hành này gồm các phần sau, đi cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.2 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.2` |
+| `com.fomoxa.rpc` | 0.1.19; cần `com.fomoxa.networking` 0.12.2 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.19` |
+| `com.fomoxa.networking.rapier` | 0.7.6; cần `com.fomoxa.networking` 0.12.2 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.6` |
+| `com.fomoxa.networking.steam` | 0.1.14; cần `com.fomoxa.networking` 0.12.2 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.14` |
+
+`Fomoxa.Backend.Templates`, directory và gateway không có phiên bản mới.
+
+### Nâng cấp từ 0.12.1 <a href="#upgrading-from-0121" id="upgrading-from-0121"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.19, `com.fomoxa.networking.rapier` lên 0.7.6 và `com.fomoxa.networking.steam` lên 0.1.14 cùng lúc với package. Các phiên bản cũ báo lỗi khi đi với package 0.12.2.
+
+Editor ghi lại `FomoxaStamp.cs` với phiên bản mới của package. Hãy commit tệp này. API và các tệp sinh ra khác không đổi.
+
+Message của package giống 0.12.1, nên bản build của hai phiên bản qua được handshake của nhau. Chưa thử nối hai phiên bản khác nhau. Phần sửa nằm ở client, nên người chơi cần bản build mới mới có nó.
+
+### Sửa lỗi <a href="#fixed" id="fixed"></a>
+
+- Khi client gọi `StopConnection`, server có lúc báo `TransportError` thay cho `PeerClosed`. Lỗi xảy ra trên WebSocket và TCP, chủ yếu khi có proxy ở giữa. Trên một mạng thử giao gói theo cụm, lỗi xảy ra ở 69 trên 960 lần rời. Với bản này, không lần nào trong 2.880 lần bị lỗi. Người chơi thoát hẳn game khi có proxy ở giữa vẫn có thể hiện là `TransportError`. Xem [Peer](connections/server.md#peers).
+
+### Thay đổi <a href="#changed" id="changed"></a>
+
+- Sau `StopConnection` trên TCP hoặc WebSocket, client giữ socket cũ tới khi server đóng phía của nó, tối đa hai giây. Client vẫn ở `Stopped` ngay khi lời gọi trả về và có thể kết nối lại ngay. Transport do bạn tự viết cũng được giữ như vậy, nên `Receive` của nó phải trả `Closed` khi phía bên kia đã đóng.
+
 ## 0.12.1 <a href="#0121" id="0121"></a>
 
 Bản phát hành này gồm các phần sau, phát hành cùng nhau:

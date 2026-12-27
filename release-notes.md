@@ -1,5 +1,34 @@
 # Release notes
 
+## 0.12.2
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.2 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.2` |
+| `com.fomoxa.rpc` | 0.1.19; needs `com.fomoxa.networking` 0.12.2 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.19` |
+| `com.fomoxa.networking.rapier` | 0.7.6; needs `com.fomoxa.networking` 0.12.2 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.6` |
+| `com.fomoxa.networking.steam` | 0.1.14; needs `com.fomoxa.networking` 0.12.2 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.14` |
+
+`Fomoxa.Backend.Templates`, the directory and the gateway have no new version.
+
+### Upgrading from 0.12.1
+
+Update `com.fomoxa.rpc` to 0.1.19, `com.fomoxa.networking.rapier` to 0.7.6 and `com.fomoxa.networking.steam` to 0.1.14 together with the package. The older versions report an error with the 0.12.2 package.
+
+The Editor rewrites `FomoxaStamp.cs` with the new package version. Commit it. The API and the other generated files do not change.
+
+The messages of the package are the same as in 0.12.1, so builds of the two versions pass each other's handshake. Mixed versions were not tested. The fix is in the client, so players need a new build to get it.
+
+### Fixed
+
+- When a client called `StopConnection`, the server could report `TransportError` instead of `PeerClosed`. This happened over WebSocket and TCP, mostly behind a proxy. On a test network that delivers packets in clumps, it affected 69 of 960 leaves. With this release it affected none of 2,880. A player who quits the game behind a proxy can still show up as `TransportError`. See [Peers](connections/server.md#peers).
+
+### Changed
+
+- After `StopConnection` over TCP or WebSocket, the client keeps the old socket open until the server closes its side, for up to two seconds. The client is still `Stopped` as soon as the call returns and can connect again at once. A transport that you wrote yourself is kept the same way, so its `Receive` has to return `Closed` once the other side has closed.
+
 ## 0.12.1
 
 This release ships these parts together:
