@@ -1,5 +1,30 @@
 # Release notes
 
+## 0.12.3
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.3 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.3` |
+| `com.fomoxa.rpc` | 0.1.20; needs `com.fomoxa.networking` 0.12.3 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.20` |
+| `com.fomoxa.networking.rapier` | 0.7.7; needs `com.fomoxa.networking` 0.12.3 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.7` |
+| `com.fomoxa.networking.steam` | 0.1.15; needs `com.fomoxa.networking` 0.12.3 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.15` |
+
+`Fomoxa.Backend.Templates`, the directory and the gateway have no new version.
+
+### Upgrading from 0.12.2
+
+Update `com.fomoxa.rpc` to 0.1.20, `com.fomoxa.networking.rapier` to 0.7.7 and `com.fomoxa.networking.steam` to 0.1.15 together with the package. The older versions report an error with the 0.12.3 package.
+
+The Editor rewrites `FomoxaStamp.cs` with the new package version. Commit it. The API and the other generated files do not change.
+
+The messages of the package are the same as in 0.12.2, so builds of the two versions pass each other's handshake. Mixed versions were not tested.
+
+### Changed
+
+- The four Unity packages now install on Unity 6000.3 (Unity 6.3 LTS) or later. Until now they needed 6000.5. They were tested on Windows with Unity 6000.3.31f1. Android, iOS and macOS builds were not tested with 6000.3.
+
 ## 0.12.2
 
 This release ships these parts together:

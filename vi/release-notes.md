@@ -1,5 +1,30 @@
 # Ghi chú phát hành
 
+## 0.12.3 <a href="#0123" id="0123"></a>
+
+Bản phát hành này gồm các phần sau, đi cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.3 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.3` |
+| `com.fomoxa.rpc` | 0.1.20; cần `com.fomoxa.networking` 0.12.3 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.20` |
+| `com.fomoxa.networking.rapier` | 0.7.7; cần `com.fomoxa.networking` 0.12.3 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.7` |
+| `com.fomoxa.networking.steam` | 0.1.15; cần `com.fomoxa.networking` 0.12.3 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.15` |
+
+`Fomoxa.Backend.Templates`, directory và gateway không có phiên bản mới.
+
+### Nâng cấp từ 0.12.2 <a href="#upgrading-from-0122" id="upgrading-from-0122"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.20, `com.fomoxa.networking.rapier` lên 0.7.7 và `com.fomoxa.networking.steam` lên 0.1.15 cùng lúc với package. Các phiên bản cũ báo lỗi khi đi với package 0.12.3.
+
+Editor ghi lại `FomoxaStamp.cs` với phiên bản mới của package. Hãy commit tệp này. API và các tệp sinh ra khác không đổi.
+
+Message của package giống 0.12.2, nên bản build của hai phiên bản qua được handshake của nhau. Chưa thử nối hai phiên bản khác nhau.
+
+### Thay đổi <a href="#changed" id="changed"></a>
+
+- Bốn package Unity nay cài được trên Unity 6000.3 (Unity 6.3 LTS) trở lên. Trước đây chúng cần 6000.5. Chúng đã được kiểm trên Windows với Unity 6000.3.31f1. Build cho Android, iOS và macOS chưa được kiểm với 6000.3.
+
 ## 0.12.2 <a href="#0122" id="0122"></a>
 
 Bản phát hành này gồm các phần sau, đi cùng nhau:
