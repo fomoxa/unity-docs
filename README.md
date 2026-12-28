@@ -6,7 +6,7 @@ Fomoxa for Unity (`com.fomoxa.networking`) is a server-authoritative networking 
 
 | | |
 |---|---|
-| Package | `com.fomoxa.networking` 0.12.3 |
+| Package | `com.fomoxa.networking` 0.12.4 |
 | Unity | 6000.3 or later |
 | License | Apache-2.0 |
 | Bundled code generator | `fomoxac` v0.2.4, Windows x64, Linux x64 and macOS |

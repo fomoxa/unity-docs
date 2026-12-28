@@ -1,5 +1,32 @@
 # Ghi chú phát hành
 
+## 0.12.4 <a href="#0124" id="0124"></a>
+
+Bản phát hành này gồm các phần sau, đi cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.4 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.4` |
+| `com.fomoxa.rpc` | 0.1.21; cần `com.fomoxa.networking` 0.12.4 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.21` |
+| `com.fomoxa.networking.rapier` | 0.7.8; cần `com.fomoxa.networking` 0.12.4 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.8` |
+| `com.fomoxa.networking.steam` | 0.1.16; cần `com.fomoxa.networking` 0.12.4 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.16` |
+
+`Fomoxa.Backend.Templates`, directory và gateway không có phiên bản mới.
+
+### Nâng cấp từ 0.12.3 <a href="#upgrading-from-0123" id="upgrading-from-0123"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.21, `com.fomoxa.networking.rapier` lên 0.7.8 và `com.fomoxa.networking.steam` lên 0.1.16 cùng lúc với package. Các phiên bản cũ báo lỗi khi đi với package 0.12.4.
+
+Editor ghi lại `FomoxaStamp.cs` với phiên bản package mới. Hãy commit tệp này. API và các tệp được sinh khác không đổi.
+
+Message của package giống bản 0.12.3, nên build của hai phiên bản qua được bước handshake của nhau. Trường hợp dùng lẫn phiên bản chưa được kiểm.
+
+Sample Quickstart đã import vẫn giữ prefab cũ. Để có bản sửa, hãy xóa thư mục của sample trong `Assets/Samples` rồi import lại.
+
+### Sửa lỗi <a href="#fixed" id="fixed"></a>
+
+- Viên nhộng của sample Quickstart có màu hồng tím trong project dùng URP, vì prefab dùng material mặc định của Built-in Render Pipeline. Prefab nay có material unlit riêng, và viên nhộng có màu cam ở cả hai pipeline. HDRP chưa được kiểm.
+
 ## 0.12.3 <a href="#0123" id="0123"></a>
 
 Bản phát hành này gồm các phần sau, đi cùng nhau:

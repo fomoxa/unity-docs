@@ -1,5 +1,32 @@
 # Release notes
 
+## 0.12.4
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.12.4 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.12.4` |
+| `com.fomoxa.rpc` | 0.1.21; needs `com.fomoxa.networking` 0.12.4 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.21` |
+| `com.fomoxa.networking.rapier` | 0.7.8; needs `com.fomoxa.networking` 0.12.4 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.8` |
+| `com.fomoxa.networking.steam` | 0.1.16; needs `com.fomoxa.networking` 0.12.4 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.16` |
+
+`Fomoxa.Backend.Templates`, the directory and the gateway have no new version.
+
+### Upgrading from 0.12.3
+
+Update `com.fomoxa.rpc` to 0.1.21, `com.fomoxa.networking.rapier` to 0.7.8 and `com.fomoxa.networking.steam` to 0.1.16 together with the package. The older versions report an error with the 0.12.4 package.
+
+The Editor rewrites `FomoxaStamp.cs` with the new package version. Commit it. The API and the other generated files do not change.
+
+The messages of the package are the same as in 0.12.3, so builds of the two versions pass each other's handshake. Mixed versions were not tested.
+
+An imported Quickstart sample keeps its old prefab. To get the fix, delete the sample's folder under `Assets/Samples` and import the sample again.
+
+### Fixed
+
+- The capsule of the Quickstart sample was magenta in projects that use URP, because its prefab used the default material of the Built-in Render Pipeline. The prefab now has its own unlit material, and the capsule is orange in both pipelines. HDRP was not tested.
+
 ## 0.12.3
 
 This release ships these parts together:
