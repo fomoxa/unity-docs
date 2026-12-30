@@ -1,12 +1,81 @@
 # Model và codec
 
-Model là một class C# mô tả một message, tức các field và wire type của chúng. Trình biên dịch `fomoxac` đi kèm sinh một codec cho mỗi model, và package bọc mỗi codec trong một adapter, thứ mà phần còn lại của API làm việc cùng.
+Model là một class C# mô tả dữ liệu trên mạng, tức các field và wire type của chúng. Trình biên dịch `fomoxac` đi kèm sinh một codec cho mỗi model, và package bọc mỗi codec trong một adapter, thứ mà phần còn lại của API làm việc cùng.
 
-Package sinh các model mang RPC, state và input của behaviour, cùng message của một `NetworkMessageBehaviour` hay một `NetworkAuthenticator`, nên bạn không viết chúng. Bạn viết model cho dữ liệu có cấu trúc mà một tham số hoặc một field state chứa, cho raw message gửi [qua các manager](messages.md#sending-through-the-managers), và cho RPC và state của một [console server](../console-server/runtime.md) mà behaviour Unity không khai báo.
+Package sinh các model mang RPC, state và input của behaviour, cùng message của một `NetworkMessageBehaviour` hay một `NetworkAuthenticator`, nên bạn không viết chúng. Với dữ liệu có cấu trúc mà một tham số, một field state hoặc một [collection](../synchronization/collections.md) chứa, bạn viết một class đánh dấu `[NetworkData]`, và package tự suy wire type từ type C#. Bạn viết [model tường minh](#explicit-models), ghi wire type cho từng field, cho raw message gửi [qua các manager](messages.md#sending-through-the-managers), cho RPC và state của một [console server](../console-server/runtime.md) mà behaviour Unity không khai báo, và cho những class mà `[NetworkData]` không nhận.
 
 ## Cách dùng cơ bản <a href="#basic-usage" id="basic-usage"></a>
 
-Các class model nằm trong Models Folder đặt trong asset `FomoxaSettings`:
+Class dữ liệu, cùng các enum mà nó dùng, nằm trong Models Folder đặt trong asset `FomoxaSettings`:
+
+```csharp
+using System.Collections.Generic;
+using Fomoxa.Networking;
+using UnityEngine;
+
+namespace MyGame.Network.Models
+{
+    public enum Weapon : byte
+    {
+        Bow = 0,
+        Sword = 1,
+    }
+
+    [NetworkData]
+    public class Shot
+    {
+        public Weapon Weapon;
+        public Vector3 Direction;
+        public List<ushort> Targets = new List<ushort>();
+    }
+}
+```
+
+Sau khi biên dịch, package sinh `ShotNetCodec` và `ShotNetAdapter` trong Generated Folder. Sau đó class có thể là type của một tham số RPC, một field state hoặc một phần tử collection, chúng đi bằng codec `net` của class:
+
+```csharp
+[ServerRpc]
+private void Fire(Shot shot)
+{
+}
+```
+
+Ở chỗ API yêu cầu một `IMessageCodec<Shot>`, như với [raw message gửi qua các manager](messages.md#sending-through-the-managers), hãy truyền adapter `ShotNetAdapter.Instance`.
+
+## Class dữ liệu <a href="#data-classes" id="data-classes"></a>
+
+### Field nào được gửi <a href="#which-fields-travel" id="which-fields-travel"></a>
+
+Mọi field `public`, và mọi property `public` viết dạng `{ get; set; }`, được gửi theo thứ tự khai báo trong class. Hằng, member `static` và `readonly`, property có setter private hoặc không có setter, và member không `public` thì ở lại máy. Muốn giữ một field `public` ở lại máy, đánh dấu nó `[NetworkIgnore]`. Bên nhận để nguyên giá trị đang có của field đó.
+
+| Type C# | Gửi dưới dạng |
+|---|---|
+| `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | Type nguyên thuỷ tương ứng |
+| `ReadOnlyMemory<byte>` | `bytes` |
+| `Vector3` và các type Unity khác trong [bảng bên dưới](#wire-types) | Các [type Unity](../advanced/custom-codecs.md#unity-types) của package |
+| `enum` khai báo trong Models Folder | Type số nguyên của enum, nên `enum Weapon : byte` chiếm một byte. Enum không ghi type là `int` |
+| Một class `[NetworkData]` hoặc model `[Network]` khác trong Models Folder | Model đó |
+| `List<T>` của type nguyên thuỷ, model hoặc list khác | Một mảng |
+
+Giá trị enum mà bên nhận không có tên cho nó vẫn đến nguyên vẹn, ví dụ khi server mới gửi một thành viên mà client cũ chưa biết. Hãy có nhánh mặc định cho nó. Thêm thành viên mới ở cuối, hoặc ghi rõ số của chúng, vì package không nhận ra khi số của thành viên cũ thay đổi.
+
+Muốn cho một field wire type khác, đánh dấu nó `[NetworkType("...")]`, ví dụ với tên của một type mà bạn [tự viết codec](../advanced/custom-codecs.md).
+
+### Class dữ liệu không được là gì <a href="#what-a-data-class-cannot-be" id="what-a-data-class-cannot-be"></a>
+
+Package đọc văn bản của file chứ không đọc class đã biên dịch, và dừng với một lỗi trong Console khi không chắc văn bản nghĩa là gì. Lỗi nêu tên file và số dòng. Class dữ liệu phải là `public class`, không nằm trong type khác, và có constructor không tham số. Nó không được generic, `partial`, `abstract`, là `struct` hay `record`, và không được có class cha, interface hay `#if` trong thân. Gặp các trường hợp đó, hãy viết [model tường minh](#explicit-models).
+
+`List<T>` của enum hoặc của type Unity không gửi được. Hãy đặt giá trị vào một class dữ liệu nhỏ rồi gửi list của class đó.
+
+### Đổi tên <a href="#renaming" id="renaming"></a>
+
+Bạn đổi tên field, enum và class thoải mái. Code sinh theo tên cũ không còn biên dịch được, nên Unity báo lỗi trong một lần biên dịch. Sau đó package sinh code cho tên mới và Unity biên dịch lại. Đổi tên vẫn làm đổi schema, như mô tả ở [schema và tương thích](#schema-and-compatibility).
+
+Với mỗi class dữ liệu, package ghi một model tường minh vào `FomoxaDataModels/` ở gốc project để `fomoxac` đọc. Thư mục này nằm ngoài `Assets` nên Unity không biên dịch nó. Hãy commit nó, đừng sửa và đừng chuyển nó vào `Assets`.
+
+## Model tường minh <a href="#explicit-models" id="explicit-models"></a>
+
+Model tường minh ghi rõ các codec của class và wire type của từng field:
 
 ```csharp
 using Fomoxa;
@@ -32,16 +101,9 @@ namespace MyGame.Network.Models
 }
 ```
 
-Sau khi biên dịch, package sinh `ShotNetCodec` và `ShotNetAdapter` trong Generated Folder. Sau đó model có thể là type của một tham số RPC hoặc một field state, chúng đi bằng codec `net` của model:
+Dùng nó khi một class cần nhiều codec, cần channel riêng, hoặc có dạng mà class dữ liệu không nhận. Một class không mang cả `[Network]` lẫn `[NetworkData]`.
 
-```csharp
-[ServerRpc]
-private void Fire(Shot shot)
-{
-}
-```
-
-Ở chỗ API yêu cầu một `IMessageCodec<Shot>`, như với [raw message gửi qua các manager](messages.md#sending-through-the-managers), hãy truyền adapter `ShotNetAdapter.Instance`.
+Để đổi một model tường minh chỉ có codec `net` thành class dữ liệu, thay `[Network]` và `[Codec]` trên class bằng `[NetworkData]`, xoá attribute của các field, và đánh dấu `[NetworkIgnore]` lên mọi field `public` trước đó không có attribute. Khi tên class, tên field và type giữ nguyên, build trước và sau khi đổi vẫn kết nối được với nhau.
 
 ## Attribute <a href="#attributes" id="attributes"></a>
 

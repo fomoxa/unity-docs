@@ -42,13 +42,14 @@ The generated namespace is named after the last folder of Generated Folder.
 Generation runs after every script compilation, when the Editor loads, and from the menu, but never while Play Mode is starting or running. It also runs after a compilation that failed, so the Editor replaces generated code that a package update broke. Unity in batch mode exits on compiler errors before generation runs, unless it was started with `-ignorecompilererrors`; [upgrading from 0.5.0](../release-notes.md#upgrading-from-050) gives the commands for that case. Generation goes through these steps:
 
 1. Copy the package's system models into `FomoxaSystemModels/` at the project root.
-2. Write a model for every RPC into `<Generated Folder>/RpcModels/`, and the state, input and reconcile models of every behaviour with `[NetworkState]`, `[NetworkInput]` or `[NetworkReconcile]` fields into `<Generated Folder>/StateModels/`, and a model for every `[ServerMessage]`, `[ClientMessage]`, `[ServerAuthenticationMessage]` and `[ClientAuthenticationMessage]` method into `<Generated Folder>/MessageModels/`.
-3. Write `fomoxa.toml` from the settings.
-4. Run the bundled `fomoxac generate` in the project root. It reads the Models Folder, `FomoxaSystemModels`, `RpcModels`, `StateModels` and `MessageModels`, and writes the codecs, `NetSchema.cs`, `Handshake.cs` and `Runtime.cs` into the Generated Folder, and its schema files into `.fomoxa/`.
-5. Write codecs for the Unity types the models use into `<Generated Folder>/UnityCodecs/`, and `.fomoxa/schema.inspect.json`, a copy of the schema with those types described for inspection tools.
-6. Write an adapter for every codec, `<Model><Codec>Adapter.cs`.
-7. Write `FomoxaAdapters.cs`, which registers the schema, every system adapter, every declared channel and every RPC id, and `FomoxaUnityRegistration.cs`, which calls it when the player starts.
-8. Run the prefab and scene steps if their outputs do not exist yet.
+2. Write a model for every RPC into `<Generated Folder>/RpcModels/`, and the state, input and reconcile models of every behaviour with `[NetworkState]`, `[NetworkInput]` or `[NetworkReconcile]` fields into `<Generated Folder>/StateModels/`, and a model for every `[ServerMessage]`, `[ClientMessage]`, `[ServerAuthenticationMessage]` and `[ClientAuthenticationMessage]` method into `<Generated Folder>/MessageModels/`. While the project does not compile, an RPC, state or message whose model class no longer exists is left out, so that renaming the class does not leave code with the old name behind.
+3. Read the `[NetworkData]` classes from the text of the files in the Models Folder, and write an explicit model for each one into `FomoxaDataModels/` at the project root.
+4. Write `fomoxa.toml` from the settings.
+5. Run the bundled `fomoxac generate` in the project root. It reads the Models Folder, `FomoxaSystemModels`, `RpcModels`, `StateModels`, `MessageModels` and `FomoxaDataModels`, and writes the codecs, `NetSchema.cs`, `Handshake.cs` and `Runtime.cs` into the Generated Folder, and its schema files into `.fomoxa/`.
+6. Write codecs for the Unity types the models use into `<Generated Folder>/UnityCodecs/`, codecs for the enums of data classes into `<Generated Folder>/EnumCodecs/`, and `.fomoxa/schema.inspect.json`, a copy of the schema with those types described for inspection tools.
+7. Write an adapter for every codec, `<Model><Codec>Adapter.cs`.
+8. Write `FomoxaAdapters.cs`, which registers the schema, every system adapter, every declared channel and every RPC id, and `FomoxaUnityRegistration.cs`, which calls it when the player starts.
+9. Run the prefab and scene steps if their outputs do not exist yet.
 
 Every file the package writes starts with a marker comment. The package refuses to overwrite a file without the marker, and deletes files with the marker that are no longer needed.
 
@@ -105,8 +106,9 @@ It then assigns the generated prefab list and scene list to every `NetworkManage
 | `FomoxaSettings` asset | Yes |
 | `fomoxa.toml` | Yes |
 | `FomoxaSystemModels/` | Yes |
+| `FomoxaDataModels/`, if the project has `[NetworkData]` classes | Yes |
 | `.fomoxa/` | Yes |
-| Generated Folder, with `RpcModels/`, `StateModels/`, `MessageModels/`, `UnityCodecs/` and the scene files | Yes |
+| Generated Folder, with `RpcModels/`, `StateModels/`, `MessageModels/`, `UnityCodecs/`, `EnumCodecs/` and the scene files | Yes |
 
 Committing these files lets a fresh clone or a build machine compile without running the generator first.
 

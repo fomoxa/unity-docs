@@ -6,7 +6,7 @@ Fomoxa for Unity (`com.fomoxa.networking`) là package networking theo mô hình
 
 | | |
 |---|---|
-| Package | `com.fomoxa.networking` 0.12.4 |
+| Package | `com.fomoxa.networking` 0.13.0 |
 | Unity | 6000.3 trở lên |
 | Giấy phép | Apache-2.0 |
 | Trình sinh code đi kèm | `fomoxac` v0.2.4, Windows x64, Linux x64 và macOS |

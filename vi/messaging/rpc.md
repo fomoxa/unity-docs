@@ -71,9 +71,9 @@ Package tự xác định cách mỗi tham số được gửi:
 |---|---|
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | Type nguyên thuỷ tương ứng |
 | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, và các type đăng ký bằng `FomoxaUnityTypes.Register` | Các [type Unity](../advanced/custom-codecs.md#unity-types) của package |
-| Class đánh dấu `[Network]` có codec `net` | [Model](models.md) đó |
+| Class đánh dấu `[NetworkData]`, hoặc `[Network]` có codec `net` | [Model](models.md) đó |
 
-Với type khác, hoặc để gửi một giá trị ở dạng khác, hãy đặt `[NetworkType("...")]` kèm wire type lên tham số, ví dụ `[NetworkType("f16")] float yaw` hoặc `[NetworkType("Array<u32>")] List<uint> targets`. Tham số có type mà package không xác định được sẽ dừng bước sinh code với `[ServerRpc] <Type>.<Method>: the parameter <name> has the type <type>, whose wire type com.fomoxa.networking cannot infer; give the parameter [NetworkType("...")]`.
+Với type khác, hoặc để gửi một giá trị ở dạng khác, hãy đặt `[NetworkType("...")]` kèm wire type lên tham số, ví dụ `[NetworkType("Array<u32>")] List<uint> targets`. Tham số có type mà package không xác định được sẽ dừng bước sinh code với `[ServerRpc] <Type>.<Method>: the parameter <name> has the type <type>, whose wire type com.fomoxa.networking cannot infer; give the parameter [NetworkType("...")]`.
 
 Đối số `string` hoặc model không được là `null`; method gửi ném `ArgumentNullException` kèm tên tham số.
 

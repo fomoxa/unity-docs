@@ -49,7 +49,7 @@ Class phải là `partial`, và mọi class chứa nó cũng vậy, vì một so
 
 ## Field state <a href="#state-fields" id="state-fields"></a>
 
-Field state là một field instance không phải `readonly`, và có thể là private. Type của field quyết định cách nó được gửi, như với [tham số RPC](../messaging/rpc.md#parameter-types): package nhận ra các type nguyên thuỷ, các type Unity của package và model `[Network]`, còn `[NetworkState("...")]` cho bất kỳ field nào một wire type, như `[NetworkState("f16")] private float speed;`.
+Field state là một field instance không phải `readonly`, và có thể là private. Type của field quyết định cách nó được gửi, như với [tham số RPC](../messaging/rpc.md#parameter-types): package nhận ra các type nguyên thuỷ, các type Unity của package, class `[NetworkData]` và model `[Network]`, còn `[NetworkState("...")]` cho bất kỳ field nào một wire type, như `[NetworkState("Array<u32>")] private List<uint> targets = new List<uint>();`.
 
 `OnChanged` chỉ tới một method của cùng class với chữ ký `void M(T previous, T current)`, trong đó `T` là type của field. Khi một bản cập nhật tới, package ghi mọi field trước, rồi mới gọi callback của các field có giá trị đổi, nên một callback đọc được giá trị mới của các field khác. Type nguyên thuỷ, type Unity hoặc `string` được coi là đổi khi khác giá trị trước, còn model khi bản encode của nó khác. Khi field chứa một model, `previous` chỉ dùng được trong lúc callback chạy, vì bản cập nhật sau được decode vào cùng instance đó.
 

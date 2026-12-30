@@ -42,13 +42,14 @@ Namespace được sinh mang tên thư mục cuối của Generated Folder.
 Việc sinh code chạy sau mỗi lần biên dịch script, khi Editor load, và từ menu, nhưng không bao giờ chạy khi Play Mode đang khởi động hoặc đang chạy. Nó cũng chạy sau một lần biên dịch hỏng, nên Editor thay được code sinh mà một lần nâng package làm hỏng. Unity ở batch mode thoát khi có lỗi biên dịch trước khi việc sinh chạy, trừ khi được khởi động với `-ignorecompilererrors`; [nâng cấp từ 0.5.0](../release-notes.md#upgrading-from-050) có lệnh cho trường hợp đó. Việc sinh đi qua các bước sau:
 
 1. Copy các system model của package vào `FomoxaSystemModels/` ở gốc project.
-2. Ghi một model cho mỗi RPC vào `<Generated Folder>/RpcModels/`, và state model, input model, reconcile model của mọi behaviour có field `[NetworkState]`, `[NetworkInput]` hoặc `[NetworkReconcile]` vào `<Generated Folder>/StateModels/`, và một model cho mỗi method `[ServerMessage]`, `[ClientMessage]`, `[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]` vào `<Generated Folder>/MessageModels/`.
-3. Ghi `fomoxa.toml` từ settings.
-4. Chạy `fomoxac generate` đi kèm ở gốc project. Nó đọc Models Folder, `FomoxaSystemModels`, `RpcModels`, `StateModels` và `MessageModels`, rồi ghi các codec, `NetSchema.cs`, `Handshake.cs` và `Runtime.cs` vào Generated Folder, và các file schema vào `.fomoxa/`.
-5. Ghi codec cho các type Unity mà model dùng vào `<Generated Folder>/UnityCodecs/`, và `.fomoxa/schema.inspect.json`, một bản copy của schema có mô tả các type đó cho công cụ inspect.
-6. Ghi một adapter cho mỗi codec, `<Model><Codec>Adapter.cs`.
-7. Ghi `FomoxaAdapters.cs`, file đăng ký schema, mọi system adapter, mọi channel đã khai báo và mọi RPC id, và `FomoxaUnityRegistration.cs`, file gọi nó khi player khởi động.
-8. Chạy bước prefab và bước scene nếu output của chúng chưa tồn tại.
+2. Ghi một model cho mỗi RPC vào `<Generated Folder>/RpcModels/`, và state model, input model, reconcile model của mọi behaviour có field `[NetworkState]`, `[NetworkInput]` hoặc `[NetworkReconcile]` vào `<Generated Folder>/StateModels/`, và một model cho mỗi method `[ServerMessage]`, `[ClientMessage]`, `[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]` vào `<Generated Folder>/MessageModels/`. Khi project đang không biên dịch được, RPC, state hoặc message có class model không còn tồn tại bị bỏ ra, để việc đổi tên class không để lại code mang tên cũ.
+3. Đọc các class `[NetworkData]` từ văn bản của các file trong Models Folder, và ghi một model tường minh cho mỗi class vào `FomoxaDataModels/` ở gốc project.
+4. Ghi `fomoxa.toml` từ settings.
+5. Chạy `fomoxac generate` đi kèm ở gốc project. Nó đọc Models Folder, `FomoxaSystemModels`, `RpcModels`, `StateModels`, `MessageModels` và `FomoxaDataModels`, rồi ghi các codec, `NetSchema.cs`, `Handshake.cs` và `Runtime.cs` vào Generated Folder, và các file schema vào `.fomoxa/`.
+6. Ghi codec cho các type Unity mà model dùng vào `<Generated Folder>/UnityCodecs/`, codec cho enum của class dữ liệu vào `<Generated Folder>/EnumCodecs/`, và `.fomoxa/schema.inspect.json`, một bản copy của schema có mô tả các type đó cho công cụ inspect.
+7. Ghi một adapter cho mỗi codec, `<Model><Codec>Adapter.cs`.
+8. Ghi `FomoxaAdapters.cs`, file đăng ký schema, mọi system adapter, mọi channel đã khai báo và mọi RPC id, và `FomoxaUnityRegistration.cs`, file gọi nó khi player khởi động.
+9. Chạy bước prefab và bước scene nếu output của chúng chưa tồn tại.
 
 Mọi file package ghi đều bắt đầu bằng một comment đánh dấu. Package từ chối ghi đè file không có dấu này, và xóa các file có dấu mà không còn cần.
 
@@ -105,8 +106,9 @@ Sau đó nó gán danh sách prefab và danh sách scene đã sinh cho mọi `Ne
 | Asset `FomoxaSettings` | Có |
 | `fomoxa.toml` | Có |
 | `FomoxaSystemModels/` | Có |
+| `FomoxaDataModels/`, nếu project có class `[NetworkData]` | Có |
 | `.fomoxa/` | Có |
-| Generated Folder, kèm `RpcModels/`, `StateModels/`, `MessageModels/`, `UnityCodecs/` và các scene file | Có |
+| Generated Folder, kèm `RpcModels/`, `StateModels/`, `MessageModels/`, `UnityCodecs/`, `EnumCodecs/` và các scene file | Có |
 
 Commit các file này giúp một bản clone mới hoặc máy build biên dịch được mà không cần chạy bộ sinh code trước.
 

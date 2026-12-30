@@ -71,9 +71,9 @@ The package works out how each parameter travels:
 |---|---|
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | The matching primitive |
 | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, and types registered with `FomoxaUnityTypes.Register` | The package's [Unity types](../advanced/custom-codecs.md#unity-types) |
-| A class marked `[Network]` with a `net` codec | That [model](models.md) |
+| A class marked `[NetworkData]`, or `[Network]` with a `net` codec | That [model](models.md) |
 
-For any other type, or to send a value in another form, give the parameter `[NetworkType("...")]` with a wire type, for example `[NetworkType("f16")] float yaw` or `[NetworkType("Array<u32>")] List<uint> targets`. A parameter whose type the package cannot work out stops the generation with `[ServerRpc] <Type>.<Method>: the parameter <name> has the type <type>, whose wire type com.fomoxa.networking cannot infer; give the parameter [NetworkType("...")]`.
+For any other type, or to send a value in another form, give the parameter `[NetworkType("...")]` with a wire type, for example `[NetworkType("Array<u32>")] List<uint> targets`. A parameter whose type the package cannot work out stops the generation with `[ServerRpc] <Type>.<Method>: the parameter <name> has the type <type>, whose wire type com.fomoxa.networking cannot infer; give the parameter [NetworkType("...")]`.
 
 A `string` or a model argument must not be `null`; the send method throws `ArgumentNullException` with the parameter's name.
 

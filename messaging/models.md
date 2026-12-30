@@ -1,12 +1,81 @@
 # Models and codecs
 
-A model is a C# class that describes a message, that is, its fields and their wire types. The bundled `fomoxac` compiler generates a codec for each model, and the package wraps each codec in an adapter, which is what the rest of the API works with.
+A model is a C# class that describes data on the network, that is, its fields and their wire types. The bundled `fomoxac` compiler generates a codec for each model, and the package wraps each codec in an adapter, which is what the rest of the API works with.
 
-The package generates the models that carry the RPCs, state and input of your behaviours and the messages of a `NetworkMessageBehaviour` or a `NetworkAuthenticator`, so you do not write those. You write a model for structured data that a parameter or a state field holds, for raw messages sent [through the managers](messages.md#sending-through-the-managers), and for the RPCs and state of a [console server](../console-server/runtime.md) that a Unity behaviour does not declare.
+The package generates the models that carry the RPCs, state and input of your behaviours and the messages of a `NetworkMessageBehaviour` or a `NetworkAuthenticator`, so you do not write those. For structured data that a parameter, a state field or a [collection](../synchronization/collections.md) holds, you write a class marked `[NetworkData]`, and the package works out the wire types from the C# types. You write an [explicit model](#explicit-models), with a wire type on every field, for raw messages sent [through the managers](messages.md#sending-through-the-managers), for the RPCs and state of a [console server](../console-server/runtime.md) that a Unity behaviour does not declare, and for classes that `[NetworkData]` does not cover.
 
 ## Basic usage
 
-Model classes go in the Models Folder set in the `FomoxaSettings` asset:
+Data classes, and the enums they use, go in the Models Folder set in the `FomoxaSettings` asset:
+
+```csharp
+using System.Collections.Generic;
+using Fomoxa.Networking;
+using UnityEngine;
+
+namespace MyGame.Network.Models
+{
+    public enum Weapon : byte
+    {
+        Bow = 0,
+        Sword = 1,
+    }
+
+    [NetworkData]
+    public class Shot
+    {
+        public Weapon Weapon;
+        public Vector3 Direction;
+        public List<ushort> Targets = new List<ushort>();
+    }
+}
+```
+
+After compilation the package generates `ShotNetCodec` and `ShotNetAdapter` in the Generated Folder. The class can then be the type of an RPC parameter, a state field or a collection element, which travel with its `net` codec:
+
+```csharp
+[ServerRpc]
+private void Fire(Shot shot)
+{
+}
+```
+
+Where the API asks for an `IMessageCodec<Shot>`, as for [raw messages sent through the managers](messages.md#sending-through-the-managers), pass the adapter, `ShotNetAdapter.Instance`.
+
+## Data classes
+
+### Which fields travel
+
+Every `public` field, and every `public` property written as `{ get; set; }`, travels in the order in which the class declares them. Constants, `static` and `readonly` members, properties with a private or missing setter, and members that are not `public` stay local. To keep a `public` field local, mark it `[NetworkIgnore]`. The receiver leaves such a field as it was.
+
+| C# type | Sent as |
+|---|---|
+| `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | The matching primitive |
+| `ReadOnlyMemory<byte>` | `bytes` |
+| `Vector3` and the other Unity types in the [table below](#wire-types) | The package's [Unity types](../advanced/custom-codecs.md#unity-types) |
+| An `enum` declared in the Models Folder | Its underlying integer type, so `enum Weapon : byte` takes one byte. An enum without a type is an `int` |
+| Another `[NetworkData]` class or `[Network]` model in the Models Folder | That model |
+| `List<T>` of a primitive, a model or another list | An array |
+
+An enum value that the receiver has no name for arrives unchanged, for example when a newer server sends a member that an older client does not know. Give your code a default branch for it. Add new members at the end, or write their numbers, because the package does not notice when the numbers of existing members change.
+
+To give a field another wire type, mark it `[NetworkType("...")]`, for example with the name of a type whose [codec you wrote by hand](../advanced/custom-codecs.md).
+
+### What a data class cannot be
+
+The package reads the text of the file, not the compiled class, and stops with an error in the Console when it cannot be sure what the text means. The error names the file and the line. A data class must be a `public class` outside any other type, with a constructor that takes no parameters. It cannot be generic, `partial`, `abstract`, a `struct` or a `record`, and it cannot have a base class, an interface or an `#if` in its body. Write an [explicit model](#explicit-models) in those cases.
+
+`List<T>` of an enum or a Unity type cannot travel. Put the value in a small data class and send a list of that class.
+
+### Renaming
+
+You can rename fields, enums and classes freely. The generated code of the old name stops compiling, so Unity shows errors for one compilation. The package then generates the code for the new name and Unity compiles again. Renaming does change the schema, as described in [schema and compatibility](#schema-and-compatibility).
+
+For each data class the package writes an explicit model to `FomoxaDataModels/` at the project root, which `fomoxac` reads. The folder is outside `Assets`, so Unity does not compile it. Commit it, and do not edit it or move it into `Assets`.
+
+## Explicit models
+
+An explicit model states the codecs of the class and the wire type of every field:
 
 ```csharp
 using Fomoxa;
@@ -32,16 +101,9 @@ namespace MyGame.Network.Models
 }
 ```
 
-After compilation the package generates `ShotNetCodec` and `ShotNetAdapter` in the Generated Folder. The model can then be the type of an RPC parameter or a state field, which travel with its `net` codec:
+Use one when a class needs several codecs, its own channel or a form that a data class cannot have. A class cannot carry both `[Network]` and `[NetworkData]`.
 
-```csharp
-[ServerRpc]
-private void Fire(Shot shot)
-{
-}
-```
-
-Where the API asks for an `IMessageCodec<Shot>`, as for [raw messages sent through the managers](messages.md#sending-through-the-managers), pass the adapter, `ShotNetAdapter.Instance`.
+To turn an explicit model with only a `net` codec into a data class, replace `[Network]` and `[Codec]` on the class with `[NetworkData]`, delete the attributes of its fields, and mark every `public` field that had none with `[NetworkIgnore]`. While the class, field names and types stay the same, builds from before and after the change still connect to each other.
 
 ## Attributes
 
@@ -121,10 +183,10 @@ Each codec gets its own message id and its own adapter, here `StatusNetAdapter` 
 
 ## Schema and compatibility
 
-Every generation also writes `NetSchema.cs`, the list of all message ids and their layouts. During the handshake the client and the server compare their schemas message by message. Two versions of a model work together when the fields of one are the first fields of the other, so adding properties at the end of a model, or removing the last ones, keeps older builds connected. Inserting, reordering, retyping or renaming a property makes the handshake fail with `HandshakeFailure.SchemaConflict`, so after such a change, rebuild both the server and the clients. When the package generates the code, the Console shows a verdict for every changed model, starting with `COMPATIBLE:` or `BREAKING:`.
+Every generation also writes `NetSchema.cs`, the list of all message ids and their layouts. During the handshake the client and the server compare their schemas message by message. The same rules hold for data classes and explicit models. Two versions of a model work together when the fields of one are the first fields of the other, so adding properties at the end of a model, or removing the last ones, keeps older builds connected. Inserting, reordering, retyping or renaming a property makes the handshake fail with `HandshakeFailure.SchemaConflict`, so after such a change, rebuild both the server and the clients. When the package generates the code, the Console shows a verdict for every changed model, starting with `COMPATIBLE:` or `BREAKING:`.
 
 ## Limitations
 
-Apart from the package's own models and the models it generates for RPCs, state and input, only classes in the Models Folder get codecs. The `fomoxac` binary is bundled for Windows x64, Linux x64 and macOS Editors.
+Apart from the package's own models and the models it generates for RPCs, state and input, only classes in the Models Folder get codecs. A `[NetworkData]` class anywhere else is an error that names the class. The `fomoxac` binary is bundled for Windows x64, Linux x64 and macOS Editors.
 
 Models carry [RPCs](rpc.md), [state](../synchronization/state.md), [input](../prediction/input.md) and [raw messages](messages.md). The [messaging API](../reference/messaging.md) lists the codec types, and [editor integration](../advanced/editor-integration.md) describes the generation step.

@@ -13,6 +13,10 @@ These attributes come from `Fomoxa.Attributes.dll`, in the namespace `Fomoxa`, a
 
 `[Codec("net", "compact")]` is the same as `[Codec("net")] [Codec("compact")]`. A codec carries a member only when the member has both `[Network("type")]` and `[Codec]`.
 
+## NetworkDataAttribute and NetworkIgnoreAttribute
+
+`[NetworkData]`, in the namespace `Fomoxa.Networking`, goes on a class in the Models Folder. Its `public` fields and `{ get; set; }` properties travel, with wire types that the package works out from their C# types. `[NetworkIgnore]` on a field or property of such a class keeps it local. [Data classes](../messaging/models.md#data-classes) lists the types and the rules.
+
 ## NetworkChannelAttribute
 
 `[NetworkChannel(string codec, Channel channel)]`, in the namespace `Fomoxa.Networking`, goes on a class and can be repeated once per codec. [Channels](../messaging/channels.md) explains how it is used.
@@ -70,7 +74,7 @@ A `[ServerAuthenticationMessage]` method is `void M(ServerAuthenticationContext 
 
 ## NetworkTypeAttribute
 
-`[NetworkType("type")]`, in the namespace `Fomoxa.Networking`, goes on a parameter of an RPC on a `NetworkBehaviour`, of a message on a `NetworkMessageBehaviour` or of a message on a `NetworkAuthenticator`. The string is the wire type of the parameter, written like the argument of `[Network("type")]`, for example `"f16"` or `"Array<u32>"`.
+`[NetworkType("type")]`, in the namespace `Fomoxa.Networking`, goes on a parameter of an RPC on a `NetworkBehaviour`, of a message on a `NetworkMessageBehaviour`, of a message on a `NetworkAuthenticator`, or on a field or property of a `[NetworkData]` class. The string is the wire type, written like the argument of `[Network("type")]`, for example `"Array<u32>"`. A [wire type](../messaging/models.md#wire-types) that `fomoxac` does not have, such as `"half"`, needs a codec that you [write by hand](../advanced/custom-codecs.md).
 
 ## NetworkStateAttribute
 

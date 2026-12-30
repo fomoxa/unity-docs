@@ -10,24 +10,18 @@ Các giá trị đổi cùng nhau và giữ nguyên kích thước, như máu ha
 
 ## Cách dùng cơ bản <a href="#basic-usage" id="basic-usage"></a>
 
-Phần tử là một model hoặc một kiểu nguyên thuỷ. Phần tử model được khai báo như mọi model khác. Nó không cần channel, vì nó không bao giờ đi như một message riêng:
+Phần tử là một class hoặc một kiểu nguyên thuỷ. Class nằm trong Models Folder và đánh dấu `[NetworkData]`; mục [class dữ liệu](../messaging/models.md#data-classes) nói field nào được gửi:
 
 ```csharp
-using Fomoxa;
+using Fomoxa.Networking;
 
 namespace MyGame.Network.Models
 {
-    [Network]
-    [Codec("net")]
+    [NetworkData]
     public class Item
     {
-        [Network("u32")]
-        [Codec("net")]
-        public uint Id { get; set; }
-
-        [Network("u16")]
-        [Codec("net")]
-        public ushort Count { get; set; }
+        public uint Id;
+        public ushort Count;
     }
 }
 ```
@@ -89,7 +83,8 @@ Một behaviour có thể có collection bên cạnh các [field state](state.md
 
 | Phần tử | Gửi dưới dạng |
 |---|---|
-| Model có `[Network]` và `[Codec("net")]` | Codec `net` của nó |
+| Một [class `[NetworkData]`](../messaging/models.md#data-classes) | Codec `net` của nó |
+| Một [model tường minh](../messaging/models.md#explicit-models) có `[Codec("net")]` | Codec `net` của nó |
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | Kiểu nguyên thuỷ tương ứng |
 
 Phần tử của list và value của dictionary có thể là model hoặc kiểu nguyên thuỷ. Key của dictionary và phần tử của set phải là kiểu nguyên thuỷ, vì chúng được so sánh theo giá trị. Kiểu khác là lỗi biên dịch, với thông báo nêu tên kiểu và liệt kê các kiểu được chấp nhận.

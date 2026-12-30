@@ -52,11 +52,11 @@ A folder whose name ends in `~` is ignored by Unity, so `Server~` inside the Uni
 
 | Part | Why |
 |---|---|
-| `EnableDefaultCompileItems` false | The project lists its sources itself, so it does not pick up the Unity project's scripts |
+| `EnableDefaultCompileItems` false | The project lists its sources itself, so it does not pick up the Unity project's scripts, or the copies of your data classes in `FomoxaDataModels/`, which would declare each class twice |
 | `Core` | The folder of the package. The condition lets you pass another one with `-p:Core=<folder>`. Define it before the `Import`, which uses it |
 | `Fomoxa.Networking.Console.props` | Adds everything the package provides, listed below |
 | `Player.cs` | The shared classes. List each file, or a folder that holds only shared files. Leave out every file that uses Unity, such as `Player.Unity.cs` |
-| Models and Generated | Your models, the models generated from your behaviours in `RpcModels/`, `StateModels/` and `MessageModels/`, the generated codecs and adapters, the `FomoxaPrefabs` and `FomoxaScenes` constants and `FomoxaStamp.cs`. `UnityCodecs/` holds the codecs of Unity types and does not compile without Unity |
+| Models and Generated | Your models, the models generated from your behaviours in `RpcModels/`, `StateModels/` and `MessageModels/`, the generated codecs and adapters, with the enum codecs in `EnumCodecs/`, the `FomoxaPrefabs` and `FomoxaScenes` constants and `FomoxaStamp.cs`. `UnityCodecs/` holds the codecs of Unity types and does not compile without Unity |
 | `*.fomoxascene` | The scene files, copied to a `Scenes` folder next to the executable, where `ServerRunner` reads them |
 
 The props file adds:
@@ -95,7 +95,7 @@ The console project compiles the code that the Unity Editor generated, so build 
 | `FOMOXA034` | The project compiles generated code but no `FomoxaStamp.cs` | Open the Unity project so that the Editor exports the scene files and writes `FomoxaStamp.cs`, or run **Tools > Fomoxa > Generate** |
 | `FOMOXA035` | The scene files were exported with another package version or another schema than this build has | The same: let the Editor export the scene files again |
 
-Models that use Unity types such as `UnityEngine.Vector3`, and their codecs in `UnityCodecs/`, cannot compile without Unity. The same holds for a generated model whose RPC parameter, message parameter or state field has a Unity type. Give the fields and parameters of shared classes plain types instead: numbers, `bool`, `string` and your own models.
+Models that use Unity types such as `UnityEngine.Vector3`, and their codecs in `UnityCodecs/`, cannot compile without Unity. The same holds for a generated model whose RPC parameter, message parameter or state field has a Unity type. Give the fields and parameters of shared classes plain types instead: numbers, `bool`, `string`, enums in [data classes](../messaging/models.md#data-classes), and your own data classes and models. Keep a data class with a Unity type out of the files that the console project compiles.
 
 ## Game code shared with Unity
 

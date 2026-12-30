@@ -76,9 +76,9 @@ The package generates code after every script compilation. You can also run it w
 A generation goes through these steps:
 
 1. The package copies its own models, such as the spawn and transform messages, into `FomoxaSystemModels/` at the project root, so that your models and its models form one schema.
-2. For every RPC, it writes a model into `RpcModels/` inside the Generated Folder, for every behaviour with state or input fields, it writes their models into `StateModels/`, and for every message declared on a `NetworkMessageBehaviour` or a `NetworkAuthenticator`, it writes a model into `MessageModels/`.
+2. For every RPC, it writes a model into `RpcModels/` inside the Generated Folder, for every behaviour with state or input fields, it writes their models into `StateModels/`, and for every message declared on a `NetworkMessageBehaviour` or a `NetworkAuthenticator`, it writes a model into `MessageModels/`. For every `[NetworkData]` class in the Models Folder, it writes an explicit model into `FomoxaDataModels/` at the project root.
 3. It writes `fomoxa.toml` from the settings asset and runs `fomoxac`, which writes a codec for every model, `NetSchema.cs` with the message ids and fingerprints, `Handshake.cs` and `Runtime.cs`.
-4. It writes codecs for the Unity types your models use, such as `Vector3`, into `UnityCodecs/`. The folder only appears once a model uses a Unity type.
+4. It writes codecs for the Unity types your models use, such as `Vector3`, into `UnityCodecs/`. The folder only appears once a model uses a Unity type. The codecs of the enums in your data classes go into `EnumCodecs/` in the same way.
 5. It writes an adapter for every codec, `FomoxaAdapters.cs`, which registers them, and `FomoxaUnityRegistration.cs`, which runs that registration when Play Mode or a player starts.
 
 The prefab and scene lists come from two separate steps, which run when you save a prefab, change a scene or the Build Profiles scene list, and before every player build. The [tutorial](tutorial/project-setup.md#3-make-the-player-prefab) shows when they matter. [Editor integration](../advanced/editor-integration.md) describes every step and every generated file.
@@ -91,6 +91,7 @@ You never call the registration yourself. When Play Mode or a player starts, `Fo
 |---|---|
 | `fomoxa.toml` | The `fomoxac` configuration, written from the settings asset. Edit the asset, not this file. |
 | `FomoxaSystemModels/` | The package's own models. The folder is outside `Assets`, so Unity does not compile it. |
+| `FomoxaDataModels/` | An explicit model for each `[NetworkData]` class, also outside `Assets`. It only appears once the project has such a class. |
 | `.fomoxa/` | The schema files that `fomoxac` writes, such as `schema.json`. |
 | Generated Folder | Everything listed above, plus the prefab list, the scene list, their constants and a scene file for each network scene. |
 

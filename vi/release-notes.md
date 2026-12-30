@@ -1,5 +1,41 @@
 # Ghi chú phát hành
 
+## 0.13.0 <a href="#0130" id="0130"></a>
+
+Bản phát hành này gồm các phần sau, đi cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.13.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.13.0` |
+| `com.fomoxa.rpc` | 0.1.22; cần `com.fomoxa.networking` 0.13.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.22` |
+| `com.fomoxa.networking.rapier` | 0.7.9; cần `com.fomoxa.networking` 0.13.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.9` |
+| `com.fomoxa.networking.steam` | 0.1.17; cần `com.fomoxa.networking` 0.13.0 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.17` |
+
+`Fomoxa.Backend.Templates`, directory và gateway không có phiên bản mới.
+
+### Nâng cấp từ 0.12.4 <a href="#upgrading-from-0124" id="upgrading-from-0124"></a>
+
+Cập nhật `com.fomoxa.rpc` lên 0.1.22, `com.fomoxa.networking.rapier` lên 0.7.9 và `com.fomoxa.networking.steam` lên 0.1.17 cùng lúc với package. Các phiên bản cũ báo lỗi khi đi với package 0.13.0.
+
+Editor ghi lại `FomoxaStamp.cs` với phiên bản package mới. Hãy commit tệp này. Code của bạn và các tệp được sinh khác không đổi.
+
+Message của package giống bản 0.12.4, nên build của hai phiên bản qua được bước handshake của nhau. Trường hợp dùng lẫn phiên bản chưa được kiểm.
+
+Bạn có thể đổi các model `[Network]` sang class dữ liệu mới, từng file một. Mục [model tường minh](messaging/models.md#explicit-models) mô tả các bước và điều gì giữ cho build cũ vẫn kết nối được.
+
+### Thêm mới <a href="#added" id="added"></a>
+
+- `[NetworkData]` trên một class trong Models Folder thay cho wire type ở từng field. Package suy type từ type C# và gửi mọi field `public` cùng property `{ get; set; }`, còn `[NetworkIgnore]` giữ một field ở lại máy. Codec, message id và fingerprint sinh ra giống hệt model tường minh có cùng tên và type. Xem [class dữ liệu](messaging/models.md#data-classes).
+- Class dữ liệu chứa được enum, gửi dưới dạng type số nguyên của enum. Điều này theo bản 1.2.0 của đặc tả Fomoxa.
+- `[NetworkType("...")]` đặt được cả trên field hoặc property của class dữ liệu.
+
+### Sửa lỗi <a href="#fixed" id="fixed"></a>
+
+- Đổi tên một class model đang dùng trong RPC, field state hoặc message để lại lỗi biên dịch mà lần sinh code sau không xoá được, vì model sinh ra vẫn giữ tên cũ. Editor nay bỏ khai báo đó ra cho tới khi project biên dịch được trở lại.
+- Tài liệu lấy `"f16"` làm ví dụ cho wire type, nhưng `fomoxac` không có type này. Các ví dụ nay dùng `"Array<u32>"`.
+
+Class dữ liệu đã được kiểm trong Editor trên Windows, và trong server console .NET trên Linux, cả dạng trim và Native AOT. Editor macOS và Linux chưa được kiểm.
+
 ## 0.12.4 <a href="#0124" id="0124"></a>
 
 Bản phát hành này gồm các phần sau, đi cùng nhau:

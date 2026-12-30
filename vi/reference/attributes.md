@@ -13,6 +13,10 @@ Các attribute này đến từ `Fomoxa.Attributes.dll`, trong namespace `Fomoxa
 
 `[Codec("net", "compact")]` tương đương `[Codec("net")] [Codec("compact")]`. Một codec chỉ mang một member khi member đó có cả `[Network("type")]` và `[Codec]`.
 
+## NetworkDataAttribute và NetworkIgnoreAttribute <a href="#networkdataattribute-and-networkignoreattribute" id="networkdataattribute-and-networkignoreattribute"></a>
+
+`[NetworkData]`, trong namespace `Fomoxa.Networking`, đặt trên một class trong Models Folder. Các field `public` và property `{ get; set; }` của class được gửi, với wire type mà package suy từ type C#. `[NetworkIgnore]` trên một field hoặc property của class đó giữ nó ở lại máy. Mục [class dữ liệu](../messaging/models.md#data-classes) liệt kê các type và luật.
+
 ## NetworkChannelAttribute <a href="#networkchannelattribute" id="networkchannelattribute"></a>
 
 `[NetworkChannel(string codec, Channel channel)]`, trong namespace `Fomoxa.Networking`, đặt trên class và có thể lặp lại, mỗi codec một lần. [Channel](../messaging/channels.md) giải thích cách dùng nó.
@@ -70,7 +74,7 @@ Method `[ServerAuthenticationMessage]` là `void M(ServerAuthenticationContext c
 
 ## NetworkTypeAttribute <a href="#networktypeattribute" id="networktypeattribute"></a>
 
-`[NetworkType("type")]`, trong namespace `Fomoxa.Networking`, đặt trên một tham số của RPC trên `NetworkBehaviour`, của message trên `NetworkMessageBehaviour` hoặc của message trên `NetworkAuthenticator`. Chuỗi là wire type của tham số, viết giống đối số của `[Network("type")]`, ví dụ `"f16"` hoặc `"Array<u32>"`.
+`[NetworkType("type")]`, trong namespace `Fomoxa.Networking`, đặt trên một tham số của RPC trên `NetworkBehaviour`, của message trên `NetworkMessageBehaviour`, của message trên `NetworkAuthenticator`, hoặc trên một field hay property của class `[NetworkData]`. Chuỗi là wire type, viết giống đối số của `[Network("type")]`, ví dụ `"Array<u32>"`. [Wire type](../messaging/models.md#wire-types) mà `fomoxac` không có, như `"half"`, cần một codec do bạn [tự viết](../advanced/custom-codecs.md).
 
 ## NetworkStateAttribute <a href="#networkstateattribute" id="networkstateattribute"></a>
 

@@ -10,24 +10,18 @@ Values that change together and keep their size, such as health or a position in
 
 ## Basic usage
 
-An element is either a model or a primitive type. A model element is declared like any other model. It needs no channel, because it never travels as a message of its own:
+An element is either a class or a primitive type. A class goes in the Models Folder and is marked `[NetworkData]`; [data classes](../messaging/models.md#data-classes) lists which fields travel:
 
 ```csharp
-using Fomoxa;
+using Fomoxa.Networking;
 
 namespace MyGame.Network.Models
 {
-    [Network]
-    [Codec("net")]
+    [NetworkData]
     public class Item
     {
-        [Network("u32")]
-        [Codec("net")]
-        public uint Id { get; set; }
-
-        [Network("u16")]
-        [Codec("net")]
-        public ushort Count { get; set; }
+        public uint Id;
+        public ushort Count;
     }
 }
 ```
@@ -89,7 +83,8 @@ A behaviour can have collections next to its [state fields](state.md), or withou
 
 | Element | Travels as |
 |---|---|
-| A model with `[Network]` and `[Codec("net")]` | Its `net` codec |
+| A [`[NetworkData]` class](../messaging/models.md#data-classes) | Its `net` codec |
+| An [explicit model](../messaging/models.md#explicit-models) with `[Codec("net")]` | Its `net` codec |
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | The matching primitive |
 
 List elements and dictionary values can be models or primitive types. Dictionary keys and set elements must be primitive types, which compare by value. Any other type is a compile error that names the type and lists the accepted ones.

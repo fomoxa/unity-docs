@@ -1,5 +1,41 @@
 # Release notes
 
+## 0.13.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.13.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.13.0` |
+| `com.fomoxa.rpc` | 0.1.22; needs `com.fomoxa.networking` 0.13.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.22` |
+| `com.fomoxa.networking.rapier` | 0.7.9; needs `com.fomoxa.networking` 0.13.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.9` |
+| `com.fomoxa.networking.steam` | 0.1.17; needs `com.fomoxa.networking` 0.13.0 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.17` |
+
+`Fomoxa.Backend.Templates`, the directory and the gateway have no new version.
+
+### Upgrading from 0.12.4
+
+Update `com.fomoxa.rpc` to 0.1.22, `com.fomoxa.networking.rapier` to 0.7.9 and `com.fomoxa.networking.steam` to 0.1.17 together with the package. The older versions report an error with the 0.13.0 package.
+
+The Editor rewrites `FomoxaStamp.cs` with the new package version. Commit it. Your code and the other generated files do not change.
+
+The messages of the package are the same as in 0.12.4, so builds of the two versions pass each other's handshake. Mixed versions were not tested.
+
+You can turn your `[Network]` models into the new data classes one file at a time. [Explicit models](messaging/models.md#explicit-models) describes the steps and what keeps older builds connected.
+
+### Added
+
+- `[NetworkData]` on a class in the Models Folder replaces the wire type on every field. The package works the types out from the C# types and sends every `public` field and `{ get; set; }` property, and `[NetworkIgnore]` keeps one local. The generated codec, message id and fingerprint are the same as for an explicit model with the same names and types. See [data classes](messaging/models.md#data-classes).
+- Data classes can hold enums, which travel as their underlying integer type. This follows version 1.2.0 of the Fomoxa specification.
+- `[NetworkType("...")]` also goes on a field or property of a data class.
+
+### Fixed
+
+- Renaming a model class used by an RPC, a state field or a message left the project with compiler errors that a new generation did not remove, because the generated model kept the old name. The Editor now leaves that declaration out until the project compiles again.
+- The documentation used `"f16"` as an example of a wire type, but `fomoxac` has no such type. The examples now use `"Array<u32>"`.
+
+The data classes were tested in the Editor on Windows, and in .NET console servers on Linux, trimmed and with Native AOT. macOS and Linux Editors were not tested.
+
 ## 0.12.4
 
 This release ships these parts together:
