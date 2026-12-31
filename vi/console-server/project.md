@@ -52,11 +52,11 @@ Unity bỏ qua thư mục có tên kết thúc bằng `~`, nên `Server~` bên t
 
 | Phần | Lý do |
 |---|---|
-| `EnableDefaultCompileItems` là false | Project tự liệt kê mã nguồn của nó, nên không nhặt nhầm script của project Unity, hay các bản khai của class dữ liệu trong `FomoxaDataModels/`, vốn sẽ khai báo mỗi class hai lần |
+| `EnableDefaultCompileItems` là false | Project tự liệt kê mã nguồn của nó, nên không nhặt nhầm script của project Unity |
 | `Core` | Thư mục của package. Điều kiện cho phép truyền thư mục khác bằng `-p:Core=<folder>`. Khai báo nó trước `Import`, vì `Import` dùng nó |
 | `Fomoxa.Networking.Console.props` | Thêm mọi thứ package cung cấp, liệt kê bên dưới |
-| `Player.cs` | Các class dùng chung. Liệt kê từng file, hoặc một thư mục chỉ chứa file dùng chung. Bỏ ra mọi file dùng Unity, như `Player.Unity.cs` |
-| Models và Generated | Model của bạn, model sinh từ behaviour trong `RpcModels/`, `StateModels/` và `MessageModels/`, codec và adapter được sinh, kể cả codec enum trong `EnumCodecs/`, các hằng `FomoxaPrefabs`, `FomoxaScenes` và `FomoxaStamp.cs`. `UnityCodecs/` chứa codec của kiểu Unity và không biên dịch được khi không có Unity |
+| `Player.cs` | Các class dùng chung. Liệt kê từng file, hoặc một thư mục chỉ chứa file dùng chung. Bỏ ra mọi file dùng Unity, như `Player.Unity.cs`. [Class dữ liệu](../messaging/models.md#data-classes) hoặc enum nằm ngoài Models Folder cũng cần được liệt kê file ở đây |
+| Models và Generated | Model của bạn, model sinh từ behaviour trong `RpcModels/`, `StateModels/` và `MessageModels/`, model sinh từ class dữ liệu trong `DataModels/`, codec và adapter được sinh, các hằng `FomoxaPrefabs`, `FomoxaScenes` và `FomoxaStamp.cs`. `UnityCodecs/` chứa codec của kiểu Unity và không biên dịch được khi không có Unity |
 | `*.fomoxascene` | Các scene file, chép vào thư mục `Scenes` cạnh file thực thi, nơi `ServerRunner` đọc chúng |
 
 File props thêm:
@@ -94,8 +94,9 @@ Project console biên dịch code mà Unity Editor đã sinh, nên hãy build n�
 |---|---|---|
 | `FOMOXA034` | Project biên dịch code sinh ra nhưng không có `FomoxaStamp.cs` | Mở project Unity để Editor xuất scene file và ghi `FomoxaStamp.cs`, hoặc chạy **Tools > Fomoxa > Generate** |
 | `FOMOXA035` | Scene file được xuất với phiên bản package hoặc schema khác với bản đang build | Như trên: để Editor xuất lại scene file |
+| `FOMOXA036` | Một class `[NetworkData]` đã đổi sau lần sinh code cuối, hoặc một `#if` cho nó các member khác trong bản build này | Để Editor sinh lại, và đừng đặt `#if` quanh các member được gửi |
 
-Model dùng kiểu Unity như `UnityEngine.Vector3`, cùng codec của chúng trong `UnityCodecs/`, không biên dịch được khi không có Unity. Model sinh ra mà tham số RPC, tham số message hay trường state có kiểu Unity cũng vậy. Thay vào đó, hãy cho trường và tham số của class dùng chung các kiểu thường: số, `bool`, `string`, enum trong [class dữ liệu](../messaging/models.md#data-classes), cùng class dữ liệu và model của bạn. Đừng để class dữ liệu có kiểu Unity trong các file mà project console biên dịch.
+Model dùng kiểu Unity như `UnityEngine.Vector3`, cùng codec của chúng trong `UnityCodecs/`, không biên dịch được khi không có Unity. Model sinh ra mà tham số RPC, tham số message hay trường state có kiểu Unity cũng vậy. Thay vào đó, hãy cho trường và tham số của class dùng chung các kiểu thường: số, `bool`, `string`, enum, cùng class dữ liệu và model của bạn. Với class dữ liệu có kiểu Unity, hãy bỏ file của nó, `DataModels/<Tên>.cs` và `<Tên>NetCodec.cs` ra khỏi project console.
 
 ## Code game dùng chung với Unity <a href="#game-code-shared-with-unity" id="game-code-shared-with-unity"></a>
 

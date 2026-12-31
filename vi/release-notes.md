@@ -1,5 +1,52 @@
 # Ghi chú phát hành
 
+## 0.14.0 <a href="#0140" id="0140"></a>
+
+Bản phát hành này gồm các phần sau, đi cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.14.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.14.0` |
+| `com.fomoxa.rpc` | 0.1.23; cần `com.fomoxa.networking` 0.14.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.23` |
+| `com.fomoxa.networking.rapier` | 0.7.10; cần `com.fomoxa.networking` 0.14.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.10` |
+| `com.fomoxa.networking.steam` | 0.1.18; cần `com.fomoxa.networking` 0.14.0 và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.18` |
+
+`Fomoxa.Backend.Templates`, directory và gateway không có phiên bản mới.
+
+### Nâng cấp từ 0.13.0 <a href="#upgrading-from-0130" id="upgrading-from-0130"></a>
+
+1. Cập nhật `com.fomoxa.rpc` lên 0.1.23, `com.fomoxa.networking.rapier` lên 0.7.10 và `com.fomoxa.networking.steam` lên 0.1.18 cùng lúc với package. Các phiên bản cũ báo lỗi khi đi với package 0.14.0.
+2. Để Editor sinh code, rồi commit kết quả. Nó ghi lại `FomoxaStamp.cs`. Trong project có class `[NetworkData]`, nó còn thêm `DataModels/` vào Generated Folder và xoá `FomoxaDataModels/`, `EnumCodecs/` cùng các file adapter của những class đó. Project không có class dữ liệu thì các file sinh ra khác không đổi.
+3. Sau đó mới đổi số thành enum ở những chỗ bạn muốn. Làm cả hai cùng lúc sẽ để lại lỗi biên dịch mà Editor tự xoá được, nhưng Unity ở batch mode thì dừng ở đó.
+
+Nếu bạn có class `[NetworkData]` chứa field enum, hãy build lại server và client cùng lúc. Các byte giống bản 0.13.0, nhưng fingerprint của class đó khác, nên build của hai phiên bản không qua được handshake của nhau. Không có class như vậy thì chúng qua được, vì message của package không đổi. Trường hợp dùng lẫn phiên bản chưa được kiểm.
+
+Các thay đổi sau có thể ảnh hưởng tới code của bạn:
+
+- `<Class>NetCodec` sinh cho class dữ liệu nay nhận model sinh ra thay vì class của bạn. Hãy dùng adapter `<Class>NetAdapter.Instance`, nó vẫn nhận class của bạn.
+- Field `[NetworkState]` chứa class dữ liệu nhận một object mới ở mỗi bản cập nhật. Trước đây bản cập nhật sửa thẳng object đang nằm trong field, nên tham chiếu bạn giữ tới nó cũng đổi theo, và các field `[NetworkIgnore]` của nó giữ nguyên giá trị. Hãy để dữ liệu cục bộ ngoài class như vậy.
+- List của list trong class dữ liệu nay là một lỗi trong Console. Nó chưa từng chạy được, vì `fomoxac` từ chối nó với một thông báo khó hiểu hơn.
+- Các member của hai class Editor công khai `FomoxaDataScanner` và `DataDeclaration` đã đổi. Chỉ code gọi bộ sinh từ script Editor bị ảnh hưởng.
+- Project server console liệt kê từng file cần có file của mọi class dữ liệu và enum mà nó dùng, như trước. Nếu bạn từng loại thư mục `FomoxaDataModels/` ra khỏi project đó thì bỏ dòng ấy đi.
+
+### Thêm mới <a href="#added" id="added"></a>
+
+- Enum dùng được làm tham số RPC và message, trong message xác thực, trong field `[NetworkState]`, `[NetworkInput]` và `[NetworkReconcile]`, trong `NetworkList` và `NetworkSet`, và làm key cùng value của `NetworkDictionary`. Enum không cần attribute, không cần `public`, và được gửi dưới dạng type số nguyên của nó. Xem [enum](messaging/models.md#enums).
+- `List<T>` của enum dùng được trong class dữ liệu.
+- `NetworkState.UseEnum` đăng ký một enum cho collection, trong code tự gọi API đăng ký.
+
+### Thay đổi <a href="#changed" id="changed"></a>
+
+- Class `[NetworkData]` và enum của chúng đặt được trong script runtime bất kỳ của `Assets`, không chỉ trong Models Folder. Chúng được là `partial`, hiện thực interface và dùng type alias.
+- Đổi tên, di chuyển hoặc xoá class dữ liệu, field hay enum không còn gây một lần biên dịch hỏng, vì các file sinh ra không nhắc tên type của bạn. Source generator của package viết phần chép giữa class của bạn và model sinh ra.
+- Bản build có class dữ liệu không khớp model sinh ra của nó dừng với lỗi biên dịch `FOMOXA036`.
+
+### Sửa lỗi <a href="#fixed" id="fixed"></a>
+
+- Đổi một model tường minh `[Network]` thành class `[NetworkData]` và đổi type các field trong cùng một lần sửa để lại lỗi biên dịch mà lần sinh code sau không xoá được. Nay Editor tự xoá chúng.
+
+Bản này đã được kiểm trong Editor trên Windows với Unity 6000.3.31f1 và 6000.5.7f1, trong một player Windows dùng IL2CPP với managed stripping mức cao, và trong server console .NET trên Linux, cả dạng trim và Native AOT. Class dữ liệu và enum chưa được kiểm trong bản build WebGL, Editor macOS và Linux chưa được kiểm.
+
 ## 0.13.0 <a href="#0130" id="0130"></a>
 
 Bản phát hành này gồm các phần sau, đi cùng nhau:

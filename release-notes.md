@@ -1,5 +1,52 @@
 # Release notes
 
+## 0.14.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.14.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.14.0` |
+| `com.fomoxa.rpc` | 0.1.23; needs `com.fomoxa.networking` 0.14.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.23` |
+| `com.fomoxa.networking.rapier` | 0.7.10; needs `com.fomoxa.networking` 0.14.0 | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.10` |
+| `com.fomoxa.networking.steam` | 0.1.18; needs `com.fomoxa.networking` 0.14.0 and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.18` |
+
+`Fomoxa.Backend.Templates`, the directory and the gateway have no new version.
+
+### Upgrading from 0.13.0
+
+1. Update `com.fomoxa.rpc` to 0.1.23, `com.fomoxa.networking.rapier` to 0.7.10 and `com.fomoxa.networking.steam` to 0.1.18 together with the package. The older versions report an error with the 0.14.0 package.
+2. Let the Editor generate, and commit the result. It rewrites `FomoxaStamp.cs`. In a project with `[NetworkData]` classes it also adds `DataModels/` to the Generated Folder and removes `FomoxaDataModels/`, `EnumCodecs/` and the adapter files of those classes. A project without data classes gets no other change in its generated files.
+3. After that, change numbers to enums where you want to. Doing both at once leaves compiler errors that the Editor clears by itself, but Unity in batch mode stops at them.
+
+If a `[NetworkData]` class of yours has an enum field, rebuild the server and the clients together. The bytes are the same as in 0.13.0, but the fingerprint of that class is not, so builds of the two versions fail each other's handshake. Without such a class they pass it, because the messages of the package have not changed. Mixed versions were not tested.
+
+These changes can affect your code:
+
+- The generated `<Class>NetCodec` of a data class now takes the generated model instead of your class. Use the adapter `<Class>NetAdapter.Instance`, which still takes your class.
+- A `[NetworkState]` field that holds a data class gets a new object with every update. Before, the update changed the object already in the field, so a reference that you kept to it changed too, and its `[NetworkIgnore]` fields kept their values. Keep local data outside such a class.
+- A list of lists in a data class is now an error in the Console. It never worked, because `fomoxac` rejected it with a less clear message.
+- The members of the public Editor classes `FomoxaDataScanner` and `DataDeclaration` changed. Only code that calls the generator from an Editor script is affected.
+- A console server project that compiles files one by one needs the file of every data class and enum it uses, as before. Remove `FomoxaDataModels/` from it if you had excluded that folder.
+
+### Added
+
+- Enums work as RPC and message parameters, in authentication messages, in `[NetworkState]`, `[NetworkInput]` and `[NetworkReconcile]` fields, in `NetworkList` and `NetworkSet`, and as keys and values of `NetworkDictionary`. They need no attribute, do not have to be `public`, and travel as their underlying integer type. See [enums](messaging/models.md#enums).
+- `List<T>` of an enum works in a data class.
+- `NetworkState.UseEnum` registers an enum for collections in code that calls the registration API itself.
+
+### Changed
+
+- `[NetworkData]` classes and their enums can be in any runtime script under `Assets`, not only in the Models Folder. They can be `partial`, implement interfaces and use type aliases.
+- Renaming, moving or deleting a data class, a field or an enum no longer causes a failed compilation, because the generated files do not name your types. The package's source generator writes the code that copies between your class and the generated model.
+- A build whose data classes do not match their generated models stops with the compile error `FOMOXA036`.
+
+### Fixed
+
+- Turning an explicit `[Network]` model into a `[NetworkData]` class and changing its field types in the same edit left compiler errors that a new generation did not remove. The Editor now clears them.
+
+The release was tested in the Editor on Windows with Unity 6000.3.31f1 and 6000.5.7f1, in a Windows player with IL2CPP and high managed stripping, and in .NET console servers on Linux, trimmed and with Native AOT. Data classes and enums were not tested in a WebGL build, and macOS and Linux Editors were not tested.
+
 ## 0.13.0
 
 This release ships these parts together:

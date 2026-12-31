@@ -15,7 +15,7 @@ These attributes come from `Fomoxa.Attributes.dll`, in the namespace `Fomoxa`, a
 
 ## NetworkDataAttribute and NetworkIgnoreAttribute
 
-`[NetworkData]`, in the namespace `Fomoxa.Networking`, goes on a class in the Models Folder. Its `public` fields and `{ get; set; }` properties travel, with wire types that the package works out from their C# types. `[NetworkIgnore]` on a field or property of such a class keeps it local. [Data classes](../messaging/models.md#data-classes) lists the types and the rules.
+`[NetworkData]`, in the namespace `Fomoxa.Networking`, goes on a class anywhere in the runtime scripts of `Assets`. Its `public` fields and `{ get; set; }` properties travel, with wire types that the package works out from their C# types. `[NetworkIgnore]` on a field or property of such a class keeps it local. [Data classes](../messaging/models.md#data-classes) lists the types and the rules.
 
 ## NetworkChannelAttribute
 

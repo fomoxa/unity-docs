@@ -126,6 +126,7 @@ Mọi method gửi đều là `protected`. Với mỗi RPC, source generator th�
 | `Use<TKey, TValue>(byte index, NetworkDictionary<TKey, TValue> dictionary, IMessageCodec<TValue> codec, NetworkDictionaryChanged<TKey, TValue> onChanged = null) where TValue : class, new()` | Đăng ký một dictionary có value là model. |
 | `Use<TKey, TValue>(byte index, NetworkDictionary<TKey, TValue> dictionary, NetworkDictionaryChanged<TKey, TValue> onChanged = null)` | Đăng ký một dictionary có value kiểu nguyên thuỷ. |
 | `Use<T>(byte index, NetworkSet<T> set, NetworkSetChanged<T> onChanged = null)` | Đăng ký một set kiểu nguyên thuỷ. |
+| `UseEnum<TEnum, TNumber>(Func<TNumber, TEnum> read, Func<TEnum, TNumber> write) where TEnum : struct, Enum` | Cho các lời gọi `Use` phía sau nhận `TEnum` ở chỗ nhận kiểu nguyên thuỷ. `TNumber` là kiểu số nguyên của enum. |
 | `Readers` | `StateReaders`, mặc định `Observers`. Với `Owner`, server chỉ gửi state và các collection của behaviour cho owner của object. |
 | `SendInterval` | `int`, mặc định 1. Server chỉ gửi state và các collection ở mỗi chừng ấy tick, đếm từ tick spawn. Giá trị nhỏ hơn 1 ném `ArgumentOutOfRangeException`. |
 

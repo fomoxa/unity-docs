@@ -76,10 +76,10 @@ Package sinh code sau mỗi lần biên dịch script. Bạn cũng có thể ch�
 Một lần sinh code đi qua các bước sau:
 
 1. Package copy các model của chính nó, như message spawn và message transform, vào `FomoxaSystemModels/` ở thư mục gốc của project, để model của bạn và model của package tạo thành một schema chung.
-2. Với mỗi RPC, package viết một model vào `RpcModels/` trong Generated Folder, với mỗi behaviour có field state hoặc field input, package viết model của chúng vào `StateModels/`, và với mỗi message khai báo trên một `NetworkMessageBehaviour` hoặc một `NetworkAuthenticator`, package viết một model vào `MessageModels/`. Với mỗi class `[NetworkData]` trong Models Folder, package viết một model tường minh vào `FomoxaDataModels/` ở gốc project.
+2. Với mỗi RPC, package viết một model vào `RpcModels/` trong Generated Folder, với mỗi behaviour có field state hoặc field input, package viết model của chúng vào `StateModels/`, và với mỗi message khai báo trên một `NetworkMessageBehaviour` hoặc một `NetworkAuthenticator`, package viết một model vào `MessageModels/`. Với mỗi class `[NetworkData]`, package viết một model vào `DataModels/`.
 3. Package viết `fomoxa.toml` từ settings asset và chạy `fomoxac`. `fomoxac` viết codec cho mọi model, `NetSchema.cs` chứa message id và fingerprint, `Handshake.cs` và `Runtime.cs`.
-4. Package viết codec cho các type của Unity mà model của bạn dùng, như `Vector3`, vào `UnityCodecs/`. Thư mục này chỉ xuất hiện khi có model dùng type của Unity. Codec của các enum trong class dữ liệu cũng được viết như vậy vào `EnumCodecs/`.
-5. Package viết một adapter cho mỗi codec, `FomoxaAdapters.cs` để đăng ký các adapter đó, và `FomoxaUnityRegistration.cs` để chạy việc đăng ký khi Play Mode hoặc bản build khởi động.
+4. Package viết codec cho các type của Unity mà model của bạn dùng, như `Vector3`, vào `UnityCodecs/`. Thư mục này chỉ xuất hiện khi có model dùng type của Unity.
+5. Package viết một adapter cho mỗi codec, trừ codec của class `[NetworkData]` có adapter do source generator thêm, `FomoxaAdapters.cs` để đăng ký các adapter đó, và `FomoxaUnityRegistration.cs` để chạy việc đăng ký khi Play Mode hoặc bản build khởi động.
 
 Danh sách prefab và danh sách scene đến từ hai bước riêng, chạy khi bạn lưu một prefab, sửa một scene hoặc danh sách scene trong Build Profiles, và trước mỗi lần build player. [Tutorial](tutorial/project-setup.md#3-make-the-player-prefab) cho thấy lúc nào chúng cần đến. [Tích hợp Editor](../advanced/editor-integration.md) mô tả từng bước và từng file sinh ra.
 
@@ -91,7 +91,6 @@ Bạn không bao giờ tự gọi việc đăng ký. Khi Play Mode hoặc bản 
 |---|---|
 | `fomoxa.toml` | Cấu hình của `fomoxac`, viết từ settings asset. Hãy sửa asset, không sửa file này. |
 | `FomoxaSystemModels/` | Các model của chính package. Thư mục nằm ngoài `Assets` nên Unity không biên dịch nó. |
-| `FomoxaDataModels/` | Một model tường minh cho mỗi class `[NetworkData]`, cũng nằm ngoài `Assets`. Thư mục chỉ xuất hiện khi project có class như vậy. |
 | `.fomoxa/` | Các file schema do `fomoxac` viết, như `schema.json`. |
 | Generated Folder | Mọi thứ ở trên, cộng với danh sách prefab, danh sách scene, các hằng số của chúng và một scene file cho mỗi network scene. |
 

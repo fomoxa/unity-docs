@@ -71,7 +71,38 @@ Package tự xác định cách mỗi tham số được gửi:
 |---|---|
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | Type nguyên thuỷ tương ứng |
 | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, và các type đăng ký bằng `FomoxaUnityTypes.Register` | Các [type Unity](../advanced/custom-codecs.md#unity-types) của package |
+| Một `enum` | Type số nguyên của enum; xem [enum](models.md#enums) |
 | Class đánh dấu `[NetworkData]`, hoặc `[Network]` có codec `net` | [Model](models.md) đó |
+
+Tham số enum khai báo như mọi tham số khác:
+
+```csharp
+using Fomoxa.Networking;
+using Fomoxa.Unity;
+using UnityEngine;
+
+public enum Weapon : byte
+{
+    Bow = 0,
+    Sword = 1,
+}
+
+public sealed partial class Hands : NetworkBehaviour
+{
+    [ServerRpc]
+    private void Equip(ulong peerId, Weapon weapon)
+    {
+        if (weapon != Weapon.Bow && weapon != Weapon.Sword)
+        {
+            return;
+        }
+
+        Debug.Log($"peer {peerId} equips {weapon}");
+    }
+}
+```
+
+Có phép kiểm đó vì client bị sửa gửi được số bất kỳ.
 
 Với type khác, hoặc để gửi một giá trị ở dạng khác, hãy đặt `[NetworkType("...")]` kèm wire type lên tham số, ví dụ `[NetworkType("Array<u32>")] List<uint> targets`. Tham số có type mà package không xác định được sẽ dừng bước sinh code với `[ServerRpc] <Type>.<Method>: the parameter <name> has the type <type>, whose wire type com.fomoxa.networking cannot infer; give the parameter [NetworkType("...")]`.
 
@@ -135,7 +166,7 @@ Với mỗi RPC, generator viết các method gửi `protected` trên class:
 | `[ClientRpc] void ShowShot(Vector3 direction)` | `SendShowShotObserversRpc(Vector3 direction)` | Số observer mà RPC đã được đưa vào queue |
 | | `SendShowShotTargetRpc(ulong peerId, Vector3 direction)` | `SendResult`; `NotObserver` khi peer không observe object |
 
-Tham số peer id của server RPC do server điền, nên nó không nằm trong method gửi. Các method gửi có từ lần biên dịch đầu tiên, trước khi model được sinh. Method gửi mà tên đã bị một member khác của class dùng thì không được sinh, và generator báo `FOMOXA011`.
+Tham số peer id của server RPC do server điền, nên nó không nằm trong method gửi. Khi type của một tham số là `internal`, các method gửi là `private protected`, còn khi nó là type `private` nằm trong class thì chúng là `private`, vì C# không cho một method lộ rộng hơn tham số của nó. Các method gửi có từ lần biên dịch đầu tiên, trước khi model được sinh. Method gửi mà tên đã bị một member khác của class dùng thì không được sinh, và generator báo `FOMOXA011`.
 
 Các đối số được encode ngay trong lời gọi, nên sau đó bạn được sửa hoặc dùng lại chúng, và RPC đi cùng lần flush tiếp theo ở cuối tick.
 

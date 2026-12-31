@@ -9,13 +9,13 @@ Dùng collection cho dữ liệu lớn lên và nhỏ đi: túi đồ, danh sác
 Các giá trị đổi cùng nhau và giữ nguyên kích thước, như máu hay vị trí trong một trận, nên ở lại trong field state, vì với chúng field state rẻ hơn.
 
 ## Cách dùng cơ bản <a href="#basic-usage" id="basic-usage"></a>
-
+Phần tử là một class, một kiểu nguyên thuỷ hoặc một enum. Class được đánh dấu `[NetworkData]`; mục [class dữ liệu](../messaging/models.md#data-classes) nói field nào được gửi:
 Phần tử là một class hoặc một kiểu nguyên thuỷ. Class nằm trong Models Folder và đánh dấu `[NetworkData]`; mục [class dữ liệu](../messaging/models.md#data-classes) nói field nào được gửi:
 
 ```csharp
 using Fomoxa.Networking;
 
-namespace MyGame.Network.Models
+namespace MyGame.Network
 {
     [NetworkData]
     public class Item
@@ -32,7 +32,7 @@ Behaviour giữ mỗi collection trong một field `readonly` đánh dấu `[Net
 using System.Collections.Generic;
 using Fomoxa.Networking;
 using Fomoxa.Unity;
-using MyGame.Network.Models;
+using MyGame.Network;
 using UnityEngine;
 
 public sealed partial class Inventory : NetworkBehaviour
@@ -86,8 +86,9 @@ Một behaviour có thể có collection bên cạnh các [field state](state.md
 | Một [class `[NetworkData]`](../messaging/models.md#data-classes) | Codec `net` của nó |
 | Một [model tường minh](../messaging/models.md#explicit-models) có `[Codec("net")]` | Codec `net` của nó |
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | Kiểu nguyên thuỷ tương ứng |
+| Một [`enum`](../messaging/models.md#enums) | Kiểu số nguyên của enum |
 
-Phần tử của list và value của dictionary có thể là model hoặc kiểu nguyên thuỷ. Key của dictionary và phần tử của set phải là kiểu nguyên thuỷ, vì chúng được so sánh theo giá trị. Kiểu khác là lỗi biên dịch, với thông báo nêu tên kiểu và liệt kê các kiểu được chấp nhận.
+Phần tử của list và value của dictionary có thể là model, kiểu nguyên thuỷ hoặc enum. Key của dictionary và phần tử của set phải là kiểu nguyên thuỷ hoặc enum, vì chúng được so sánh theo giá trị. Kiểu khác là lỗi biên dịch, với thông báo nêu tên kiểu và liệt kê các kiểu được chấp nhận.
 
 ## Thao tác <a href="#operations" id="operations"></a>
 
@@ -193,7 +194,7 @@ Source generator báo các lỗi biên dịch sau cho field collection:
 | `FOMOXA012` | Field không phải `readonly`, hoặc là `static` |
 | `FOMOXA013` | `OnChanged` không chỉ tới một method có chữ ký callback của collection |
 | `FOMOXA014` | Class, hoặc một class chứa nó, không phải `partial` |
-| `FOMOXA015` | Thiếu `Index`, attribute ghi một wire type, hoặc phần tử model không có codec `net` |
+| `FOMOXA015` | Thiếu `Index`, attribute ghi một wire type, phần tử model không có codec `net`, hoặc class con không thấy được enum của collection mà nó thừa kế |
 | `FOMOXA016` | Hai field collection dùng cùng index |
 | `FOMOXA017` | Kiểu phần tử, key hoặc value không được chấp nhận |
 

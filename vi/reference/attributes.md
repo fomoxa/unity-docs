@@ -15,7 +15,7 @@ Các attribute này đến từ `Fomoxa.Attributes.dll`, trong namespace `Fomoxa
 
 ## NetworkDataAttribute và NetworkIgnoreAttribute <a href="#networkdataattribute-and-networkignoreattribute" id="networkdataattribute-and-networkignoreattribute"></a>
 
-`[NetworkData]`, trong namespace `Fomoxa.Networking`, đặt trên một class trong Models Folder. Các field `public` và property `{ get; set; }` của class được gửi, với wire type mà package suy từ type C#. `[NetworkIgnore]` trên một field hoặc property của class đó giữ nó ở lại máy. Mục [class dữ liệu](../messaging/models.md#data-classes) liệt kê các type và luật.
+`[NetworkData]`, trong namespace `Fomoxa.Networking`, đặt trên một class ở bất kỳ đâu trong script runtime của `Assets`. Các field `public` và property `{ get; set; }` của class được gửi, với wire type mà package suy từ type C#. `[NetworkIgnore]` trên một field hoặc property của class đó giữ nó ở lại máy. Mục [class dữ liệu](../messaging/models.md#data-classes) liệt kê các type và luật.
 
 ## NetworkChannelAttribute <a href="#networkchannelattribute" id="networkchannelattribute"></a>
 

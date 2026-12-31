@@ -6,14 +6,14 @@ The package generates the models that carry the RPCs, state and input of your be
 
 ## Basic usage
 
-Data classes, and the enums they use, go in the Models Folder set in the `FomoxaSettings` asset:
+Mark the class `[NetworkData]`. It and the enums it uses can be in any script folder under `Assets`:
 
 ```csharp
 using System.Collections.Generic;
 using Fomoxa.Networking;
 using UnityEngine;
 
-namespace MyGame.Network.Models
+namespace MyGame.Network
 {
     public enum Weapon : byte
     {
@@ -31,7 +31,7 @@ namespace MyGame.Network.Models
 }
 ```
 
-After compilation the package generates `ShotNetCodec` and `ShotNetAdapter` in the Generated Folder. The class can then be the type of an RPC parameter, a state field or a collection element, which travel with its `net` codec:
+After compilation the package writes a model of the class into the Generated Folder, `fomoxac` generates its codec `ShotNetCodec`, and the package's source generator adds the adapter `ShotNetAdapter`, which copies between your class and the model. The class can then be the type of an RPC parameter, a state field or a collection element, which travel with its `net` codec:
 
 ```csharp
 [ServerRpc]
@@ -46,36 +46,54 @@ Where the API asks for an `IMessageCodec<Shot>`, as for [raw messages sent throu
 
 ### Which fields travel
 
-Every `public` field, and every `public` property written as `{ get; set; }`, travels in the order in which the class declares them. Constants, `static` and `readonly` members, properties with a private or missing setter, and members that are not `public` stay local. To keep a `public` field local, mark it `[NetworkIgnore]`. The receiver leaves such a field as it was.
+Every `public` field, and every `public` property written as `{ get; set; }`, travels in the order in which the class declares them. Constants, `static` and `readonly` members, properties with a private or missing setter, and members that are not `public` stay local. To keep a `public` field local, mark it `[NetworkIgnore]`. The receiver does not write such a field.
 
 | C# type | Sent as |
 |---|---|
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | The matching primitive |
 | `ReadOnlyMemory<byte>` | `bytes` |
 | `Vector3` and the other Unity types in the [table below](#wire-types) | The package's [Unity types](../advanced/custom-codecs.md#unity-types) |
-| An `enum` declared in the Models Folder | Its underlying integer type, so `enum Weapon : byte` takes one byte. An enum without a type is an `int` |
-| Another `[NetworkData]` class or `[Network]` model in the Models Folder | That model |
-| `List<T>` of a primitive, a model or another list | An array |
-
-An enum value that the receiver has no name for arrives unchanged, for example when a newer server sends a member that an older client does not know. Give your code a default branch for it. Add new members at the end, or write their numbers, because the package does not notice when the numbers of existing members change.
+| An [`enum`](#enums) | Its underlying integer type, so `enum Weapon : byte` takes one byte. An enum without a type is an `int` |
+| Another `[NetworkData]` class, or a `[Network]` model | That model |
+| `List<T>` of a primitive, an enum or a model | An array |
 
 To give a field another wire type, mark it `[NetworkType("...")]`, for example with the name of a type whose [codec you wrote by hand](../advanced/custom-codecs.md).
 
 ### What a data class cannot be
 
-The package reads the text of the file, not the compiled class, and stops with an error in the Console when it cannot be sure what the text means. The error names the file and the line. A data class must be a `public class` outside any other type, with a constructor that takes no parameters. It cannot be generic, `partial`, `abstract`, a `struct` or a `record`, and it cannot have a base class, an interface or an `#if` in its body. Write an [explicit model](#explicit-models) in those cases.
+A data class must be a `public class` outside any other type, with a `public` constructor that takes no parameters. It can be `partial` and implement interfaces. It cannot be generic, `abstract`, a `struct` or a `record`, and it cannot have a base class. Write an [explicit model](#explicit-models) in those cases. Two network classes cannot share a name, even in different namespaces, because the message id comes from the name alone.
 
-`List<T>` of an enum or a Unity type cannot travel. Put the value in a small data class and send a list of that class.
+`List<T>` of a Unity type or of another list cannot travel. Put the value in a small data class and send a list of that class. A class cannot contain itself either, but it can contain a list of itself.
+
+The package stops with an error in the Console that names the class and the field when it finds one of these.
+
+The assembly that holds the Generated Folder must reference the assemblies of your data classes and of the enums in them. When the reference is missing, the error names both assemblies.
+
+Do not put `#if` around a member that travels. A build in which the class and its generated model differ stops with the compile error `FOMOXA036`.
 
 ### Renaming
 
-You can rename fields, enums and classes freely. The generated code of the old name stops compiling, so Unity shows errors for one compilation. The package then generates the code for the new name and Unity compiles again. Renaming does change the schema, as described in [schema and compatibility](#schema-and-compatibility).
+You can rename and move data classes, their fields and their enums freely. The generated files do not name them, so the project keeps compiling, and the package updates the model afterwards. Renaming a class or a field does change the schema, as described in [schema and compatibility](#schema-and-compatibility). Renaming an enum or its members does not, because only the number travels.
 
-For each data class the package writes an explicit model to `FomoxaDataModels/` at the project root, which `fomoxac` reads. The folder is outside `Assets`, so Unity does not compile it. Commit it, and do not edit it or move it into `Assets`.
+The model of each data class is a file in the `DataModels` subfolder of the Generated Folder, in the namespace `FomoxaDataModels`. Commit it with the other generated files, and do not edit it.
+
+### Received objects
+
+Every RPC call, message and state update that arrives gives you a new object of your class, with new lists and nested objects in it, so you can keep it. Its `[NetworkIgnore]` fields have the values that the class itself gives them.
+
+## Enums
+
+An enum can be an RPC or message parameter, a [state](../synchronization/state.md) or [input](../prediction/input.md) field, an element, key or value of a [collection](../synchronization/collections.md), and a field of a data class. It needs no attribute. It travels as its underlying integer type, with the same bytes as a field of that type.
+
+The receiver does not check the number. A value without a name arrives unchanged, for example when a newer server sends a member that an older client does not know, so give a `switch` a default branch. A modified client can send any number, so check the value on the server before you use it.
+
+Add new members at the end, or write their numbers, because the package does not notice when the numbers of existing members change.
+
+Changing the underlying type, for example from `byte` to `int`, changes the wire type. For a parameter or a field the Console reports the model as `BREAKING:`, and builds from before and after the change fail the handshake. For an element of a collection the Console reports nothing, and the client stops with `ObjectMismatch` (`InvalidSpawn`) when an object with that collection spawns.
 
 ## Explicit models
 
-An explicit model states the codecs of the class and the wire type of every field:
+An explicit model states the codecs of the class and the wire type of every field. It goes in the Models Folder set in the `FomoxaSettings` asset, the only folder where `fomoxac` looks for it:
 
 ```csharp
 using Fomoxa;
@@ -103,7 +121,7 @@ namespace MyGame.Network.Models
 
 Use one when a class needs several codecs, its own channel or a form that a data class cannot have. A class cannot carry both `[Network]` and `[NetworkData]`.
 
-To turn an explicit model with only a `net` codec into a data class, replace `[Network]` and `[Codec]` on the class with `[NetworkData]`, delete the attributes of its fields, and mark every `public` field that had none with `[NetworkIgnore]`. While the class, field names and types stay the same, builds from before and after the change still connect to each other.
+To turn an explicit model with only a `net` codec into a data class, replace `[Network]` and `[Codec]` on the class with `[NetworkData]`, delete the attributes of its fields, and mark every `public` field that had none with `[NetworkIgnore]`. While the class, field names and types stay the same, builds from before and after the change still connect to each other. You can also change a field from a number to an enum with that number as its underlying type.
 
 ## Attributes
 
@@ -144,7 +162,7 @@ For a model `Shot` with a codec `net`:
 | Generated | Name | Contents |
 |---|---|---|
 | Codec | `ShotNetCodec` | Static `MessageId`, `Encode` and `Decode`, written by `fomoxac` |
-| Adapter | `ShotNetAdapter` | `IMessageCodec<Shot>` with a static `Instance` |
+| Adapter | `ShotNetAdapter` | `IMessageCodec<Shot>` with a static `Instance`. For a data class it comes from the source generator, so there is no file for it |
 
 The codec name is converted to PascalCase, so a codec named `wide` gives `ShotWideAdapter` and one named `wide_one` gives `ShotWideOneAdapter`. All generated types share one namespace, named after the last folder of the Generated Folder path, so `Assets/Network/Generated` gives `Generated`.
 
@@ -187,6 +205,6 @@ Every generation also writes `NetSchema.cs`, the list of all message ids and the
 
 ## Limitations
 
-Apart from the package's own models and the models it generates for RPCs, state and input, only classes in the Models Folder get codecs. A `[NetworkData]` class anywhere else is an error that names the class. The `fomoxac` binary is bundled for Windows x64, Linux x64 and macOS Editors.
+Apart from the package's own models and the models it generates for RPCs, state and input, only data classes and the explicit models in the Models Folder get codecs. The package looks for data classes in the runtime scripts of `Assets`, not in Editor scripts, test assemblies or packages. The `fomoxac` binary is bundled for Windows x64, Linux x64 and macOS Editors.
 
 Models carry [RPCs](rpc.md), [state](../synchronization/state.md), [input](../prediction/input.md) and [raw messages](messages.md). The [messaging API](../reference/messaging.md) lists the codec types, and [editor integration](../advanced/editor-integration.md) describes the generation step.

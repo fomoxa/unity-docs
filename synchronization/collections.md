@@ -10,12 +10,12 @@ Values that change together and keep their size, such as health or a position in
 
 ## Basic usage
 
-An element is either a class or a primitive type. A class goes in the Models Folder and is marked `[NetworkData]`; [data classes](../messaging/models.md#data-classes) lists which fields travel:
+An element is a class, a primitive type or an enum. A class is marked `[NetworkData]`; [data classes](../messaging/models.md#data-classes) lists which fields travel:
 
 ```csharp
 using Fomoxa.Networking;
 
-namespace MyGame.Network.Models
+namespace MyGame.Network
 {
     [NetworkData]
     public class Item
@@ -32,7 +32,7 @@ The behaviour keeps each collection in a `readonly` field marked `[NetworkState]
 using System.Collections.Generic;
 using Fomoxa.Networking;
 using Fomoxa.Unity;
-using MyGame.Network.Models;
+using MyGame.Network;
 using UnityEngine;
 
 public sealed partial class Inventory : NetworkBehaviour
@@ -86,8 +86,9 @@ A behaviour can have collections next to its [state fields](state.md), or withou
 | A [`[NetworkData]` class](../messaging/models.md#data-classes) | Its `net` codec |
 | An [explicit model](../messaging/models.md#explicit-models) with `[Codec("net")]` | Its `net` codec |
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | The matching primitive |
+| An [`enum`](../messaging/models.md#enums) | Its underlying integer type |
 
-List elements and dictionary values can be models or primitive types. Dictionary keys and set elements must be primitive types, which compare by value. Any other type is a compile error that names the type and lists the accepted ones.
+List elements and dictionary values can be models, primitive types or enums. Dictionary keys and set elements must be primitive types or enums, which compare by value. Any other type is a compile error that names the type and lists the accepted ones.
 
 ## Operations
 
@@ -193,7 +194,7 @@ The source generator reports these compile errors for collection fields:
 | `FOMOXA012` | The field is not `readonly`, or is `static` |
 | `FOMOXA013` | `OnChanged` does not name a method with the collection's callback signature |
 | `FOMOXA014` | The class, or a class containing it, is not `partial` |
-| `FOMOXA015` | `Index` is missing, the attribute gives a wire type, or a model element has no `net` codec |
+| `FOMOXA015` | `Index` is missing, the attribute gives a wire type, a model element has no `net` codec, or a derived class cannot see the enum of a collection it inherits |
 | `FOMOXA016` | Two collection fields use the same index |
 | `FOMOXA017` | The element, key or value type is not accepted |
 

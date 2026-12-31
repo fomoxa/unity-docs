@@ -71,7 +71,38 @@ The package works out how each parameter travels:
 |---|---|
 | `bool`, `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `string` | The matching primitive |
 | `Vector2`, `Vector3`, `Vector4`, `Vector2Int`, `Vector3Int`, `Quaternion`, `Color`, `Color32`, `Rect`, and types registered with `FomoxaUnityTypes.Register` | The package's [Unity types](../advanced/custom-codecs.md#unity-types) |
+| An `enum` | Its underlying integer type; see [enums](models.md#enums) |
 | A class marked `[NetworkData]`, or `[Network]` with a `net` codec | That [model](models.md) |
+
+An enum parameter is declared like any other:
+
+```csharp
+using Fomoxa.Networking;
+using Fomoxa.Unity;
+using UnityEngine;
+
+public enum Weapon : byte
+{
+    Bow = 0,
+    Sword = 1,
+}
+
+public sealed partial class Hands : NetworkBehaviour
+{
+    [ServerRpc]
+    private void Equip(ulong peerId, Weapon weapon)
+    {
+        if (weapon != Weapon.Bow && weapon != Weapon.Sword)
+        {
+            return;
+        }
+
+        Debug.Log($"peer {peerId} equips {weapon}");
+    }
+}
+```
+
+The check is there because a modified client can send any number.
 
 For any other type, or to send a value in another form, give the parameter `[NetworkType("...")]` with a wire type, for example `[NetworkType("Array<u32>")] List<uint> targets`. A parameter whose type the package cannot work out stops the generation with `[ServerRpc] <Type>.<Method>: the parameter <name> has the type <type>, whose wire type com.fomoxa.networking cannot infer; give the parameter [NetworkType("...")]`.
 
@@ -135,7 +166,7 @@ For each RPC the generator writes `protected` send methods on the class:
 | `[ClientRpc] void ShowShot(Vector3 direction)` | `SendShowShotObserversRpc(Vector3 direction)` | The number of observers the RPC was queued for |
 | | `SendShowShotTargetRpc(ulong peerId, Vector3 direction)` | `SendResult`; `NotObserver` when the peer does not observe the object |
 
-The peer id parameter of a server RPC is filled in by the server, so it is not part of the send method. The send methods exist from the first compilation, before the model is generated. A send method whose name another member of the class already has is not generated, and the generator reports `FOMOXA011`.
+The peer id parameter of a server RPC is filled in by the server, so it is not part of the send method. When a parameter's type is `internal` the send methods are `private protected`, and when it is a `private` type inside the class they are `private`, because C# does not let a method be more visible than its parameters. The send methods exist from the first compilation, before the model is generated. A send method whose name another member of the class already has is not generated, and the generator reports `FOMOXA011`.
 
 The arguments are encoded during the call, so you may change or reuse them afterwards, and the RPC leaves with the next flush at the end of the tick.
 

@@ -49,9 +49,9 @@ The class must be `partial`, and so must every class that contains it, because a
 
 ## State fields
 
-A state field is an instance field that is not `readonly`, and it may be private. Its type decides how it travels, as for [RPC parameters](../messaging/rpc.md#parameter-types): primitives, the package's Unity types, `[NetworkData]` classes and `[Network]` models are recognized, and `[NetworkState("...")]` gives any field a wire type, as in `[NetworkState("Array<u32>")] private List<uint> targets = new List<uint>();`.
+A state field is an instance field that is not `readonly`, and it may be private. Its type decides how it travels, as for [RPC parameters](../messaging/rpc.md#parameter-types): primitives, the package's Unity types, [enums](../messaging/models.md#enums), `[NetworkData]` classes and `[Network]` models are recognized, and `[NetworkState("...")]` gives any field a wire type, as in `[NetworkState("Array<u32>")] private List<uint> targets = new List<uint>();`.
 
-`OnChanged` names a method of the same class with the signature `void M(T previous, T current)`, where `T` is the field's type. After an update arrives, the package first writes every field, then calls the callbacks of the fields whose value changed, so a callback can read the other fields' new values. A primitive, Unity type or `string` counts as changed when it is not equal to the previous value, and a model when its encoding differs. When the field holds a model, `previous` is only valid during the callback, because the next update is decoded into the same instance.
+`OnChanged` names a method of the same class with the signature `void M(T previous, T current)`, where `T` is the field's type. After an update arrives, the package first writes every field, then calls the callbacks of the fields whose value changed, so a callback can read the other fields' new values. A primitive, enum, Unity type or `string` counts as changed when it is not equal to the previous value, and a model when its encoding differs. When the field holds an explicit `[Network]` model, `previous` is only valid during the callback, because the next update is decoded into the same instance. A field that holds a `[NetworkData]` class gets a new object with every update.
 
 ## The generated model
 

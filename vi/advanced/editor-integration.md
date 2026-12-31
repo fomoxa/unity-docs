@@ -43,11 +43,11 @@ Việc sinh code chạy sau mỗi lần biên dịch script, khi Editor load, v�
 
 1. Copy các system model của package vào `FomoxaSystemModels/` ở gốc project.
 2. Ghi một model cho mỗi RPC vào `<Generated Folder>/RpcModels/`, và state model, input model, reconcile model của mọi behaviour có field `[NetworkState]`, `[NetworkInput]` hoặc `[NetworkReconcile]` vào `<Generated Folder>/StateModels/`, và một model cho mỗi method `[ServerMessage]`, `[ClientMessage]`, `[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]` vào `<Generated Folder>/MessageModels/`. Khi project đang không biên dịch được, RPC, state hoặc message có class model không còn tồn tại bị bỏ ra, để việc đổi tên class không để lại code mang tên cũ.
-3. Đọc các class `[NetworkData]` từ văn bản của các file trong Models Folder, và ghi một model tường minh cho mỗi class vào `FomoxaDataModels/` ở gốc project.
+3. Tìm các class `[NetworkData]` trong các assembly runtime đã biên dịch của `Assets`, và ghi một model cho mỗi class vào `<Generated Folder>/DataModels/`, thuộc namespace `FomoxaDataModels`.
 4. Ghi `fomoxa.toml` từ settings.
-5. Chạy `fomoxac generate` đi kèm ở gốc project. Nó đọc Models Folder, `FomoxaSystemModels`, `RpcModels`, `StateModels`, `MessageModels` và `FomoxaDataModels`, rồi ghi các codec, `NetSchema.cs`, `Handshake.cs` và `Runtime.cs` vào Generated Folder, và các file schema vào `.fomoxa/`.
-6. Ghi codec cho các type Unity mà model dùng vào `<Generated Folder>/UnityCodecs/`, codec cho enum của class dữ liệu vào `<Generated Folder>/EnumCodecs/`, và `.fomoxa/schema.inspect.json`, một bản copy của schema có mô tả các type đó cho công cụ inspect.
-7. Ghi một adapter cho mỗi codec, `<Model><Codec>Adapter.cs`.
+5. Chạy `fomoxac generate` đi kèm ở gốc project. Nó đọc Models Folder, `FomoxaSystemModels`, `RpcModels`, `StateModels`, `MessageModels` và `DataModels`, rồi ghi các codec, `NetSchema.cs`, `Handshake.cs` và `Runtime.cs` vào Generated Folder, và các file schema vào `.fomoxa/`.
+6. Ghi codec cho các type Unity mà model dùng vào `<Generated Folder>/UnityCodecs/`, và `.fomoxa/schema.inspect.json`, một bản copy của schema có mô tả các type đó cho công cụ inspect.
+7. Ghi một adapter cho mỗi codec, `<Model><Codec>Adapter.cs`, trừ codec của class dữ liệu.
 8. Ghi `FomoxaAdapters.cs`, file đăng ký schema, mọi system adapter, mọi channel đã khai báo và mọi RPC id, và `FomoxaUnityRegistration.cs`, file gọi nó khi player khởi động.
 9. Chạy bước prefab và bước scene nếu output của chúng chưa tồn tại.
 
@@ -57,7 +57,7 @@ Lỗi và cảnh báo xuất hiện trong Console với tiền tố `[Fomoxa]`, 
 
 ## Source generator <a href="#source-generator" id="source-generator"></a>
 
-`Runtime/Core/Generators/Fomoxa.Networking.Generators.dll` là một Roslyn source generator mà Unity chạy cho mọi assembly tham chiếu `Fomoxa.Networking`. Vào mỗi behaviour `partial`, nó viết các method gửi và phần đăng ký các method `[ServerRpc]`, `[ClientRpc]`, cùng code đăng ký và chép các field `[NetworkState]`, `[NetworkInput]`, `[NetworkReconcile]`. Vào mỗi `NetworkMessageBehaviour` `partial`, nó viết các method gửi và phần đăng ký các method `[ServerMessage]`, `[ClientMessage]`, và vào mỗi `NetworkAuthenticator` `partial` những thứ tương ứng của các method `[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]`. Nó báo các lỗi `FOMOXA001` tới `FOMOXA033`, liệt kê trong [RPC](../messaging/rpc.md#compile-errors), [raw message](../messaging/messages.md#compile-errors), [xác thực](../connections/authentication.md#declare-messages), [state](../synchronization/state.md#errors), [collection](../synchronization/collections.md#errors) và [input](../prediction/input.md#declaring).
+`Runtime/Core/Generators/Fomoxa.Networking.Generators.dll` là một Roslyn source generator mà Unity chạy cho mọi assembly tham chiếu `Fomoxa.Networking`. Vào mỗi behaviour `partial`, nó viết các method gửi và phần đăng ký các method `[ServerRpc]`, `[ClientRpc]`, cùng code đăng ký và chép các field `[NetworkState]`, `[NetworkInput]`, `[NetworkReconcile]`. Vào mỗi `NetworkMessageBehaviour` `partial`, nó viết các method gửi và phần đăng ký các method `[ServerMessage]`, `[ClientMessage]`, và vào mỗi `NetworkAuthenticator` `partial` những thứ tương ứng của các method `[ServerAuthenticationMessage]`, `[ClientAuthenticationMessage]`. Với mỗi class `[NetworkData]`, nó viết adapter trong assembly chứa Generated Folder, cùng code chép giữa class và model của nó. Nó báo các lỗi `FOMOXA001` tới `FOMOXA033`, liệt kê trong [RPC](../messaging/rpc.md#compile-errors), [raw message](../messaging/messages.md#compile-errors), [xác thực](../connections/authentication.md#declare-messages), [state](../synchronization/state.md#errors), [collection](../synchronization/collections.md#errors) và [input](../prediction/input.md#declaring), các lỗi `FOMOXA034`, `FOMOXA035` cho [project console](../console-server/project.md#generated-code), và `FOMOXA036` cho [class dữ liệu](../messaging/models.md#what-a-data-class-cannot-be).
 
 Phần đăng ký field cần model sinh ra của chúng, nên nó xuất hiện khi bước sinh code đã ghi model và Unity đã biên dịch lại.
 
@@ -106,9 +106,8 @@ Sau đó nó gán danh sách prefab và danh sách scene đã sinh cho mọi `Ne
 | Asset `FomoxaSettings` | Có |
 | `fomoxa.toml` | Có |
 | `FomoxaSystemModels/` | Có |
-| `FomoxaDataModels/`, nếu project có class `[NetworkData]` | Có |
 | `.fomoxa/` | Có |
-| Generated Folder, kèm `RpcModels/`, `StateModels/`, `MessageModels/`, `UnityCodecs/`, `EnumCodecs/` và các scene file | Có |
+| Generated Folder, kèm `RpcModels/`, `StateModels/`, `MessageModels/`, `DataModels/`, `UnityCodecs/` và các scene file | Có |
 
 Commit các file này giúp một bản clone mới hoặc máy build biên dịch được mà không cần chạy bộ sinh code trước.
 

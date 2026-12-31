@@ -43,11 +43,11 @@ Generation runs after every script compilation, when the Editor loads, and from 
 
 1. Copy the package's system models into `FomoxaSystemModels/` at the project root.
 2. Write a model for every RPC into `<Generated Folder>/RpcModels/`, and the state, input and reconcile models of every behaviour with `[NetworkState]`, `[NetworkInput]` or `[NetworkReconcile]` fields into `<Generated Folder>/StateModels/`, and a model for every `[ServerMessage]`, `[ClientMessage]`, `[ServerAuthenticationMessage]` and `[ClientAuthenticationMessage]` method into `<Generated Folder>/MessageModels/`. While the project does not compile, an RPC, state or message whose model class no longer exists is left out, so that renaming the class does not leave code with the old name behind.
-3. Read the `[NetworkData]` classes from the text of the files in the Models Folder, and write an explicit model for each one into `FomoxaDataModels/` at the project root.
+3. Find the `[NetworkData]` classes in the compiled runtime assemblies of `Assets`, and write a model for each one into `<Generated Folder>/DataModels/`, in the namespace `FomoxaDataModels`.
 4. Write `fomoxa.toml` from the settings.
-5. Run the bundled `fomoxac generate` in the project root. It reads the Models Folder, `FomoxaSystemModels`, `RpcModels`, `StateModels`, `MessageModels` and `FomoxaDataModels`, and writes the codecs, `NetSchema.cs`, `Handshake.cs` and `Runtime.cs` into the Generated Folder, and its schema files into `.fomoxa/`.
-6. Write codecs for the Unity types the models use into `<Generated Folder>/UnityCodecs/`, codecs for the enums of data classes into `<Generated Folder>/EnumCodecs/`, and `.fomoxa/schema.inspect.json`, a copy of the schema with those types described for inspection tools.
-7. Write an adapter for every codec, `<Model><Codec>Adapter.cs`.
+5. Run the bundled `fomoxac generate` in the project root. It reads the Models Folder, `FomoxaSystemModels`, `RpcModels`, `StateModels`, `MessageModels` and `DataModels`, and writes the codecs, `NetSchema.cs`, `Handshake.cs` and `Runtime.cs` into the Generated Folder, and its schema files into `.fomoxa/`.
+6. Write codecs for the Unity types the models use into `<Generated Folder>/UnityCodecs/`, and `.fomoxa/schema.inspect.json`, a copy of the schema with those types described for inspection tools.
+7. Write an adapter for every codec, `<Model><Codec>Adapter.cs`, except for the codecs of data classes.
 8. Write `FomoxaAdapters.cs`, which registers the schema, every system adapter, every declared channel and every RPC id, and `FomoxaUnityRegistration.cs`, which calls it when the player starts.
 9. Run the prefab and scene steps if their outputs do not exist yet.
 
@@ -57,7 +57,7 @@ Errors and warnings appear in the Console with the prefix `[Fomoxa]`, and [troub
 
 ## Source generator
 
-`Runtime/Core/Generators/Fomoxa.Networking.Generators.dll` is a Roslyn source generator that Unity runs for every assembly referencing `Fomoxa.Networking`. Into each `partial` behaviour it writes the send methods and the registration of its `[ServerRpc]` and `[ClientRpc]` methods, and the code that registers and copies its `[NetworkState]`, `[NetworkInput]` and `[NetworkReconcile]` fields. Into each `partial` `NetworkMessageBehaviour` it writes the send methods and the registration of its `[ServerMessage]` and `[ClientMessage]` methods, and into each `partial` `NetworkAuthenticator` those of its `[ServerAuthenticationMessage]` and `[ClientAuthenticationMessage]` methods. It reports the errors `FOMOXA001` to `FOMOXA033`, which [RPCs](../messaging/rpc.md#compile-errors), [raw messages](../messaging/messages.md#compile-errors), [authentication](../connections/authentication.md#declare-messages), [state](../synchronization/state.md#errors), [collections](../synchronization/collections.md#errors) and [input](../prediction/input.md#declaring) list.
+`Runtime/Core/Generators/Fomoxa.Networking.Generators.dll` is a Roslyn source generator that Unity runs for every assembly referencing `Fomoxa.Networking`. Into each `partial` behaviour it writes the send methods and the registration of its `[ServerRpc]` and `[ClientRpc]` methods, and the code that registers and copies its `[NetworkState]`, `[NetworkInput]` and `[NetworkReconcile]` fields. Into each `partial` `NetworkMessageBehaviour` it writes the send methods and the registration of its `[ServerMessage]` and `[ClientMessage]` methods, and into each `partial` `NetworkAuthenticator` those of its `[ServerAuthenticationMessage]` and `[ClientAuthenticationMessage]` methods. For each `[NetworkData]` class it writes the adapter, in the assembly that holds the Generated Folder, with the code that copies between the class and its model. It reports the errors `FOMOXA001` to `FOMOXA033`, which [RPCs](../messaging/rpc.md#compile-errors), [raw messages](../messaging/messages.md#compile-errors), [authentication](../connections/authentication.md#declare-messages), [state](../synchronization/state.md#errors), [collections](../synchronization/collections.md#errors) and [input](../prediction/input.md#declaring) list, `FOMOXA034` and `FOMOXA035` for [console projects](../console-server/project.md#generated-code), and `FOMOXA036` for [data classes](../messaging/models.md#what-a-data-class-cannot-be).
 
 The registration of fields needs their generated model, so it appears once the code generation has written the model and Unity has compiled again.
 
@@ -106,9 +106,8 @@ It then assigns the generated prefab list and scene list to every `NetworkManage
 | `FomoxaSettings` asset | Yes |
 | `fomoxa.toml` | Yes |
 | `FomoxaSystemModels/` | Yes |
-| `FomoxaDataModels/`, if the project has `[NetworkData]` classes | Yes |
 | `.fomoxa/` | Yes |
-| Generated Folder, with `RpcModels/`, `StateModels/`, `MessageModels/`, `UnityCodecs/`, `EnumCodecs/` and the scene files | Yes |
+| Generated Folder, with `RpcModels/`, `StateModels/`, `MessageModels/`, `DataModels/`, `UnityCodecs/` and the scene files | Yes |
 
 Committing these files lets a fresh clone or a build machine compile without running the generator first.
 
