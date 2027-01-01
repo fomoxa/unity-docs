@@ -22,7 +22,7 @@ Bạn cần .NET SDK 8 ([chuẩn bị môi trường](../getting-started/prepare
 | Game server | `MyGame/Server~/` ([game server](game-server.md)) |
 | Client Unity và gameplay dùng chung | `MyGame/Assets/Network/` ([mã client](client-code.md)) |
 | Cụm giả | `tools/MockCluster/` |
-| Module Nakama | `deploy/nakama/modules/main.lua` ([module Nakama](nakama-module.md)) |
+| Bảng và ghép trận | `MyGame.Backend/MyGame.Backend/Data/` ([cơ sở dữ liệu và ghép trận](database-and-matchmaking.md)) |
 | Manifest Kubernetes | `deploy/k8s/` ([đọc manifest](../deploy/manifest-walkthrough.md)) |
 | Giám sát | `deploy/monitoring/` |
 | Script | `scripts/` ([danh sách](../reference.md#4-scripts-and-their-manual-equivalents)) |
@@ -52,6 +52,8 @@ chmod +x "$FOMOXAC"
 ( cd MyGame && "$FOMOXAC" generate )
 ```
 
+Sau đó chạy **Tools > Fomoxa > Generate** trong Unity và chờ biên dịch. Nó ghi lại `FomoxaStamp.cs`; thiếu bước này game server không build được (`FOMOXA035`).
+
 CI chạy `generate --check` trên cả hai và thất bại khi file đã commit bị cũ. Hãy commit file sinh cùng với thay đổi.
 
 ## Đổi gameplay <a href="#change-the-gameplay" id="change-the-gameplay"></a>
@@ -66,11 +68,11 @@ Các luật nằm trong `MyGame/Assets/Network/Models/Course.cs` và dùng chung
 
 Các phòng được liệt kê trong `FOMOXA_ROOM` của `deploy/k8s/fleet.yaml` (`arena:1` đến `arena:16`). Muốn thêm, mở rộng danh sách và tăng `maxReplicas` trong `fleet-autoscaler.yaml` để số pod và số phòng luôn bằng nhau. Pod không có phòng trống sẽ đợi và thử lại mỗi 2 giây.
 
-Nhóm `auto` trong module Lua mặc định dùng `arena:1` đến `arena:4`. Backend thường ghi đè nó bằng các phòng mà pod báo lên, nên bạn không cần sửa Lua cho việc này.
+`auto` chọn trong các phòng mà pod báo lên, nên nó tự thấy phòng mới.
 
-## Sửa module Nakama <a href="#change-the-nakama-module" id="change-the-nakama-module"></a>
+## Sửa bảng hoặc ghép trận <a href="#change-a-table-or-the-matchmaking" id="change-a-table-or-the-matchmaking"></a>
 
-Xem [sửa module](nakama-module.md#changing-the-module). Bản chép trong ConfigMap và file phải khớp nhau, nếu không CI thất bại.
+Xem [sửa các bảng](database-and-matchmaking.md#changing-the-tables). Cụm giả có kho dữ liệu riêng trong `tools/MockCluster/MemoryStore.cs`. Hãy sửa cả nó khi `IGameStore` thay đổi.
 
 ## Thêm một metric <a href="#add-a-metric" id="add-a-metric"></a>
 
@@ -83,6 +85,6 @@ Xem [sửa module](nakama-module.md#changing-the-module). Bản chép trong Conf
 ./scripts/run-mock-cluster.sh --bot-test
 ```
 
-Thêm `./scripts/test-real-backend.sh` khi bạn đổi tài khoản, ghép trận hoặc module Lua (cần Docker). Các job CI được liệt kê cuối trang [kiểm thử](../testing.md#how-this-maps-to-ci-github-actions).
+Thêm `./scripts/test-real-backend.sh` khi bạn đổi tài khoản, ghép trận hoặc SQL (cần Docker). Các job CI được liệt kê cuối trang [kiểm thử](../testing.md#how-this-maps-to-ci-github-actions).
 
 Các trang này thuộc tài liệu Fomoxa for Unity trong [fomoxa/unity-docs](https://github.com/fomoxa/unity-docs). Trang [tài liệu](../../../contributing/documentation.md) của nó có các quy tắc khi sửa chúng.

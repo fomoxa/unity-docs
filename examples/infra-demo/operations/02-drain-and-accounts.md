@@ -33,26 +33,31 @@ For a pod with no players (`Ready`) the last two lines appear almost immediately
 
 ## 7. Accounts and player data
 
-Accounts, passwords (hashed with PBKDF2-SHA256, 120,000 iterations, a separate salt each), recovery codes (only the hash is stored), profiles and friends live in Nakama storage (the collections `account`, `profile` and `social`). They are reached through two internal RPCs, `kv_get` and `kv_put`, which only the backend can call because it holds the `http_key`.
+Accounts, passwords (hashed with PBKDF2-SHA256, 120,000 iterations, a separate salt each), recovery codes (only the hash is stored), records and friends are rows in the [database](../architecture/database-and-matchmaking.md#tables).
 
 Players handle their own accounts in the game: register, change the password (Account tab), recover a forgotten password (Forgot password tab with the recovery code), add friends, and invite friends to a room.
 
-An administrator can check whether an account exists. This returns the password hash, so treat the output as sensitive:
+An administrator can look an account up with SQL. The key `principal` is the lowercase name:
 
 ```bash
-BASE=http://127.0.0.1:7350
-HTTP_KEY=$(kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath='{.data.http-key}' | base64 -d)
-HTTP_CREDS=$(printf '%s:' "$HTTP_KEY" | base64)
-
-curl -s -X POST "$BASE/v2/rpc/kv_get?unwrap" -H "Authorization: Basic $HTTP_CREDS" \
-     -H 'Content-Type: application/json' -d '{"collection":"profile","key":"ana"}'; echo
+kubectl exec -it -n fomoxa deploy/postgres -- psql -U postgres -d fomoxa
 ```
 
-The reply is `{"found":false}` if there is no record, or `{"found":true,"value":"{\"BestSteps\":5,...}","version":"..."}`. The `key` is the lowercase name. The collections are `account` (password hash, sensitive), `profile` (record, match count) and `social` (friends).
+```sql
+select name, created_at, best_steps, matches from accounts where principal = 'ana';
+select principal, other, state from friendships where principal = 'ana';
+```
 
 Brute-force protection: five wrong passwords in a row lock that name for 60 seconds. Watch the metric `fomoxa_logins_total{result="fail"}` and the `HighLoginFailures` alert.
 
-A player who loses both the password and the recovery code cannot be reset by any tool. As a workaround, delete their `account` record in the Nakama console (the Storage page, collection `account`) so they can register the name again. The old account is lost, and the `profile` record remains unless you delete it too.
+A player who loses both the password and the recovery code cannot be reset by any tool. As a workaround, delete the account so that they can register the name again. Their record is lost:
+
+```sql
+delete from accounts where principal = 'ana';
+delete from friendships where principal = 'ana' or other = 'ana';
+```
+
+A client that is logged in to the deleted account keeps its login ticket for up to 12 hours.
 
 ## Under the hood: the clock of one drain
 
@@ -83,27 +88,3 @@ The old GameServer moves from `Allocated` to `Shutdown`, and the Fleet creates a
 | Pod stays `Terminating` for exactly six minutes, then vanishes | players did not leave; SIGKILL after the deadline | expected; next time lower `drain_seconds` or warn players |
 | No `requesting drain` line in the log | the process never received SIGTERM (wrapped in a shell) | check the image `ENTRYPOINT` runs the binary directly |
 | Pod disappears at once and players are dropped | `--grace-period=0` or `--force` was used | do not use those flags on pods with players |
-
-## Where account data lives
-
-Three collections in Nakama storage. The key is always the lowercase player name:
-
-| Collection | Content | Sensitivity |
-|---|---|---|
-| `account` | password hash, salt, recovery code hash (the failure count lives only in backend memory and resets on restart) | high |
-| `profile` | `BestSteps`, match count, stats | low |
-| `social` | friends list, invitations | low |
-
-To see all of it in a UI, open the Nakama console:
-
-```bash
-kubectl port-forward svc/nakama-console 7351:7351 -n fomoxa
-```
-
-Then browse to `http://127.0.0.1:7351`, user `admin`, and read the password from the secret:
-
-```bash
-kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath='{.data.console-password}' | base64 -d; echo
-```
-
-In the console, the *Storage* section lists the three collections. Treat it as read only and do not edit `account` records by hand.

@@ -11,11 +11,11 @@ Quy ước: kết quả ghi là ví dụ dựng từ manifest, không phải b�
 ```
 your machine (Docker)
 └── k3d: Docker containers pretending to be Kubernetes nodes
-    ├── k3d-fomoxa-serverlb   entry point: maps 7777/udp, 9600, 9643, 7350 from your machine into the cluster
+    ├── k3d-fomoxa-serverlb   entry point: maps 7777/udp, 9600, 9643 from your machine into the cluster
     ├── k3d-fomoxa-server-0   node running the control plane and the pods
     └── (pods)
         ├── namespace agones-system   Agones controllers
-        └── namespace fomoxa          postgres, nakama, directory, gateway, backend, tls-proxy, game servers
+        └── namespace fomoxa          postgres, directory, gateway, backend, tls-proxy, game servers
 ```
 
 k3d = k3s (Kubernetes gọn nhẹ) chạy bên trong Docker. Với bạn, nó cư xử như một cụm Kubernetes thật, nhưng "node" chỉ là container, nên xoá cụm là sạch máy.
@@ -74,7 +74,7 @@ Các trạng thái hay gặp của cột `STATUS`:
 
 Deployment khai báo "tôi muốn N bản sao của pod này". Bên dưới nó tạo ReplicaSet, ReplicaSet tạo pod và tạo lại khi pod chết. Khi bạn đổi image hoặc cấu hình, Deployment thay pod theo kiểu cuốn chiếu (rolling update): bật pod mới, đợi sẵn sàng, rồi tắt pod cũ.
 
-Demo dùng Deployment cho `postgres`, `nakama`, `directory`, `gateway`, `backend`, `tls-proxy`, mỗi cái `replicas: 1`.
+Demo dùng Deployment cho `postgres`, `directory`, `gateway`, `backend`, `tls-proxy`, mỗi cái `replicas: 1`.
 
 ```bash
 kubectl get deployments,replicasets -n fomoxa
@@ -82,7 +82,7 @@ kubectl get deployments,replicasets -n fomoxa
 
 Tên pod có dạng `<deployment>-<hash replicaset>-<hash pod>`, ví dụ `backend-7c9d8b6f5-abcde`. Hash giữa đổi mỗi khi template pod đổi. Vì thế `kubectl rollout restart` tạo ReplicaSet mới và bạn thấy tên pod khác.
 
-Vì sao `replicas: 1` hết? Postgres cần một ổ đĩa `ReadWriteOnce`; directory giữ trạng thái trong bộ nhớ; backend giữ danh sách online trong bộ nhớ. Nhân bản chúng khi chưa thiết kế lại sẽ cho dữ liệu lệch nhau, nên demo giữ một bản.
+Vì sao chỗ nào cũng `replicas: 1`? Để demo nhỏ gọn. Ngoài ra Postgres cần riêng ổ đĩa `ReadWriteOnce` của nó, và directory giữ các phòng trong bộ nhớ nên hai directory sẽ nói khác nhau. Backend thì giữ dữ liệu trong cơ sở dữ liệu và chạy nhiều bản được, như trang [tính sẵn sàng cao](high-availability.md) cho thấy.
 
 ## Service <a href="#service" id="service"></a>
 
@@ -92,12 +92,12 @@ Service là địa chỉ ổn định đặt trước một nhóm pod (chọn th
 <service-name>.<namespace>.svc.cluster.local
 ```
 
-Ví dụ backend gọi Nakama bằng `http://nakama.fomoxa.svc.cluster.local:7350`. Cùng namespace thì gọi tắt `nakama:7350` cũng được.
+Ví dụ backend tới Postgres bằng `postgres.fomoxa.svc.cluster.local:5432`. Cùng namespace thì gọi tắt `postgres:5432` cũng được.
 
 | Loại | Truy cập từ đâu | Dùng ở demo |
 |---|---|---|
-| `ClusterIP` (mặc định) | chỉ trong cụm | `postgres`, `directory`, `backend-pods`, `nakama-console` |
-| `LoadBalancer` | từ ngoài cụm; k3d gắn vào cổng của máy bạn | `gateway` (UDP 7777), `backend` (TCP 9600, 9601), `tls-proxy` (9643), `nakama` (7350) |
+| `ClusterIP` (mặc định) | chỉ trong cụm | `postgres`, `directory`, `backend-pods` |
+| `LoadBalancer` | từ ngoài cụm; k3d gắn vào cổng của máy bạn | `gateway` (UDP 7777), `backend` (TCP 9600, 9601), `tls-proxy` (9643) |
 
 Lý do cổng 9602 (pod báo cáo về backend) nằm ở Service `backend-pods` kiểu `ClusterIP` riêng: nó không được lộ ra ngoài, chỉ pod trong cụm gọi được.
 
@@ -113,8 +113,6 @@ backend          LoadBalancer   10.43.12.7     172.18.0.2    9600:30960/TCP,9601
 backend-pods     ClusterIP      10.43.88.20    <none>        9602/TCP
 directory        ClusterIP      10.43.5.61     <none>        9500/TCP,9501/TCP
 gateway          LoadBalancer   10.43.201.9    172.18.0.2    7777:30777/UDP
-nakama           LoadBalancer   10.43.77.3     172.18.0.2    7350:30735/TCP
-nakama-console   ClusterIP      10.43.140.2    <none>        7351/TCP
 postgres         ClusterIP      10.43.31.4     <none>        5432/TCP
 tls-proxy        LoadBalancer   10.43.64.18    172.18.0.2    9643:30643/TCP
 ```
@@ -149,7 +147,7 @@ Demo có sáu secret (tạo ở [bước 8](04-secrets.md#step-8-namespace-and-s
 
 ```bash
 kubectl get secrets -n fomoxa
-kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath='{.data.server-key}' | base64 -d; echo
+kubectl get secret fomoxa-database -n fomoxa -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
 Dòng thứ hai in giá trị thật của một khoá. Đừng dán kết quả vào chat hay commit.
@@ -223,7 +221,7 @@ Dòng thứ hai liệt kê các CRD (loại tài nguyên mở rộng) mà Agones
 | Log container trước khi chết | `kubectl logs <pod> -n fomoxa --previous` |
 | Theo dõi log trực tiếp | `kubectl logs -f deploy/backend -n fomoxa` |
 | Vào trong pod | `kubectl exec -it deploy/backend -n fomoxa -- sh` |
-| Chuyển cổng ra máy bạn | `kubectl port-forward svc/nakama-console 7351:7351 -n fomoxa` |
+| Chuyển cổng ra máy bạn | `kubectl port-forward deploy/backend 9610:9610 -n fomoxa` |
 | Xem tài nguyên đã khai báo | `kubectl get deploy backend -n fomoxa -o yaml` |
 | Sự kiện gần đây | `kubectl get events -n fomoxa --sort-by=.lastTimestamp` |
 

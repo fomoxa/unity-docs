@@ -1,10 +1,10 @@
 # 03.8 Test bằng client Unity và dọn dẹp
 
-Lên đầu tài liệu: [03-TRIEN-KHAI-K8S](README.md) · Trước: [07-test-nakama.md](07-test-nakama.md)
+Lên đầu tài liệu: [03-TRIEN-KHAI-K8S](README.md) · Trước: [07-test-matchmaking.md](07-test-matchmaking.md)
 
 ## Bước 13. Test bằng client Unity (người chơi thật) <a href="#step-13-test-with-the-unity-client-real-players" id="step-13-test-with-the-unity-client-real-players"></a>
 
-Mục tiêu: chứng minh đường đi đầy đủ client → backend → Nakama → directory → gateway → game server, và trạng thái Agones thay đổi theo người chơi.
+Mục tiêu: chứng minh đường đi đầy đủ client → backend → Postgres → directory → gateway → game server, và trạng thái Agones thay đổi theo người chơi.
 
 13.1. Mở client (build ở [04](../unity-client.md)). Cụm k3d đưa 9600/7777 vào `localhost`, đúng mặc định của client nên không cần tham số:
 
@@ -12,7 +12,7 @@ Mục tiêu: chứng minh đường đi đầy đủ client → backend → Naka
 .\Builds\MyGame.exe
 ```
 
-Trong game: Đăng ký → lưu mã khôi phục → bấm phòng `arena:1`. (Nakama bật nên phòng cụ thể cần 2 người cùng bấm vào; mở client thứ hai, đăng ký tên khác, bấm cùng phòng.)
+Trong game: Đăng ký → lưu mã khôi phục → bấm phòng `arena:1`. (Phòng trống thì chờ người thứ hai; mở client thứ hai, đăng ký tên khác, bấm cùng phòng.)
 
 13.2. Quan sát phía cluster (terminal WSL2, trong lúc chơi):
 
@@ -42,7 +42,7 @@ Khi người chơi cuối thoát và phòng trống 30 giây, pod `Shutdown` và
 Script này làm gì (bung ra):
 1. `kubectl get gs -n fomoxa`: đảm bảo có GameServer và 0 pod `Allocated` trước khi bắt đầu.
 2. Gọi PowerShell của Windows (WSL2 interop) chạy `scripts/test-p5.ps1`, nó khởi chạy 4 bản `MyGame.exe` ẩn cửa sổ:
-   `-batchmode -nographics -autojoin -name:ana|bo|cai|dan -device:p5-k8s-<tên> -room:arena:1|arena:1|arena:2|arena:2`
+   `-batchmode -nographics -autojoin -name:ana|bo|cai|dan -room:arena:1|arena:1|arena:2|arena:2`
    (mỗi phòng cần đúng 2 người nên ghép cặp ana+bo, cai+dan).
 3. Đợi mỗi client in `mine=True` trong log (đã vào pod và có nhân vật của mình).
 4. Dùng `kubectl` (qua `wsl.exe` nếu chạy từ `test-p5.sh`) đếm pod `Allocated`: phải đúng 2, nếu không script thất bại.
@@ -63,7 +63,7 @@ Pods in Allocated state: 2 (as expected)
 === GAME SERVER CHECK PASSED ===
 ```
 
-Lỗi thường gặp: xem [07](../troubleshooting.md): client không nối được, ở `waiting` mãi (thiếu người thứ hai), GameServer không chuyển `Allocated`.
+Lỗi thường gặp: xem [07](../troubleshooting.md): client không nối được, không tìm được người thứ hai, GameServer không chuyển `Allocated`.
 
 ## Bước 14. Dọn dẹp <a href="#step-14-clean-up" id="step-14-clean-up"></a>
 

@@ -33,14 +33,17 @@ kubectl port-forward -n monitoring svc/alertmanager 9093:9093   # http://127.0.0
 
 In Grafana, open the Fomoxa folder and the "Fomoxa - overview" dashboard (online players, Ready GameServers, logins per second, players per pod, highest step per pod). To read logs, use Explore, pick the Loki source, and query `{namespace="fomoxa", app="backend"}` or `{pod=~"fomoxa-server-.*"}`.
 
-In Prometheus, Status, then Targets should list these as `UP`: the backend (`:9610`), the GameServers (`:9611`), nakama (`:9100`) and the Agones controller.
+In Prometheus, Status, then Targets should list these as `UP`: the backend (`:9610`), the GameServers (`:9611`) and the Agones controller.
 
 ### 10.3 Fomoxa's metrics
 
 | Metric | Type | Source | Meaning |
 |---|---|---|---|
 | `fomoxa_online_players` | gauge | backend | players who reported "still online" in the last 20 seconds |
-| `fomoxa_logins_total{mode,result}` | counter | backend | logins, registrations and recoveries, ok or fail |
+| `fomoxa_logins_total{mode,result}` | counter | backend | logins with a password, registrations, recoveries and guests, ok or fail |
+| `fomoxa_tickets_total{result}` | counter | backend | connections opened with a login ticket |
+| `fomoxa_database_up` | gauge | backend | 1 when the backend reaches the database |
+| `fomoxa_database_retries_total` | counter | backend | database work that ran again |
 | `fomoxa_joins_total{result}` | counter | backend | successful room joins |
 | `fomoxa_rooms_reported`, `fomoxa_room_players` | gauge | backend | rooms and total players as reported by pods |
 | `fomoxa_score_reports_total`, `fomoxa_password_changes_total`, `fomoxa_friend_requests_total`, `fomoxa_room_invites_total` | counter | backend | social and score activity |
@@ -52,7 +55,7 @@ In Prometheus, Status, then Targets should list these as `UP`: the backend (`:96
 | Alert | Condition | Level |
 |---|---|---|
 | `BackendDown` | the backend's metrics cannot be scraped for 1 minute | critical |
-| `NakamaDown` | Nakama's metrics cannot be scraped for 1 minute | critical |
+| `DatabaseDown` | no backend has reached the database for 1 minute | critical |
 | `NoReadyGameServer` | no `Ready` GameServer for 2 minutes | critical |
 | `GameServerNotRegistered` | a pod runs but has not registered with the directory for 2 minutes | warning |
 | `HighLoginFailures` | more than 1 failed login per second for 5 minutes (password guessing) | warning |

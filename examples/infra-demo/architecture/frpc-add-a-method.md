@@ -9,7 +9,7 @@ Top of this document: [documentation home](../README.md) · Previous: [using-frp
 ## Prerequisites
 
 - The .NET 8 SDK ([prepare the environment](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)).
-- For step 6 only: Unity with the project open ([Unity client](../unity-client.md)).
+- Unity with the project open ([Unity client](../unity-client.md)), for steps 2 and 6.
 
 Run the commands from the repository root, on a branch you can throw away:
 
@@ -86,6 +86,10 @@ fomoxac: Assets/Network/Generated/EchoRequestRpcCodec.cs
 ```
 
 The `⚠ EchoReply.rpc` lines with `COMPATIBLE: new message` are normal for a new message.
+
+Now let Unity finish its tree. Open `MyGame`, run **Tools > Fomoxa > Generate** and wait until the Editor has compiled. It rewrites `Assets/Network/Generated/FomoxaStamp.cs`, which ties the exported scenes to the messages of the project.
+
+**Check:** `git status` lists `MyGame/Assets/Network/Generated/FomoxaStamp.cs` as changed. Without this, the game server does not build in step 5 and reports `FOMOXA035`.
 
 ## Step 3. Declare the method
 
@@ -170,12 +174,12 @@ echo "exit code: $?"
 
 Goal: the game calls `Echo` on the connection it logged in with.
 
-`RoomJoiner` holds that connection. Add this method to `MyGame/Assets/Network/RoomJoiner.cs`:
+`RoomJoiner` reaches that connection through `link.Lobby`. Add this method to `MyGame/Assets/Network/RoomJoiner.cs`:
 
 ```csharp
 public async Task<string> Echo(string text)
 {
-    EchoReply reply = await new LobbyClient(connection).EchoAsync(new EchoRequest { Text = text }, CallOptions.Within(TimeSpan.FromSeconds(5)));
+    EchoReply reply = await link.Lobby.EchoAsync(new EchoRequest { Text = text }, CallOptions.Within(TimeSpan.FromSeconds(5)));
     return reply.Text;
 }
 ```
@@ -216,6 +220,7 @@ Keep your changes and work through the rest of the [development guide checklist]
 | `FRPC003` on your method | step 2 was skipped, or it ran before the model existed | run step 2 again |
 | `CS0535` on `Lobby` or `MockLobby` | one of the two classes has no `Echo` | add the line from step 4 to both |
 | `CS0246` for `EchoReply` in the Unity tree | `Echo.cs` was not copied | run the `cp` command from step 1, then step 2 |
+| `FOMOXA035: the network scene files were exported for ...` | Unity has not generated since the messages changed | run **Tools > Fomoxa > Generate** in Unity and wait for the compilation |
 | `the handshake failed: SchemaConflict` | a message differs between the trees | copy the model again, regenerate both, rebuild both |
 
 [Using fRPC](using-frpc.md#common-mistakes) lists the mistakes that apply to any method.

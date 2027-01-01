@@ -35,27 +35,31 @@ Với pod không có người (`Ready`), dòng cuối xuất hiện gần như n
 
 ## 7. Tài khoản và dữ liệu người chơi <a href="#7-accounts-and-player-data" id="7-accounts-and-player-data"></a>
 
-Tài khoản, mật khẩu (băm PBKDF2-SHA256, 120.000 vòng, salt riêng), mã khôi phục (chỉ lưu bản băm), hồ sơ, bạn bè nằm trong Nakama storage
-(bảng `account`, `profile`, `social`), truy cập qua hai RPC nội bộ `kv_get`/`kv_put` mà chỉ backend (có `http_key`) gọi được.
+Tài khoản, mật khẩu (băm PBKDF2-SHA256, 120.000 vòng, salt riêng), mã khôi phục (chỉ lưu bản băm), kỷ lục và bạn bè là các hàng trong [cơ sở dữ liệu](../architecture/database-and-matchmaking.md#tables).
 
-Người dùng tự làm trong game: đăng ký, đổi mật khẩu (thẻ *Tài khoản*), quên mật khẩu (thẻ *Quên mật khẩu* + mã khôi phục), kết bạn, mời vào phòng.
+Người chơi tự lo tài khoản của mình trong game: đăng ký, đổi mật khẩu (thẻ Account), khôi phục mật khẩu đã quên (thẻ Forgot password với mã khôi phục), thêm bạn, và mời bạn vào phòng.
 
-Quản trị viên kiểm tra một tài khoản có tồn tại không (không lộ mật khẩu, nhưng trả về bản băm, coi như nhạy cảm):
+Người quản trị tra một tài khoản bằng SQL. Khoá `principal` là tên viết thường:
 
 ```bash
-BASE=http://127.0.0.1:7350
-HTTP_KEY=$(kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath='{.data.http-key}' | base64 -d)
-HTTP_CREDS=$(printf '%s:' "$HTTP_KEY" | base64)
-
-curl -s -X POST "$BASE/v2/rpc/kv_get?unwrap" -H "Authorization: Basic $HTTP_CREDS" \
-     -H 'Content-Type: application/json' -d '{"collection":"profile","key":"ana"}'; echo
+kubectl exec -it -n fomoxa deploy/postgres -- psql -U postgres -d fomoxa
 ```
 
-Kết quả mong đợi: `{"found":false}` nếu chưa có, hoặc `{"found":true,"value":"{\"BestSteps\":5,...}","version":"..."}`. `key` là tên chữ thường. Collection: `account` (băm mật khẩu, nhạy cảm), `profile` (kỷ lục, số trận), `social` (bạn bè).
+```sql
+select name, created_at, best_steps, matches from accounts where principal = 'ana';
+select principal, other, state from friendships where principal = 'ana';
+```
 
-Chặn dò mật khẩu: 5 lần sai liên tiếp → khoá tên đó 60 giây. Theo dõi bằng metric `fomoxa_logins_total{result="fail"}` và cảnh báo `HighLoginFailures`.
+Chống dò mật khẩu: sai năm lần liên tiếp thì khoá tên đó 60 giây. Theo dõi metric `fomoxa_logins_total{result="fail"}` và cảnh báo `HighLoginFailures`.
 
-Người dùng mất cả mật khẩu lẫn mã khôi phục: hiện không có công cụ đặt lại thủ công. Cách tạm: xoá bản ghi `account` của họ qua console Nakama (mục *Storage*, bảng `account`) để họ đăng ký lại tên đó (mất tài khoản cũ; hồ sơ `profile` vẫn còn nếu bạn không xoá).
+Người chơi mất cả mật khẩu lẫn mã khôi phục thì không công cụ nào đặt lại được. Cách tạm là xoá tài khoản để họ đăng ký lại tên đó. Kỷ lục của họ sẽ mất:
+
+```sql
+delete from accounts where principal = 'ana';
+delete from friendships where principal = 'ana' or other = 'ana';
+```
+
+Client đang đăng nhập vào tài khoản đã xoá vẫn giữ vé đăng nhập tối đa 12 giờ.
 
 ## Dưới nắp capô: đồng hồ của một lần drain <a href="#under-the-hood-the-clock-of-one-drain" id="under-the-hood-the-clock-of-one-drain"></a>
 
@@ -86,27 +90,3 @@ Bạn thấy GameServer cũ chuyển `Allocated` → `Shutdown`, và Fleet tạo
 | Pod `Terminating` đúng 6 phút rồi biến mất | người chơi không rời; hết hạn bị SIGKILL | bình thường; lần sau giảm `drain_seconds` hoặc báo người chơi |
 | Log không có `requesting drain` | process không nhận SIGTERM (chạy qua shell bọc) | kiểm tra `ENTRYPOINT` của image gọi thẳng file chạy |
 | Pod xoá ngay, người chơi bị rớt | dùng `--grace-period=0` hoặc `--force` | đừng dùng cờ đó với pod có người |
-
-## Dữ liệu tài khoản nằm ở đâu <a href="#where-account-data-lives" id="where-account-data-lives"></a>
-
-Ba collection trong Nakama storage, khoá luôn là tên người chơi viết thường:
-
-| Collection | Nội dung | Mức nhạy cảm |
-|---|---|---|
-| `account` | băm mật khẩu, salt, băm mã khôi phục (số lần sai chỉ nằm trong bộ nhớ backend, mất khi restart) | cao |
-| `profile` | `BestSteps`, số trận, thống kê | thấp |
-| `social` | danh sách bạn bè, lời mời | thấp |
-
-Để thấy toàn bộ bằng giao diện, mở console Nakama:
-
-```bash
-kubectl port-forward svc/nakama-console 7351:7351 -n fomoxa
-```
-
-Rồi vào `http://127.0.0.1:7351`, tài khoản `admin`, mật khẩu lấy từ secret:
-
-```bash
-kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath='{.data.console-password}' | base64 -d; echo
-```
-
-Trong console, mục *Storage* liệt kê ba collection. Chỉ đọc; đừng sửa tay dữ liệu `account`.

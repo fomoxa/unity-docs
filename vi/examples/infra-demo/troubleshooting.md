@@ -3,7 +3,7 @@
 Cách dùng: tìm triệu chứng của bạn → đọc nguyên nhân → chạy cách xử lý. Nếu chưa biết lỗi nằm ở đâu, chạy [bộ lệnh chẩn đoán nhanh](#quick-diagnostic-commands) trước.
 
 Mục lục: [Chẩn đoán nhanh](#quick-diagnostic-commands) · [Docker, k3d, kubectl](#1-docker-k3d-kubectl) · [Pod và image](#2-pods-and-images) · [Agones và game server](#3-agones-and-game-servers) ·
-[Nakama](#4-nakama) · [Backend và tài khoản](#5-backend-and-accounts) · [Kết nối của client](#6-client-connection) · [TLS](#7-tls) · [Giám sát, NetworkPolicy](#8-monitoring-and-networkpolicy) · [Cụm giả và kiểm thử](#9-mock-cluster-and-tests)
+[Cơ sở dữ liệu và ghép trận](#4-database-and-matchmaking) · [Backend và tài khoản](#5-backend-and-accounts) · [Kết nối của client](#6-client-connection) · [TLS](#7-tls) · [Giám sát, NetworkPolicy](#8-monitoring-and-networkpolicy) · [Cụm giả và kiểm thử](#9-mock-cluster-and-tests)
 
 ## Bộ lệnh chẩn đoán nhanh <a href="#quick-diagnostic-commands" id="quick-diagnostic-commands"></a>
 
@@ -19,7 +19,7 @@ docker port k3d-fomoxa-serverlb
 free -h
 ```
 
-Cách đọc: dòng đầu phải ra `k3d-fomoxa`; lệnh thứ ba nên rỗng (hoặc chỉ có pod đang khởi động); `docker port` phải có `7777/udp`, `9600`, `9643`, `7350`; `free -h` cột `available` dưới ~2 GB là nguy hiểm.
+Cách đọc: dòng đầu phải ra `k3d-fomoxa`; lệnh thứ ba nên rỗng (hoặc chỉ có pod đang khởi động); `docker port` phải có `7777/udp`, `9600`, `9643`; `free -h` cột `available` dưới ~2 GB là nguy hiểm.
 
 ## 1. Docker, k3d, kubectl <a href="#1-docker-k3d-kubectl" id="1-docker-k3d-kubectl"></a>
 
@@ -32,15 +32,14 @@ Cách đọc: dòng đầu phải ra `k3d-fomoxa`; lệnh thứ ba nên rỗng (
 - Xử lý: `sudo usermod -aG docker "$USER" && newgrp docker` (hoặc đăng xuất/đăng nhập lại).
 
 ### `port is already allocated` / không tạo được cluster <a href="#port-is-already-allocated-or-the-cluster-cannot-be-created" id="port-is-already-allocated-or-the-cluster-cannot-be-created"></a>
-- Nguyên nhân: 7777/9600/9643/7350 đã bị giữ (compose Nakama, cụm cũ, cụm giả, ứng dụng khác).
+- Nguyên nhân: 7777/9600/9643 đã bị giữ (cụm cũ, cụm giả, ứng dụng khác).
 - Xử lý:
 
 ```bash
 # which container holds them? (no output: none)
-for p in 7777/udp 9600 9643 7350; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
+for p in 7777/udp 9600 9643; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
 # which process holds them?
-ss -ltnup | grep -E ':(7777|9600|9643|7350)\b'
-docker compose -f deploy/compose.yaml down        # if it is the compose Nakama
+ss -ltnup | grep -E ':(7777|9600|9643)\b'
 k3d cluster delete fomoxa                         # if it is an old cluster
 ```
 
@@ -71,7 +70,6 @@ k3d cluster delete fomoxa                         # if it is an old cluster
 | `CreateContainerConfigError` | thiếu secret hoặc thiếu khoá trong secret | `kubectl describe pod <pod> -n fomoxa` (dòng `Error:` ghi rõ secret/khoá thiếu); làm lại [03, Bước 8](deploy/04-secrets.md#step-8-namespace-and-secrets) |
 | `CrashLoopBackOff` | ứng dụng thoát ngay | `kubectl logs <pod> -n fomoxa --previous` đọc lý do |
 | `Pending` rất lâu | thiếu CPU/RAM trong node | `kubectl describe pod <pod> -n fomoxa` (mục *Events*: `Insufficient memory`); giảm số pod (`kubectl scale fleet ... --replicas=2`) hoặc tăng RAM Docker/WSL2 |
-| `Init:Error` (nakama) | initContainer `migrate` không nối được Postgres | xem mục [Nakama](#4-nakama) |
 | `Evicted` / `OOMKilled` | hết bộ nhớ, bị giới hạn `limits` | `kubectl describe pod ...` mục *Last State*; tăng RAM máy hoặc nới `limits` trong manifest |
 
 Sau mỗi lần build lại image: nhớ import + restart. Với Fleet phải xoá và apply lại ([05](operations/01-status-and-updates.md#updating-after-rebuilding-an-image)). Dấu hiệu quên: sửa mã xong mà hành vi không đổi.
@@ -119,62 +117,53 @@ kubectl logs "$GS" -n fomoxa -c agones-gameserver-sidecar --tail=30
 ### Nhiều pod nhưng chỉ có vài phòng <a href="#many-pods-but-few-rooms" id="many-pods-but-few-rooms"></a>
 - Mỗi pod giữ một phòng trong `arena:1..16`. Quá 16 pod thì pod thừa không có phòng (không dùng được). Đừng đặt `maxReplicas` > 16 nếu không mở rộng `FOMOXA_ROOM` trong `fleet.yaml`.
 
-## 4. Nakama <a href="#4-nakama" id="4-nakama"></a>
+## 4. Cơ sở dữ liệu và ghép trận <a href="#4-database-and-matchmaking" id="4-database-and-matchmaking"></a>
 
-### `lua runtime error` / RPC trả lỗi lạ <a href="#lua-runtime-error-or-an-rpc-returns-a-strange-error" id="lua-runtime-error-or-an-rpc-returns-a-strange-error"></a>
-```bash
-kubectl logs deploy/nakama -n fomoxa | grep -iE 'lua|error' | tail
-```
-- Nguyên nhân thường gặp: sửa `main.lua` nhưng quên cập nhật ConfigMap trong `nakama.yaml` (hoặc ngược lại), hoặc lỗi cú pháp Lua.
-- Xử lý: bắt lỗi lệch bằng [kiểm tra tĩnh](testing.md#5-static-checks-generated-code-yaml-shell-lua-monitoring-config); sau khi sửa `kubectl apply -f deploy/k8s/nakama.yaml && kubectl rollout restart deployment/nakama -n fomoxa`.
+### Cơ sở dữ liệu không trả lời <a href="#the-database-is-not-responding" id="the-database-is-not-responding"></a>
 
-### Ghép trận: một người `waiting` mãi <a href="#matchmaking-one-player-stays-waiting" id="matchmaking-one-player-stays-waiting"></a>
-- Nguyên nhân: phòng cụ thể (ví dụ `arena:1`) cần đúng 2 người cùng xin phòng đó trong vòng 15 giây; hoặc hai người xin hai phòng khác nhau; hoặc hàng chờ cũ chưa xoá.
-- Xử lý: dùng "Tự động ghép trận" (`auto`); hoặc xoá hàng chờ bằng `reset_match` (cần `http_key`), xem [03, Bước 12.2](deploy/07-test-nakama.md#step-12-test-nakama-with-curl).
-
-### Người vừa chơi xong xin phòng khác lại bị đưa vào phòng cũ <a href="#a-player-who-just-finished-a-match-asks-for-another-room-and-lands-in-the-old-one" id="a-player-who-just-finished-a-match-asks-for-another-room-and-lands-in-the-old-one"></a>
-- Nguyên nhân: Nakama đang chạy một bản `main.lua` cũ, bản này trả kết quả của trận trước khi poll. Bản `main.lua` hiện tại không còn như vậy.
-- Xử lý: so ConfigMap với file rồi restart Nakama.
-
-### `401 Unauthorized` khi gọi Nakama <a href="#401-unauthorized-from-nakama" id="401-unauthorized-from-nakama"></a>
-- Sai `server-key`/`http-key`. Cụm K8s dùng khoá riêng trong secret `fomoxa-nakama`; `docker compose` dùng `defaultkey`/`defaulthttpkey`. Xem [03, Bước 12](deploy/07-test-nakama.md#step-12-test-nakama-with-curl).
-
-### `{"code":7,...,"message":"only the backend may call this RPC"}` <a href="#code7messageonly-the-backend-may-call-this-rpc" id="code7messageonly-the-backend-may-call-this-rpc"></a>
-- Không phải lỗi. Người chơi (token Bearer) không được gọi các RPC nội bộ; chỉ backend (có `http_key`) gọi được.
-
-### Đổi mật khẩu DB làm Nakama không khởi động <a href="#changing-the-db-password-stops-nakama-from-starting" id="changing-the-db-password-stops-nakama-from-starting"></a>
-- Triệu chứng: pod `nakama` `Init:Error`/`CrashLoopBackOff`, log `password authentication failed for user "postgres"`.
-- Nguyên nhân: mật khẩu `postgres` được lưu trong volume dữ liệu ngay lần khởi tạo đầu; đổi secret `db-password` sau đó không đổi mật khẩu thật trong CSDL.
-- Xử lý (mất dữ liệu):
+Triệu chứng: đăng nhập báo "the database is not responding, try again" (`UNAVAILABLE`), và `fomoxa_database_up` bằng 0.
 
 ```bash
-kubectl delete deployment nakama postgres -n fomoxa
-kubectl delete pvc postgres-data -n fomoxa
-kubectl apply -f deploy/k8s/postgres.yaml -f deploy/k8s/nakama.yaml
+kubectl get pods -n fomoxa | grep -E 'postgres|yugabyte'
+kubectl logs deploy/backend -n fomoxa | grep -E 'Database|Store' | tail
 ```
 
-  Hoặc giữ dữ liệu: đặt lại secret về giá trị cũ (file `deploy/secrets/nakama/db-password` cũ), hoặc vào Postgres đổi mật khẩu trước: `kubectl exec -n fomoxa deploy/postgres -- psql -U postgres -c "ALTER USER postgres PASSWORD '<mật-khẩu-mới>';"` rồi mới cập nhật secret.
+Nguyên nhân: Postgres chưa lên, hoặc backend chưa tạo xong bảng. Dòng `[Database] ready` trong log nghĩa là đã xong.
 
-### Console Nakama (7351) không vào được <a href="#the-nakama-console-7351-is-unreachable" id="the-nakama-console-7351-is-unreachable"></a>
-- Console không mở ra ngoài. Dùng `kubectl port-forward -n fomoxa svc/nakama-console 7351:7351`, mật khẩu trong secret (xem [05, mục 2](operations/01-status-and-updates.md#2-reaching-internal-services)).
+Xử lý: chờ pod `Ready`. Backend tự thử lại, không cần restart.
+
+### Ghép trận: một người không tìm được ai <a href="#matchmaking-a-player-finds-nobody" id="matchmaking-a-player-finds-nobody"></a>
+
+Nguyên nhân: hai người xin hai phòng khác nhau. `auto` chỉ ghép với `auto`, còn phòng trống chỉ ghép với người xin cùng phòng. Mỗi lượt tìm kết thúc sau 15 giây với "no match found".
+
+Xử lý: dùng "Auto matchmaking" ở cả hai client, hoặc bấm cùng phòng trong vòng 15 giây. Kiểm tra các GameServer đã `Ready`, vì `auto` cần một phòng còn hai ghế trống.
+
+### Backend không đăng nhập được vào cơ sở dữ liệu <a href="#the-backend-cannot-log-in-to-the-database" id="the-backend-cannot-log-in-to-the-database"></a>
+
+Triệu chứng: log backend lặp lại `[Database] ... is not ready`, kèm `password authentication failed for user "postgres"`.
+
+Nguyên nhân: Postgres lưu mật khẩu vào volume dữ liệu ở lần khởi động đầu tiên. Đổi secret `fomoxa-database` sau đó không đổi mật khẩu bên trong cơ sở dữ liệu.
+
+Xử lý, nếu chấp nhận mất dữ liệu:
+
+```bash
+kubectl delete deployment postgres -n fomoxa
+kubectl delete pvc backend-database -n fomoxa
+kubectl apply -f deploy/k8s/postgres.yaml
+```
+
+Muốn giữ dữ liệu thì đổi cả mật khẩu trong Postgres ([05, mật khẩu cơ sở dữ liệu](operations/03-tls-and-keys.md#the-database-password)).
 
 ## 5. Backend và tài khoản <a href="#5-backend-and-accounts" id="5-backend-and-accounts"></a>
-
-### Đăng nhập báo "kho tài khoản không trả lời" / "Nakama không trả lời" <a href="#login-says-the-account-store-or-nakama-is-not-responding" id="login-says-the-account-store-or-nakama-is-not-responding"></a>
-- Backend không nói chuyện được với Nakama (tài khoản lưu trong Nakama storage).
-- Xử lý: `kubectl get pods -n fomoxa | grep nakama`; `kubectl logs deploy/backend -n fomoxa | grep -i nakama`; kiểm `Fomoxa__Nakama__HttpKey` của backend trùng `http-key` trong secret (backend lấy từ cùng secret `fomoxa-nakama` nên chỉ lệch khi bạn sửa tay).
-
-### "Nakama is on: log in with an account" <a href="#nakama-is-on-log-in-with-an-account" id="nakama-is-on-log-in-with-an-account"></a>
-- Backend có Nakama từ chối đăng nhập chỉ bằng tên. Dùng thẻ Đăng ký/Đăng nhập (mật khẩu), hoặc kiểu khách `-autojoin ... -device:<id>`.
 
 ### "this name is already taken" / "wrong name or password" / "too many wrong tries" <a href="#this-name-is-already-taken-wrong-name-or-password-or-too-many-wrong-tries" id="this-name-is-already-taken-wrong-name-or-password-or-too-many-wrong-tries"></a>
 - Tên đã đăng ký (không phân biệt hoa thường) / sai mật khẩu / 5 lần sai liên tiếp → khoá tên đó 60 giây (đợi một phút).
 
 ### Quên mật khẩu và mất mã khôi phục <a href="#forgot-the-password-and-lost-the-recovery-code" id="forgot-the-password-and-lost-the-recovery-code"></a>
-- Không có công cụ đặt lại thủ công. Cách tạm: xoá bản ghi `account` của tên đó trong console Nakama (*Storage*) để đăng ký lại ([05, mục 7](operations/02-drain-and-accounts.md#7-accounts-and-player-data)).
+- Không có công cụ đặt lại thủ công. Cách tạm: xoá tài khoản đó bằng SQL để đăng ký lại tên ([05, mục 7](operations/02-drain-and-accounts.md#7-accounts-and-player-data)).
 
 ### Mã khôi phục không hiện sau khi đăng ký <a href="#the-recovery-code-does-not-show-after-registering" id="the-recovery-code-does-not-show-after-registering"></a>
-- Mã chỉ lưu tạm 10 phút trong bộ nhớ backend và client lấy một lần ngay sau đăng ký. Nếu client đóng ngay hoặc backend restart đúng lúc đó thì mất. Dùng đổi mật khẩu (khi còn đăng nhập) hoặc đăng ký tài khoản khác.
+- Backend gửi mã đúng một lần, trong câu trả lời cho việc đăng ký, và chỉ lưu bản băm của nó. Nếu kết nối đứt trước khi câu trả lời tới nơi thì tài khoản đã có mà mã thì mất. Bạn vẫn đăng nhập được bằng mật khẩu, nhưng nếu quên luôn mật khẩu thì không ai khôi phục được. Nếu điều đó quan trọng, hãy đăng ký tài khoản khác.
 
 ### Bảng điểm trống / kỷ lục không lưu <a href="#the-scoreboard-is-empty-or-records-are-not-saved" id="the-scoreboard-is-empty-or-records-are-not-saved"></a>
 - Pod phải nối được backend ở cổng 9602 (log pod phải có `[Backend] connected`). Không có → kiểm secret `fomoxa-backend-pod-key` và Service `backend-pods`: `kubectl get svc backend-pods -n fomoxa`.
@@ -240,7 +229,6 @@ docker port k3d-fomoxa-serverlb | grep 7777
 |---|---|
 | `Address already in use` khi chạy cụm giả | `ss -ltnp \| grep -E '9600\|9500\|9643\|9602'`; tắt cụm giả/ cụm k3d đang chạy; hoặc đổi cổng bằng `--players=`, `--directory=`... |
 | `--selftest` thất bại ở "Dang ky trung ten" khi chạy vào backend thật | tài khoản được lưu lâu dài; selftest đã dùng tên ngẫu nhiên, nếu vẫn gặp thì chạy lại |
-| `test-nakama.sh` dừng: "cổng 7350 đang trỏ tới container ... compose" | bạn đang test nhầm Nakama của compose. Tắt compose, hoặc cố ý: `ALLOW_COMPOSE=1 ./scripts/test-nakama.sh` |
 | `test-p5`: "Before joining there are already N Allocated pods" | còn người chơi cũ; đợi pod trống 30 giây tự tắt, hoặc `kubectl delete gs --all -n fomoxa` |
 | `test-p5`: "Expected 2 Allocated pods but found 0" | client không vào được pod: xem [mục 6](#6-client-connection); đọc `logs/p5-k8s-*.log` |
 | `test-real-backend.sh`: `Connection refused` ngay đầu selftest | backend chưa kịp lên (tăng `sleep 6` trong script) hoặc cổng 9600/9500 đang bị chiếm |

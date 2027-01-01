@@ -1,6 +1,6 @@
 # Game server (pod)
 
-Top of this document: [documentation home](../README.md) · Previous: [nakama-module.md](nakama-module.md) · Next: [client-code.md](client-code.md)
+Top of this document: [documentation home](../README.md) · Previous: [database-and-matchmaking.md](database-and-matchmaking.md) · Next: [client-code.md](client-code.md)
 
 The game server is a .NET console program in `MyGame/Server~/`. It replaces `MyGame.exe -pod`, so it runs in a container without Unity. In the cluster each pod is an Agones `GameServer` holding exactly one room. The image is built from `deploy/Dockerfile.server`.
 
@@ -23,7 +23,7 @@ The simulation code is not here. `Player.cs` and `Models/Course.cs` live in `MyG
 2. Connect to the Agones sidecar. Outside Kubernetes this is skipped and every Agones call does nothing (`[Agones] disabled (local dev no-op)`).
 3. Register with the directory using the `pod` key, sending the pod name, address, port, version and region. The directory answers with a ticket key.
 4. Start the encrypted UDP listener on the pod port (7778 in the cluster). If the ticket key later changes, the listener restarts with the new key.
-5. Claim a room. In the cluster `FOMOXA_CLAIM_ONE=true`, so the pod tries each room in `FOMOXA_ROOM` (`arena:1` to `arena:16`) until the directory grants one. A room already held by another pod fails with `FAILED_PRECONDITION`, and the pod tries the next, then waits 2 seconds and tries again.
+5. Claim a room. In the cluster `FOMOXA_CLAIM_ONE=true`, so the pod tries each room in `FOMOXA_ROOM` (`arena:1` to `arena:16`) until the directory grants one. A room already held by another pod fails with `FAILED_PRECONDITION`, and the pod tries the next, then waits 2 seconds and tries again. For a few seconds after the directory starts, every claim fails with `UNAVAILABLE`, because the directory first waits for the pods that already hold rooms ([settle time](../deploy/high-availability.md#the-directory)).
 6. Run the server with [`ServerRunner`](../../../console-server/runtime.md#serverrunner), with `Listen` and `StopOnSignal` turned off: the pod opens its own listener in step 4 and drains on `SIGTERM` itself. A `TimeManager.OnTick` handler takes the score snapshot every second, pings Agones health every 2 seconds and, with `--trace`, prints the positions every 2 seconds. The backend reporter and the metrics endpoint run beside it.
 
 The log lines to look for are `registered`, `listening on udp`, `claimed room from pool`, and `holding room ... (state stays Ready until first player)`.

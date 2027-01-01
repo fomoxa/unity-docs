@@ -11,11 +11,11 @@ Sample output on this page is built from the manifests, not captured from a runn
 ```
 your machine (Docker)
 └── k3d: Docker containers pretending to be Kubernetes nodes
-    ├── k3d-fomoxa-serverlb   entry point: maps 7777/udp, 9600, 9643, 7350 from your machine into the cluster
+    ├── k3d-fomoxa-serverlb   entry point: maps 7777/udp, 9600, 9643 from your machine into the cluster
     ├── k3d-fomoxa-server-0   node running the control plane and the pods
     └── (pods)
         ├── namespace agones-system   Agones controllers
-        └── namespace fomoxa          postgres, nakama, directory, gateway, backend, tls-proxy, game servers
+        └── namespace fomoxa          postgres, directory, gateway, backend, tls-proxy, game servers
 ```
 
 k3d is k3s (a small Kubernetes) running inside Docker. To you it behaves like a real cluster, but the "nodes" are containers, so deleting the cluster leaves your machine clean.
@@ -74,7 +74,7 @@ Common `STATUS` values:
 
 A Deployment says "I want N copies of this pod". Underneath it creates a ReplicaSet, which creates the pods and replaces any that die. When you change the image or config, the Deployment swaps pods in a rolling update: start the new pod, wait until it is ready, then stop the old one.
 
-The demo uses Deployments for `postgres`, `nakama`, `directory`, `gateway`, `backend` and `tls-proxy`, each with `replicas: 1`.
+The demo uses Deployments for `postgres`, `directory`, `gateway`, `backend` and `tls-proxy`, each with `replicas: 1`.
 
 ```bash
 kubectl get deployments,replicasets -n fomoxa
@@ -82,7 +82,7 @@ kubectl get deployments,replicasets -n fomoxa
 
 Pod names look like `<deployment>-<replicaset hash>-<pod hash>`, for example `backend-7c9d8b6f5-abcde`. The middle hash changes whenever the pod template changes. That is why `kubectl rollout restart` creates a new ReplicaSet and you see different pod names.
 
-Why `replicas: 1` everywhere? Postgres needs a `ReadWriteOnce` disk, the directory keeps state in memory, and the backend keeps the online list in memory. Running several copies before redesigning them would give each copy a different view of the data, so the demo keeps one.
+Why `replicas: 1` everywhere? It keeps the demo small. Postgres also needs its `ReadWriteOnce` disk for itself, and the directory keeps its rooms in memory, so two directories would disagree. The backend keeps its data in the database and can run several copies, as [high availability](high-availability.md) shows.
 
 ## Service
 
@@ -92,12 +92,12 @@ A Service is a stable address in front of a group of pods, chosen by label (`sel
 <service-name>.<namespace>.svc.cluster.local
 ```
 
-For example the backend reaches Nakama at `http://nakama.fomoxa.svc.cluster.local:7350`. Inside the same namespace the short form `nakama:7350` also works.
+For example the backend reaches Postgres at `postgres.fomoxa.svc.cluster.local:5432`. Inside the same namespace the short form `postgres:5432` also works.
 
 | Type | Reachable from | Used in the demo |
 |---|---|---|
-| `ClusterIP` (default) | inside the cluster only | `postgres`, `directory`, `backend-pods`, `nakama-console` |
-| `LoadBalancer` | outside the cluster; k3d ties it to a port on your machine | `gateway` (UDP 7777), `backend` (TCP 9600, 9601), `tls-proxy` (9643), `nakama` (7350) |
+| `ClusterIP` (default) | inside the cluster only | `postgres`, `directory`, `backend-pods` |
+| `LoadBalancer` | outside the cluster; k3d ties it to a port on your machine | `gateway` (UDP 7777), `backend` (TCP 9600, 9601), `tls-proxy` (9643) |
 
 Port 9602 (pods reporting to the backend) has its own `ClusterIP` Service, `backend-pods`. It must never be exposed outside, and only pods inside the cluster can call it.
 
@@ -113,8 +113,6 @@ backend          LoadBalancer   10.43.12.7     172.18.0.2    9600:30960/TCP,9601
 backend-pods     ClusterIP      10.43.88.20    <none>        9602/TCP
 directory        ClusterIP      10.43.5.61     <none>        9500/TCP,9501/TCP
 gateway          LoadBalancer   10.43.201.9    172.18.0.2    7777:30777/UDP
-nakama           LoadBalancer   10.43.77.3     172.18.0.2    7350:30735/TCP
-nakama-console   ClusterIP      10.43.140.2    <none>        7351/TCP
 postgres         ClusterIP      10.43.31.4     <none>        5432/TCP
 tls-proxy        LoadBalancer   10.43.64.18    172.18.0.2    9643:30643/TCP
 ```
@@ -149,7 +147,7 @@ The demo has six Secrets (created in [step 8](04-secrets.md#step-8-namespace-and
 
 ```bash
 kubectl get secrets -n fomoxa
-kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath='{.data.server-key}' | base64 -d; echo
+kubectl get secret fomoxa-database -n fomoxa -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
 The second command prints a real key. Do not paste the result into chat or commit it.
@@ -223,7 +221,7 @@ The second command lists the custom resource types Agones registers, such as `ga
 | Logs of the container before it died | `kubectl logs <pod> -n fomoxa --previous` |
 | Follow logs live | `kubectl logs -f deploy/backend -n fomoxa` |
 | Open a shell in a pod | `kubectl exec -it deploy/backend -n fomoxa -- sh` |
-| Forward a port to your machine | `kubectl port-forward svc/nakama-console 7351:7351 -n fomoxa` |
+| Forward a port to your machine | `kubectl port-forward deploy/backend 9610:9610 -n fomoxa` |
 | See the declared resource | `kubectl get deploy backend -n fomoxa -o yaml` |
 | Recent events | `kubectl get events -n fomoxa --sort-by=.lastTimestamp` |
 

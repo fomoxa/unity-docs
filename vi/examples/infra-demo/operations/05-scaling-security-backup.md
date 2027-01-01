@@ -15,7 +15,7 @@ Hoặc chạy gọn: `AUTOSCALE=1 ./scripts/k8s-up.sh`.
 
 Ý nghĩa: `FleetAutoscaler` kiểu Buffer: luôn giữ 2 pod `Ready` (phòng trống); số pod tổng nằm trong [4, 16]; kiểm tra mỗi 15 giây.
 Khi người chơi làm pod chuyển `Allocated`, số `Ready` tụt dưới 2 → Agones thêm pod. Mỗi pod giữ một trong 16 phòng nên 16 là trần hợp lý.
-"Tự động ghép trận" chỉ chọn trong các phòng có pod (backend gửi danh sách phòng thật cho Nakama).
+"Tự động ghép trận" chỉ chọn trong các phòng có pod (backend chọn trong các phòng mà pod báo lên).
 
 Kết quả mong đợi:
 
@@ -32,7 +32,7 @@ Tắt: `kubectl delete -f deploy/k8s/fleet-autoscaler.yaml` (Fleet giữ nguyên
 
 ## NetworkPolicy (tuỳ chọn) <a href="#networkpolicy-optional" id="networkpolicy-optional"></a>
 
-Mục tiêu: mặc định chặn mọi luồng vào trong namespace `fomoxa`, chỉ mở các luồng cần thiết (client→gateway/backend, backend→directory/nakama, nakama→postgres, pod→directory/backend, Prometheus→metrics). Console Nakama (7351) không mở.
+Mục tiêu: mặc định chặn mọi luồng vào trong namespace `fomoxa`, chỉ mở các luồng cần thiết (client→gateway/backend, backend→directory/postgres, pod→directory/backend, Prometheus→metrics).
 
 ```bash
 kubectl apply -f deploy/k8s/networkpolicy.yaml          # or: APPLY_NETPOL=1 ./scripts/k8s-up.sh
@@ -49,23 +49,22 @@ Sau khi bật, chạy lại [Bước 11-13 của tài liệu 03](../deploy/06-ve
 
 ## 13. Sao lưu và khôi phục Postgres <a href="#13-backing-up-and-restoring-postgres" id="13-backing-up-and-restoring-postgres"></a>
 
-Toàn bộ dữ liệu bền (tài khoản, hồ sơ, bạn bè, trạng thái Nakama) nằm trong Postgres.
+Toàn bộ dữ liệu bền (tài khoản, kỷ lục, bạn bè) nằm trong Postgres.
 
 ```bash
 # Back up
 mkdir -p backups
-kubectl exec -n fomoxa deploy/postgres -- pg_dump -U postgres nakama > "backups/nakama-$(date +%Y%m%d-%H%M).sql"
+kubectl exec -n fomoxa deploy/postgres -- pg_dump -U postgres fomoxa > "backups/fomoxa-$(date +%Y%m%d-%H%M).sql"
 ls -lh backups/
 
-# Restore into an empty database (WARNING: overwrites data; stop Nakama and the backend first)
-kubectl scale deployment/nakama deployment/backend -n fomoxa --replicas=0
-kubectl exec -i -n fomoxa deploy/postgres -- psql -U postgres -c 'DROP DATABASE IF EXISTS nakama;' -c 'CREATE DATABASE nakama;'
-kubectl exec -i -n fomoxa deploy/postgres -- psql -U postgres -d nakama < backups/nakama-XXXX.sql
-kubectl scale deployment/nakama deployment/backend -n fomoxa --replicas=1
+# Restore into an empty database (WARNING: overwrites data; stop the backend first)
+kubectl scale deployment/backend -n fomoxa --replicas=0
+kubectl exec -i -n fomoxa deploy/postgres -- psql -U postgres -c 'drop database if exists fomoxa' -c 'create database fomoxa'
+kubectl exec -i -n fomoxa deploy/postgres -- psql -U postgres -d fomoxa < backups/fomoxa-XXXX.sql
+kubectl scale deployment/backend -n fomoxa --replicas=1
 ```
 
-Ý nghĩa: `pg_dump` xuất toàn bộ CSDL `nakama` ra file SQL ngay trong container qua kết nối cục bộ. Giữ file sao lưu ngoài cluster (dữ liệu Postgres nằm trong volume của k3d, xoá cluster là mất).
-`deploy/secrets/` cũng cần sao lưu riêng (không nằm trong git): thiếu khoá, dữ liệu cũ không giải mã/đăng nhập được.
+`pg_dump` xuất toàn bộ cơ sở dữ liệu `fomoxa` ra file SQL qua kết nối cục bộ trong container. Giữ file sao lưu ngoài cluster, vì dữ liệu Postgres nằm trong volume của k3d và xoá cluster là mất. Nhớ sao lưu riêng `deploy/secrets/` (không có trong git). Game server vẫn chạy khi backend dừng, và người chơi tự quay lại khi backend chạy lại.
 
 ## 14. Đổi địa chỉ công khai (`public_address`) <a href="#14-changing-the-public-address-publicaddress" id="14-changing-the-public-address-publicaddress"></a>
 

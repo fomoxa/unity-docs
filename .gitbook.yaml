@@ -27,3 +27,5 @@ redirects:
   server/deployment: deploy/deployment.md
   unity/webgl: deploy/webgl.md
   unity/editor-integration: advanced/editor-integration.md
+  examples/infra-demo/architecture/nakama-module: examples/infra-demo/architecture/database-and-matchmaking.md
+  examples/infra-demo/deploy/07-test-nakama: examples/infra-demo/deploy/07-test-matchmaking.md

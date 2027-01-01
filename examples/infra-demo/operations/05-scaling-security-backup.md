@@ -13,7 +13,7 @@ kubectl get fleetautoscaler -n fomoxa
 
 Or run it in one go: `AUTOSCALE=1 ./scripts/k8s-up.sh`.
 
-The `FleetAutoscaler` uses the Buffer policy. It always keeps 2 `Ready` pods (empty rooms), keeps the total between 4 and 16 pods, and checks every 15 seconds. When players turn pods `Allocated` and fewer than 2 are `Ready`, Agones adds pods. Each pod holds one of 16 rooms, so 16 is a sensible ceiling. "Auto matchmaking" only picks among rooms that have a pod, because the backend sends Nakama the list of real rooms.
+The `FleetAutoscaler` uses the Buffer policy. It always keeps 2 `Ready` pods (empty rooms), keeps the total between 4 and 16 pods, and checks every 15 seconds. When players turn pods `Allocated` and fewer than 2 are `Ready`, Agones adds pods. Each pod holds one of 16 rooms, so 16 is a sensible ceiling. "Auto matchmaking" only picks among rooms that have a pod, because the backend chooses from the rooms the pods report.
 
 Expected output:
 
@@ -30,7 +30,7 @@ Do not edit `replicas` in `fleet.yaml` and re-apply it while the autoscaler is r
 
 ## NetworkPolicy (optional)
 
-Goal: by default block all incoming traffic in the `fomoxa` namespace and open only the needed paths: client to gateway and backend, backend to directory and Nakama, Nakama to Postgres, pods to directory and backend, and Prometheus to the metrics ports. The Nakama console (7351) stays closed.
+Goal: by default block all incoming traffic in the `fomoxa` namespace and open only the needed paths: client to gateway and backend, backend to directory and Postgres, pods to directory and backend, and Prometheus to the metrics ports.
 
 ```bash
 kubectl apply -f deploy/k8s/networkpolicy.yaml          # or: APPLY_NETPOL=1 ./scripts/k8s-up.sh
@@ -47,22 +47,22 @@ After turning it on, rerun [Steps 11 to 13 of document 03](../deploy/06-verify-c
 
 ## 13. Backing up and restoring Postgres
 
-All durable data (accounts, profiles, friends, Nakama state) is in Postgres.
+All durable data (accounts, records, friends) is in Postgres.
 
 ```bash
 # Back up
 mkdir -p backups
-kubectl exec -n fomoxa deploy/postgres -- pg_dump -U postgres nakama > "backups/nakama-$(date +%Y%m%d-%H%M).sql"
+kubectl exec -n fomoxa deploy/postgres -- pg_dump -U postgres fomoxa > "backups/fomoxa-$(date +%Y%m%d-%H%M).sql"
 ls -lh backups/
 
-# Restore into an empty database (WARNING: overwrites data; stop Nakama and the backend first)
-kubectl scale deployment/nakama deployment/backend -n fomoxa --replicas=0
-kubectl exec -i -n fomoxa deploy/postgres -- psql -U postgres -c 'DROP DATABASE IF EXISTS nakama;' -c 'CREATE DATABASE nakama;'
-kubectl exec -i -n fomoxa deploy/postgres -- psql -U postgres -d nakama < backups/nakama-XXXX.sql
-kubectl scale deployment/nakama deployment/backend -n fomoxa --replicas=1
+# Restore into an empty database (WARNING: overwrites data; stop the backend first)
+kubectl scale deployment/backend -n fomoxa --replicas=0
+kubectl exec -i -n fomoxa deploy/postgres -- psql -U postgres -c 'drop database if exists fomoxa' -c 'create database fomoxa'
+kubectl exec -i -n fomoxa deploy/postgres -- psql -U postgres -d fomoxa < backups/fomoxa-XXXX.sql
+kubectl scale deployment/backend -n fomoxa --replicas=1
 ```
 
-`pg_dump` writes the whole `nakama` database as SQL, over a local connection inside the container. Keep backup files outside the cluster, because the Postgres data lives in a k3d volume and deleting the cluster erases it. Back up `deploy/secrets/` separately too (it is not in git). Without the keys, old data cannot be decrypted or logged in to.
+`pg_dump` writes the whole `fomoxa` database as SQL, over a local connection inside the container. Keep backup files outside the cluster, because the Postgres data lives in a k3d volume and deleting the cluster erases it. Back up `deploy/secrets/` separately too (it is not in git). Game servers keep running while the backend is stopped, and players come back by themselves when it starts again.
 
 ## 14. Changing the public address (`public_address`)
 

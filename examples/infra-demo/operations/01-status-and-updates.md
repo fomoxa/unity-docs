@@ -13,7 +13,6 @@ kubectl get fleet,gs -n fomoxa
 
 # Logs of one service (add -f to follow)
 kubectl logs deploy/backend   -n fomoxa --tail=50
-kubectl logs deploy/nakama    -n fomoxa --tail=50
 kubectl logs deploy/directory -n fomoxa --tail=50
 kubectl logs deploy/gateway   -n fomoxa --tail=50
 
@@ -39,7 +38,6 @@ Expected `kubectl top` output:
 NAME                        CPU(cores)   MEMORY(bytes)
 backend-7f9d8c6b5-4hq2l     12m          95Mi
 fomoxa-server-hl9fz-2xkpq   6m           48Mi
-nakama-79c8d6b5f4-9rt6w     25m          180Mi
 ```
 
 ## 2. Reaching internal services
@@ -47,12 +45,8 @@ nakama-79c8d6b5f4-9rt6w     25m          180Mi
 Many services are cluster-internal (`ClusterIP`). Use `kubectl port-forward` to open one on your machine for a while. Keep the terminal running and press Ctrl+C to close it.
 
 ```bash
-# Nakama admin console -> http://127.0.0.1:7351   (user: admin)
-kubectl port-forward -n fomoxa svc/nakama-console 7351:7351
-kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath='{.data.console-password}' | base64 -d; echo   # the password
-
 # Postgres -> psql
-kubectl exec -it -n fomoxa deploy/postgres -- psql -U postgres -d nakama -c '\dt'
+kubectl exec -it -n fomoxa deploy/postgres -- psql -U postgres -d fomoxa -c '\dt'
 
 # The backend's metrics directly
 kubectl port-forward -n fomoxa deploy/backend 9610:9610 &
@@ -94,7 +88,7 @@ kubectl rollout restart deployment/directory -n fomoxa
 kubectl rollout status  deployment/backend   -n fomoxa
 ```
 
-`rollout restart` replaces pods one at a time. With one replica per service there is a short gap. When you must restart several, use this order: `postgres`, `nakama`, `directory`, `backend`, `gateway`. After the directory restarts, game servers register again by themselves.
+`rollout restart` replaces pods one at a time. With one replica per service there is a short gap. When you must restart several, use this order: `postgres`, `directory`, `backend`, `gateway`. After the directory restarts, game servers register again by themselves, and for 10 seconds the directory gives out no new room. Players keep their login when the backend restarts.
 
 ## Updating after rebuilding an image
 

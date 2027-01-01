@@ -1,4 +1,4 @@
-# 05.3 TLS và khoá Nakama
+# 05.3 TLS và các khoá
 
 Lên đầu tài liệu: [05-VAN-HANH](README.md) · Trước: [02-drain-va-tai-khoan.md](02-drain-and-accounts.md) · Tiếp: [04-giam-sat.md](04-monitoring.md)
 
@@ -52,36 +52,42 @@ Hoàn tác: `kubectl apply -f deploy/k8s/backend.yaml`.
 Dùng chứng chỉ do CA công cộng cấp (ví dụ cert-manager + Let's Encrypt) cho secret `fomoxa-tls`; khi đó không cần pin (client dùng bộ gốc Mozilla có sẵn: chỉ truyền `-tls`).
 Đặt tên miền trỏ vào IP của Service `tls-proxy`. Chứng chỉ phải có đúng tên miền trong SAN.
 
-## 9. Khoá và mật khẩu Nakama <a href="#9-nakama-keys-and-passwords" id="9-nakama-keys-and-passwords"></a>
+## Khoá ký vé <a href="#the-ticket-key" id="the-ticket-key"></a>
 
-Cụm K8s không còn dùng `defaultkey`, `defaulthttpkey`, `admin:admin`, mật khẩu DB `localdb`. Chúng nằm trong secret `fomoxa-nakama`; `nakama`, `backend` và `postgres` đọc từ đó.
-(`deploy/compose.yaml`, chỉ dùng để dev local, vẫn giữ giá trị mặc định.)
+Backend ký [vé đăng nhập](../architecture/backend.md#login-tickets) của người chơi bằng `deploy/secrets/ticket`. Mọi backend cần cùng một khoá. Ai có khoá này thì đăng nhập được thành bất kỳ người chơi nào, nên hãy thay khi nghi nó đã lộ.
 
-Xem khoá hiện tại:
+Cách nhanh sẽ đẩy mọi người ra: ghi khoá mới vào `deploy/secrets/ticket`, chạy `./scripts/gen-k8s-secrets.sh` rồi restart backend.
 
-```bash
-for k in server-key http-key console-password; do
-  printf '%-18s ' "$k"; kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath="{.data.$k}" | base64 -d; echo
-done
-```
-
-Xoay vòng (đổi) khoá Nakama, không gồm mật khẩu DB:
+Muốn người chơi không phải đăng nhập lại thì restart backend ba lần:
 
 ```bash
-openssl rand -hex 24 | tr -d '\n' > deploy/secrets/nakama/http-key       # for example, rotate the http-key
-kubectl create secret generic fomoxa-nakama -n fomoxa \
-    --from-file=server-key=deploy/secrets/nakama/server-key \
-    --from-file=http-key=deploy/secrets/nakama/http-key \
-    --from-file=console-password=deploy/secrets/nakama/console-password \
-    --from-file=session-key=deploy/secrets/nakama/session-key \
-    --from-file=refresh-key=deploy/secrets/nakama/refresh-key \
-    --from-file=db-password=deploy/secrets/nakama/db-password \
+# 1) accept the new key, but keep signing with the old one
+openssl rand -hex 32 | tr -d '\n' > deploy/secrets/ticket.next
+kubectl create secret generic fomoxa-backend-keys -n fomoxa \
+    --from-file=backend=deploy/secrets/directory/backend \
+    --from-file=backend-pod=deploy/secrets/backend-pod \
+    --from-file=ticket=deploy/secrets/ticket \
+    --from-file=ticket-accepted=deploy/secrets/ticket.next \
     --dry-run=client -o yaml | kubectl apply -f -
-kubectl rollout restart deployment/nakama deployment/backend -n fomoxa
+kubectl set env deployment/backend -n fomoxa Fomoxa__Tickets__AcceptedKey__File=/secrets/backend/ticket-accepted
+kubectl rollout restart deployment/backend -n fomoxa
 ```
 
-Lưu ý quan trọng:
-- Đổi `session-key`/`refresh-key` làm mọi phiên đăng nhập hiện có mất hiệu lực (người chơi đăng nhập lại).
-- Đổi `db-password` làm Nakama không khởi động được trên volume Postgres đã có dữ liệu (mật khẩu được lưu trong chính dữ liệu Postgres). Muốn đổi, hoặc `ALTER USER postgres PASSWORD '...'` trong Postgres trước rồi mới đổi secret, hoặc chấp nhận xoá dữ liệu (`kubectl delete pvc postgres-data -n fomoxa`).
-- Các script `test-nakama*.sh` tự đọc khoá từ secret. Muốn ép khoá mặc định (khi test Nakama của `docker compose`): `NAKAMA_USE_DEFAULT_KEYS=1 ./scripts/test-nakama.sh`.
+2. Đổi chỗ hai file, để khoá mới ký còn khoá cũ vẫn được nhận. Tạo lại secret và restart.
+3. Sau 12 giờ, là thời hạn của vé, bỏ khoá thứ hai: chạy `./scripts/gen-k8s-secrets.sh`, rồi `kubectl set env deployment/backend -n fomoxa Fomoxa__Tickets__AcceptedKey__File-`.
 
+## Mật khẩu cơ sở dữ liệu <a href="#the-database-password" id="the-database-password"></a>
+
+Postgres chỉ đọc mật khẩu từ secret `fomoxa-database` một lần, lúc volume còn rỗng. Chỉ đổi secret thì backend không vào được nữa. Hãy đổi trong Postgres trước:
+
+```bash
+NEW=$(openssl rand -hex 16)
+kubectl exec -n fomoxa deploy/postgres -- psql -U postgres -c "alter user postgres password '$NEW'"
+printf %s "$NEW" > deploy/secrets/database/password
+kubectl create secret generic fomoxa-database -n fomoxa \
+    --from-file=password=deploy/secrets/database/password \
+    --dry-run=client -o yaml | kubectl apply -f -
+kubectl rollout restart deployment/backend -n fomoxa
+```
+
+`deploy/compose.yaml`, chỉ dùng khi phát triển ở máy, có mật khẩu cố định `localdb` và chỉ nghe ở `127.0.0.1`.

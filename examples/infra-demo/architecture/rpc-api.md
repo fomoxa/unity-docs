@@ -8,26 +8,36 @@ Clients, the backend and the game servers talk over fRPC. The services are decla
 
 | Service | Who calls it | Needs role |
 |---|---|---|
+| `Accounts` | a client, on a connection without a login | none for `Login`, `Register`, `Recover` and `Guest`; `player` for the rest |
 | `Players` | a client, as the connection login | none (this call authenticates) |
 | `Lobby` | a logged-in client | `player` |
 | `Pods` | a game server, as its login | none (this call authenticates) |
 | `PodGate` | a game server | `pod` |
 
+### `Accounts`
+
+| Method | Request | Response | Purpose |
+|---|---|---|---|
+| `Login` | `AccountLogin` | `AccountSession` | check the password, return a login ticket |
+| `Register` | `AccountRegister` | `AccountSession` | create an account. The answer holds the recovery code |
+| `Recover` | `AccountRecover` | `AccountSession` | set a new password with the recovery code. The answer holds a new code |
+| `Guest` | `GuestLogin` | `AccountSession` | a ticket for a name that belongs to no account |
+| `ChangePassword` | `ChangePasswordRequest` | `AccountSession` | needs the old password. Revokes older tickets and returns a new one |
+| `Logout` | `LogoutRequest` | `ActionResult` | revoke one login ticket |
+
 ### `Players`
 
 | Method | Request | Response | Notes |
 |---|---|---|---|
-| `Login` | `PlayerLogin` | `PlayerWelcome` | the `Mode` field selects register, login or recover ([backend](backend.md#login)) |
+| `Login` | `PlayerLogin` | `PlayerWelcome` | opens the main connection with the login ticket ([login tickets](backend.md#login-tickets)) |
 
 ### `Lobby`
 
 | Method | Request | Response | Purpose |
 |---|---|---|---|
-| `JoinRoom` | `JoinRoomRequest` | `RoomTicket` | pair, verify the ticket, return the connect token. Can fail with `NoRoomForVersion` |
+| `JoinRoom` | `JoinRoomRequest` | `RoomTicket` | find a room, return its connect token. Can fail with `NoRoomForVersion` |
 | `ListRooms` | `ListRoomsRequest` | `RoomList` | rooms with player counts and a state |
 | `Presence` | `PresenceRequest` | `OnlineList` | mark yourself online in a room, return everyone online |
-| `ChangePassword` | `ChangePasswordRequest` | `ActionResult` | needs the old password |
-| `TakeRecoveryCode` | `RecoveryCodeRequest` | `ActionResult` | `Message` holds the new recovery code once, after register or recover |
 | `GetProfile` | `ProfileRequest` | `PlayerProfile` | best steps and matches of one player |
 | `Social` | `SocialRequest` | `SocialState` | friends, requests and invitations |
 | `FriendAction` | `FriendActionRequest` | `ActionResult` | `Action`: `request`, `accept`, `decline`, `remove` or `dismiss-invite` |
@@ -56,10 +66,16 @@ Field types are the network types: `string`, `bytes`, `bool`, `u16`, `u32`, `i64
 
 | Message | Fields |
 |---|---|
-| `PlayerLogin` | `Player` string, `DeviceId` string, `Secret` bytes, `Mode` string, `Recovery` bytes |
-| `PlayerWelcome` | `Player` string, `RecoveryCode` string |
+| `AccountLogin` | `Player` string, `Password` bytes |
+| `AccountRegister` | `Player` string, `Password` bytes |
+| `AccountRecover` | `Player` string, `RecoveryCode` bytes, `NewPassword` bytes |
+| `GuestLogin` | `Player` string |
+| `AccountSession` | `Player` string, `Ticket` bytes, `RecoveryCode` string |
+| `LogoutRequest` | `Ticket` bytes |
+| `PlayerLogin` | `Ticket` bytes |
+| `PlayerWelcome` | `Player` string |
 | `JoinRoomRequest` | `RoomKey` string, `Version` string |
-| `RoomTicket` | `Address` string, `Port` u16, `Connection` bytes, `WebSocketUrl` string |
+| `RoomTicket` | `Address` string, `Port` u16, `Connection` bytes, `WebSocketUrl` string, `RoomKey` string |
 | `NoRoomForVersion` | `Version` string |
 | `ListRoomsRequest` | none |
 | `RoomInfo` | `RoomKey` string, `Players` u32, `Capacity` u32, `State` string (`open`, `waiting`, `full`) |
@@ -69,7 +85,6 @@ Field types are the network types: `string`, `bytes`, `bool`, `u16`, `u32`, `i64
 | `OnlineList` | `Players` array of `OnlinePlayer` |
 | `ActionResult` | `Ok` bool, `Message` string |
 | `ChangePasswordRequest` | `OldPassword` string, `NewPassword` string |
-| `RecoveryCodeRequest` | none |
 | `ProfileRequest` | `Player` string |
 | `PlayerProfile` | `Name` string, `BestSteps` u32, `Matches` u32, `CreatedUnix` i64 |
 | `FriendInfo` | `Name` string, `Online` bool, `Room` string, `BestSteps` u32 |
@@ -96,9 +111,9 @@ A failed call carries a status code and a message. The ones clients meet:
 | Code | When |
 |---|---|
 | `InvalidArgument` | an invalid name, a weak password, or a required field that is empty |
-| `Unauthenticated` | a wrong password or recovery code, or the Nakama session is gone and you must log in again |
+| `Unauthenticated` | a wrong password or recovery code, or the login ticket has expired or was revoked and you must log in again |
 | `ResourceExhausted` | the name is locked for 60 seconds after five wrong passwords |
-| `FailedPrecondition` | no match found in 15 seconds, a ticket was refused, or a room is already held |
-| `Unavailable` | Nakama or the directory could not be reached |
+| `FailedPrecondition` | no second player within 15 seconds, the room is full, the name is taken, or no pod runs the version of the client |
+| `Unavailable` | the database or the directory did not answer. The client can try again |
 
-`LobbyCore.Translate` maps the account errors to these codes. Any other account error, such as a name that is already taken, becomes `FailedPrecondition`.
+`Accounts/Calls.cs` maps the account errors to these codes. Any other account error, such as a name that is already taken, becomes `FailedPrecondition`.

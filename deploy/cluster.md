@@ -64,9 +64,11 @@ A pod gets its ticket key from the directory when it registers, and uses it to o
 
 | Part | How to run it |
 |---|---|
-| Directory and gateway | Build both from [fomoxa/gateway](https://github.com/fomoxa/gateway) at tag `0.2.1` with `cargo build --release -p fomoxa-directory -p fomoxa-gateway`. The binaries are in `target/release/`. The repository's README describes their settings. |
+| Directory and gateway | Build both from [fomoxa/gateway](https://github.com/fomoxa/gateway) at tag `0.2.2` with `cargo build --release -p fomoxa-directory -p fomoxa-gateway`. The binaries are in `target/release/`. The repository's README describes their settings. |
 | Backend | `dotnet run`, or the `Dockerfile` the template creates |
 | Pods | Your game's server build, a Unity player or a [console server](../console-server/overview.md); on Kubernetes, optionally as an Agones fleet, see [Agones](agones.md) |
+
+The directory keeps its rooms in memory. After a restart it learns them again from the pods, which reconnect within a second or two. Set `settle_seconds = 10` in its settings file so that it gives out no new room during that time. Otherwise a room that players are in can go to another pod. While it waits, `Allocate` and `AcquireRoom` answer `UNAVAILABLE` for a room no pod holds, so the backend and the pods must ask again. The default is 0, which does not wait.
 
 These must reach each other:
 

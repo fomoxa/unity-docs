@@ -8,11 +8,12 @@ Danh sách các bài kiểm thử của repo: mỗi bài kiểm cái gì, chạy
 |---|---|---|---|---|---|
 | 1 | [`--selftest` cụm giả](#1-selftest-of-the-mock-cluster) | tài khoản, phòng, bạn bè, lời mời, bảng điểm, kỷ lục, TLS qua fRPC thật | .NET 8 | ~30 s | không cần Docker |
 | 2 | [`--bot-test`](#2-bot-test-a-bot-climbs-the-platforms-over-real-udp) | ticket → UDP mã hoá → pod → nhảy/đáp bục → bảng điểm → kỷ lục | .NET 8 | ~40 s | gần người chơi thật nhất mà không cần Unity |
-| 3 | [`test-nakama.sh`, `test-nakama-pool.sh`](#3-the-nakama-lua-module) | module Lua: ghép cặp, ticket, chặn RPC nội bộ | Nakama (compose hoặc cụm) | ~10 s | |
-| 4 | [`test-real-backend.sh`](#4-real-backend-with-real-nakama) | backend thật + Nakama thật + pod thật: toàn bộ chức năng + `/metrics` | Docker, .NET 8 | ~2 phút | CI chạy bài này |
-| 5 | [Kiểm tra tĩnh](#5-static-checks-generated-code-yaml-shell-lua-monitoring-config) | mã sinh khớp model, YAML, shell, Lua = ConfigMap, cấu hình giám sát | tuỳ | vài giây | |
+| 3 | [Ghép cặp trên cụm đang chạy](#3-pairs-on-a-running-cluster) | ghép cặp, mỗi cặp một phòng, một mình thì không có phòng | .NET 8 và một backend đang chạy | ~20 s | |
+| 4 | [Backend thật với Postgres thật](#4-real-backend-with-a-real-postgres) | mọi chức năng của backend thật với pod thật, backend bị giết khi client đang nối, ba backend chung một cơ sở dữ liệu | Docker, .NET 8 | ~1 phút | CI chạy bài này |
+| 5 | [Kiểm tra tĩnh](#5-static-checks-generated-code-yaml-shell-monitoring-config) | mã sinh khớp model, YAML, shell, cấu hình giám sát | tuỳ | vài giây | |
 | 6 | [`test-p5.sh`](#6-test-p5-gameservers-on-kubernetes-and-agones-needs-the-unity-player) | Agones: `Ready` → `Allocated`, ghép cặp 4 client | cụm K8s + `MyGame.exe` | ~1 phút | |
 | 7 | [Kịch bản thử tay trong Unity](#7-manual-script-in-unity) | giao diện, camera, nhảy, bạn bè | Unity | 10 phút | |
+| 8 | [Sự cố](#8-failures) | backend, một node cơ sở dữ liệu hoặc directory dừng khi người chơi đang hoạt động | Docker, .NET 8, Rust cho directory | mỗi bài 1 đến 2 phút | CI chạy phần directory |
 
 > Mọi bài `--selftest`/`--bot-test` đều dựng cụm giả riêng rồi tắt, vì vậy tắt cụm giả đang chạy (Ctrl+C) trước khi chạy chúng, nếu không sẽ trùng cổng.
 
@@ -38,7 +39,8 @@ Nó làm gì: khởi động directory/backend giả + 2 pod thật, rồi một
 | Phòng | `ListRooms`, hai người cùng xin phòng "auto", `Presence` (danh sách online), phòng không tồn tại bị từ chối |
 | Bảng điểm | pod báo điểm → bảng xếp hạng đúng thứ tự → kỷ lục lưu bậc cao nhất (3, rồi 2, rồi 5 → 5) |
 | Xã hội | lời mời kết bạn đến người nhận; chấp nhận → bạn 2 chiều; mời bạn vào phòng; bạn hiện online + đang ở đâu; không mời được người chưa là bạn |
-| TLS | nối qua cổng TLS với đúng pin và gọi RPC; sai pin bị `TlsRejected` |
+| TLS | nối qua cổng TLS với đúng pin và gọi RPC được; sai pin thì ra `TlsRejected` |
+| Nối lại | client của game tự quay lại sau khi backend khởi động lại, bằng cùng vé đăng nhập; vé bị sửa, hết hạn, đã thu hồi hoặc của khoá khác đều bị từ chối; đăng xuất và đổi mật khẩu làm vé cũ hết hiệu lực |
 
 Kết quả mong đợi: các dòng `[selftest] OK ...`, kết thúc bằng:
 
@@ -47,11 +49,13 @@ Kết quả mong đợi: các dòng `[selftest] OK ...`, kết thúc bằng:
 [selftest] OK   Connect over TLS (correct pin) and call RPC (3 rooms)
 [selftest] OK   Wrong pin is rejected (TlsRejected)
 [selftest] TLS PASSED
+...
+[selftest] RECONNECT PASSED
 ```
 
 và `mã thoát: 0`. Có dòng `FAIL` → mã thoát 3.
 
-Không kiểm: UDP (xem bài 2), Nakama thật (bài 4), Unity.
+Không kiểm: UDP (xem bài 2), cơ sở dữ liệu thật (bài 4), Unity.
 
 ## 2. Bot test: bot leo bục qua UDP thật <a href="#2-bot-test-a-bot-climbs-the-platforms-over-real-udp" id="2-bot-test-a-bot-climbs-the-platforms-over-real-udp"></a>
 
@@ -83,80 +87,56 @@ Kết quả mong đợi:
 
 `steps` là bục cao nhất bot tới được trong 18 bục. Số này khác nhau giữa các lần chạy vì bot đơn giản; ngưỡng kiểm là ≥ 3.
 
-## 3. Module Lua của Nakama <a href="#3-the-nakama-lua-module" id="3-the-nakama-lua-module"></a>
-
-Cần một Nakama có module `deploy/nakama/modules/main.lua`. Hai cách:
+## 3. Ghép cặp trên cụm đang chạy <a href="#3-pairs-on-a-running-cluster" id="3-pairs-on-a-running-cluster"></a>
 
 ```bash
-# (a) Nakama and Postgres from docker compose (no Kubernetes)
-docker compose -f deploy/compose.yaml up -d
-until curl -fsS http://127.0.0.1:7350/healthcheck >/dev/null; do sleep 2; done
-
-ALLOW_COMPOSE=1 ./scripts/test-nakama.sh
-ALLOW_COMPOSE=1 ./scripts/test-nakama-pool.sh
-
-docker compose -f deploy/compose.yaml down -v
+./scripts/test-pairs.sh                          # the backend at 127.0.0.1:9600, two pairs
+./scripts/test-pairs.sh 203.0.113.42:9600 10     # another backend, ten pairs
 ```
+
+Script chạy được với mọi backend đang chạy: cụm k3d, hoặc `scripts\start-cluster.ps1` trên Windows. Các khách xin `auto` cùng một lúc và phải vào các phòng hai người, còn khách đi một mình thì không được phòng. [03, Bước 12](deploy/07-test-matchmaking.md#step-12-test-the-matchmaking) có kết quả mẫu và log của backend.
+
+Bản PowerShell: `scripts\test-pairs.ps1`.
+
+## 4. Backend thật với Postgres thật <a href="#4-real-backend-with-a-real-postgres" id="4-real-backend-with-a-real-postgres"></a>
+
+Mục tiêu: chạy đúng mã backend mà cụm thật dùng với một Postgres thật, và các pod thật gửi báo cáo. Chỉ directory là giả. Script có ba phần: selftest, một backend bị giết khi client đang đăng nhập, và ba backend chung một cơ sở dữ liệu trong lúc 60 người tìm trận cùng lúc.
 
 ```bash
-# (b) Nakama in the k3d cluster (the scripts read its own keys from the fomoxa-nakama secret)
-./scripts/test-nakama.sh
-./scripts/test-nakama-pool.sh
+./scripts/test-real-backend.sh
 ```
 
-Ý nghĩa của `ALLOW_COMPOSE=1`: script từ chối chạy nếu cổng 7350 đang do `docker compose` giữ (để bạn không vô tình test nhầm Nakama của compose khi tưởng đang test cụm). Đặt biến này để xác nhận bạn *cố ý*.
+Nếu chưa có Postgres nào chạy, script tự bật một bản riêng trong Docker rồi xoá nó khi xong.
 
-Các bước script làm (bung ra thành `curl` tay ở [03, Bước 12](deploy/07-test-nakama.md#step-12-test-nakama-with-curl)): đăng nhập 2 device → `reset_match` → ana `find_match` (`waiting`) → bo `find_match` (`matched` + ticket) → ana `poll_match` → backend `verify_ticket` (đúng người `ok:true`, người lạ `ok:false`).
-Bài `pool` cho 4 người vào "auto": cặp 1 vào một phòng, cặp 2 vào phòng khác.
-
-Kết quả mong đợi:
-
-```
-OK: 2 clients matched into the correct room, tickets are valid, outside users are blocked!
-...
-Proof of success: Pair 1 (arena:1) and Pair 2 (arena:2) received two different rooms from the pool!
-
-Both tickets verified successfully!
-=== MATCHMAKING POOL CHECK PASSED ===
-```
-
-Bản PowerShell: `scripts\test-nakama.ps1`, `scripts\test-nakama-pool.ps1`.
-
-## 4. Backend thật + Nakama thật <a href="#4-real-backend-with-real-nakama" id="4-real-backend-with-real-nakama"></a>
-
-Mục tiêu: chạy đúng mã backend của cụm thật, nối vào Nakama thật (tài khoản/hồ sơ/bạn bè lưu trong Nakama storage qua RPC Lua `kv_get`/`kv_put`; ghép cặp qua Nakama), với pod thật cấp ticket. Chỉ directory được giả.
-
-Hoặc chạy gọn (làm trọn các bước dưới): `./scripts/test-real-backend.sh`
-
-Lệnh tay:
+Lệnh tay cho phần đầu:
 
 ```bash
 cd ~/fomoxa-infra-demo
 WORK=$PWD/.mock/real-test && mkdir -p "$WORK"
 
-# 1) Nakama and Postgres (if not already running)
-docker compose -f deploy/compose.yaml up -d
-until curl -fsS http://127.0.0.1:7350/healthcheck >/dev/null; do sleep 2; done
+# 1) Postgres (if not already running)
+docker compose -f deploy/compose.yaml up -d --wait
 
 # 2) Build the backend, game server and mock cluster
 dotnet publish MyGame.Backend/MyGame.Backend/MyGame.Backend.csproj -c Release -p:FomoxaGenerate=false -o "$WORK/backend"
 dotnet publish "MyGame/Server~/MyGame.Server.csproj" -c Release -o "$WORK/server"
 dotnet publish tools/MockCluster/MockCluster.csproj -c Release -o "$WORK/mock"
 
-# 3) Keys: a random directory.key; pod.key is 32 zero bytes (the selftest logs in to the pod port with it)
+# 3) Keys: pod.key is 32 zero bytes (the selftest logs in to the pod port with it)
 head -c 32 /dev/urandom > "$WORK/directory.key"
+head -c 32 /dev/urandom > "$WORK/ticket.key"
 head -c 32 /dev/zero    > "$WORK/pod.key"
 
-# 4) The REAL backend pointing at the real Nakama (in the background)
+# 4) The REAL backend (in the background). It finds the Postgres of compose.yaml by itself
 Fomoxa__Directory__Address=127.0.0.1:9500 \
 Fomoxa__Directory__Key__File="$WORK/directory.key" \
 Fomoxa__Pods__Key__File="$WORK/pod.key" \
+Fomoxa__Tickets__Key__File="$WORK/ticket.key" \
 Fomoxa__Players__WebSocket="" \
-Fomoxa__Nakama__Url=http://127.0.0.1:7350 \
 Fomoxa__Metrics__Listen=127.0.0.1:9610 \
     dotnet "$WORK/backend/MyGame.Backend.dll" > "$WORK/backend.log" 2>&1 &
 BACKEND_PID=$!
-sleep 6
+until grep -q "\[Database\] ready" "$WORK/backend.log"; do sleep 1; done
 
 # 5) The mock cluster acts ONLY as directory and pods (its own mock backend moves to another port) and runs the selftest against the real backend
 dotnet "$WORK/mock/MockCluster.dll" \
@@ -165,44 +145,45 @@ dotnet "$WORK/mock/MockCluster.dll" \
     --selftest-target=9600,9602 --selftest
 
 # 6) Look at the real backend's metrics, then clean up
-curl -s http://127.0.0.1:9610/metrics | grep -E '^fomoxa_(logins_total|joins_total|online_players|score_reports_total)'
+curl -s http://127.0.0.1:9610/metrics | grep -E '^fomoxa_(logins_total|joins_total|online_players|database)'
 kill $BACKEND_PID
 docker compose -f deploy/compose.yaml down -v
 ```
 
-Giải thích các tham số quan trọng:
-- `-p:FomoxaGenerate=false`: bỏ bước chạy `fomoxac` lúc build, dùng mã sinh sẵn đã commit (CI kiểm riêng bằng `--check`).
-- `Fomoxa__X__Y=...` là cách đặt cấu hình `X:Y` của .NET bằng biến môi trường (`__` thay cho `:`). `Fomoxa__Nakama__Url` bật chế độ Nakama của backend.
-- `--selftest-target=9600,9602`: chạy selftest vào backend ngoài (cổng người chơi 9600, cổng pod 9602) thay vì backend giả.
-- Tên người chơi trong selftest có hậu tố ngẫu nhiên (`st1a2b3c`...) vì tài khoản được lưu lâu dài trong Nakama, chạy lại không bị "tên đã có người dùng".
+Các tham số:
 
-Kết quả mong đợi:
+- `-p:FomoxaGenerate=false` bỏ qua việc chạy `fomoxac` khi build và dùng mã sinh đã commit. CI kiểm phần đó riêng bằng `--check`.
+- `Fomoxa__X__Y=...` là cách biến môi trường đặt cấu hình .NET `X:Y` (`__` thay cho `:`).
+- `--selftest-target=9600,9602` chạy selftest với backend bên ngoài (người chơi ở 9600, pod ở 9602) thay cho backend giả.
+- Tên người chơi trong selftest có đuôi ngẫu nhiên (`st1a2b3c`...), vì tài khoản nằm lại trong cơ sở dữ liệu. Chạy lại không bị lỗi "tên đã có người dùng".
+
+Kết quả mong đợi của script, rút gọn:
 
 ```
-[selftest] OK   Registration returns a recovery code (XNM7-NS5F-GBBC-QZV3)
-[selftest] OK   Recovery with the correct code
-[selftest] OK   ListRooms (auto[0/2] open, arena:1[0/2] open, arena:2[0/2] open, arena:3[0/2] open, arena:4[0/2] open)
-[selftest] OK   JoinRoom auto (2 players) -> 127.0.0.1:7780 / 127.0.0.1:7780 (via real Nakama)
-[selftest] OK   Both matched to the same pod
-[selftest] OK   JoinRoom non-existent room is rejected
-[selftest] OK   Scoreboard ranking (st8822e8:3/3, guestx:1/0)
-[selftest] OK   Best record stores the highest step count (best=5, matches=1)
-[selftest] OK   Friend request reaches the recipient
+=== 1. Self test against the real backend ===
+[selftest] OK   Registration returns a recovery code (PTA7-MHW9-GPL7-N2KW)
+[selftest] OK   ListRooms (auto[0/2] open, arena:1[0/16] open, arena:2[0/16] open, arena:3[0/16] open, arena:4[0/16] open)
+[selftest] OK   JoinRoom auto (2 players) -> 127.0.0.1:7778 / 127.0.0.1:7778 (paired by the real backend)
+[selftest] OK   Both matched to the same room (arena:1)
 [selftest] ALL PASSED
-=== backend /metrics ===
-fomoxa_joins_total{result="ok"} 2
 fomoxa_logins_total{mode="login",result="ok"} 6
-fomoxa_logins_total{mode="login",result="fail"} 10
-fomoxa_logins_total{mode="register",result="ok"} 3
-fomoxa_score_reports_total 3
-fomoxa_online_players 2
+fomoxa_database_up 1
+=== 2. Killing the backend while a client is logged in ===
+[selftest] OK   The client notices that the backend is gone
+[selftest] OK   The client reconnects by itself (5.5 s without a backend)
+[selftest] OK   It is the same player, without a password
+=== 3. Three backends on one database ===
+[lobby] OK   Players on different backends see each other
+[lobby] OK   An invite reaches a friend on another backend
+[lobby] OK   60 players searching at once are all matched
+[lobby] OK   Every match has two players and a room of its own (30 rooms)
+[lobby] ALL PASSED
+=== ALL PASSED ===
 ```
 
-Nếu bước 6 báo `Connection refused` ngay lúc đầu selftest: backend chưa kịp lên, tăng `sleep 6`.
+Không bao phủ: Kubernetes, Agones, gateway, `public_address`, UDP qua k3d.
 
-Không kiểm: Kubernetes, Agones, gateway, `public_address`, UDP qua k3d.
-
-## 5. Kiểm tra tĩnh: mã sinh, YAML, shell, Lua, cấu hình giám sát <a href="#5-static-checks-generated-code-yaml-shell-lua-monitoring-config" id="5-static-checks-generated-code-yaml-shell-lua-monitoring-config"></a>
+## 5. Kiểm tra tĩnh: mã sinh, YAML, shell, cấu hình giám sát <a href="#5-static-checks-generated-code-yaml-shell-monitoring-config" id="5-static-checks-generated-code-yaml-shell-monitoring-config"></a>
 
 ```bash
 # Is the committed generated code still in step with the models? (non-zero exit if stale)
@@ -216,24 +197,18 @@ for f in scripts/*.sh; do bash -n "$f" && echo "ok $f"; done
 # Every Kubernetes manifest is valid YAML
 python3 - <<'PY'
 import glob, yaml
-for f in sorted(glob.glob("deploy/k8s/*.yaml") + glob.glob("deploy/monitoring/*.yaml")):
+for f in sorted(glob.glob("deploy/k8s*/*.yaml") + glob.glob("deploy/monitoring/*.yaml")):
     docs = [d for d in yaml.safe_load_all(open(f)) if d]
     print("ok", f, len(docs), "doc")
 PY
 
-# main.lua must be IDENTICAL to the copy embedded in nakama.yaml's ConfigMap
-python3 - <<'PY'
-import yaml
-docs = list(yaml.safe_load_all(open("deploy/k8s/nakama.yaml")))
-lua = [d for d in docs if d and d.get("kind") == "ConfigMap"][0]["data"]["main.lua"]
-assert lua.strip() == open("deploy/nakama/modules/main.lua").read().strip(), "main.lua differs from the ConfigMap"
-print("main.lua == ConfigMap: ok")
-PY
+# The three-node setup renders
+kubectl kustomize --load-restrictor LoadRestrictionsNone deploy/k8s-ha > /dev/null && echo "ok deploy/k8s-ha"
 ```
 
-Ý nghĩa: `main.lua` tồn tại ở hai nơi (file cho docker compose và bản nhúng trong ConfigMap cho K8s). Sửa một nơi mà quên nơi kia là lỗi hay gặp, bài kiểm này bắt nó. Lệnh `promtool`/`amtool` kiểm cấu hình giám sát: xem [05, mục Giám sát](operations/04-monitoring.md#104-built-in-alerts).
+`promtool` và `amtool` kiểm cấu hình giám sát: xem [05, mục Giám sát](operations/04-monitoring.md#104-built-in-alerts).
 
-Kết quả mong đợi: `fomoxac: up to date` hai lần; `ok scripts/...`; `main.lua == ConfigMap: ok`.
+Kết quả mong đợi: `fomoxac: up to date` hai lần; `ok scripts/...`; `ok deploy/k8s-ha`.
 
 ## 6. `test-p5`: GameServer trên K8s + Agones (cần Unity Player) <a href="#6-test-p5-gameservers-on-kubernetes-and-agones-needs-the-unity-player" id="6-test-p5-gameservers-on-kubernetes-and-agones-needs-the-unity-player"></a>
 
@@ -267,6 +242,19 @@ Chạy một lần sau mỗi thay đổi lớn ở client (backend: cụm giả 
 | 12 | Hai client, kết bạn nhau, mời vào phòng | lời mời hiện ở thẻ Bạn bè của người kia; "Tham gia" đưa họ vào phòng |
 | 13 | "Thoát phòng" | về sảnh, vẫn đăng nhập; kỷ lục trong hồ sơ cập nhật |
 
+## 8. Sự cố <a href="#8-failures" id="8-failures"></a>
+
+```bash
+./scripts/test-ha.sh                   # a backend and a database node are killed while 40 players search
+./scripts/test-directory-restart.sh    # the directory restarts while players join an occupied room
+```
+
+`test-ha.sh` bật ba node YugabyteDB trong Docker (khoảng 3 GB bộ nhớ) và ba backend trên máy bạn. 40 client dùng đúng phần tự nối lại của game để tìm trận, đồng thời có tài khoản được đăng ký và điểm được báo. Script giết một backend, bật lại, rồi giết node cơ sở dữ liệu đang giữ các bảng. Cuối cùng nó kiểm: không ai phải gõ lại mật khẩu, mọi lượt tìm đều có trận, không trận nào quá hai người, mọi tài khoản đã báo thành công vẫn còn, và không trận nào bị đếm hai lần.
+
+`test-directory-restart.sh` cần directory thật, nên nó build `gateway/` bằng Rust. Nó giết directory và giữ chân pod đang có `arena:1`, để pod khác đăng ký trước. Người chơi vẫn phải được đưa tới pod đang giữ phòng. Chạy với `SETTLE=0` để thấy chuyện gì xảy ra khi không có khoảng chờ.
+
+[Tính sẵn sàng cao](deploy/high-availability.md) giải thích các bài này chứng minh được gì và không chứng minh được gì.
+
 ## Ánh xạ sang CI (GitHub Actions) <a href="#how-this-maps-to-ci-github-actions" id="how-this-maps-to-ci-github-actions"></a>
 
 File `.github/workflows/ci.yml` chạy tự động trên mỗi push/PR:
@@ -274,7 +262,8 @@ File `.github/workflows/ci.yml` chạy tự động trên mỗi push/PR:
 | Job | Bước | Bài ở trên |
 |---|---|---|
 | `build-and-selftest` | `fomoxac generate --check` (2 cây), build backend, build game server, `--selftest`, `--bot-test` | 1, 2, 5 |
-| `real-backend` | `./scripts/test-real-backend.sh`, rồi `test-nakama.sh` + `test-nakama-pool.sh` với compose | 3, 4 |
-| `lint-scripts-and-manifests` | `bash -n`, YAML hợp lệ, `promtool`/`amtool`, `main.lua` = ConfigMap | 5 |
+| `real-backend` | `./scripts/test-real-backend.sh` | 4 |
+| `directory-restart` | `./scripts/test-directory-restart.sh` | 8 |
+| `lint-scripts-and-manifests` | `bash -n`, YAML hợp lệ, `deploy/k8s-ha` dựng được, `promtool`/`amtool` | 5 |
 
 Chạy lại cục bộ đúng như CI: các lệnh ở các mục 1-5 là chính nội dung các bước đó.

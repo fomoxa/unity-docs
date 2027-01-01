@@ -10,7 +10,7 @@ Trang [Giao diện RPC](rpc-api.md) liệt kê các dịch vụ và message đan
 
 | Bên gọi | Bên được gọi | Cổng | Dịch vụ | Kết nối trong mã |
 |---|---|---|---|---|
-| Client Unity | backend | TCP 9600, hoặc WebSocket 9601 | `Players`, `Lobby` | `RoomJoiner` |
+| Client Unity | backend | TCP 9600, hoặc WebSocket 9601 | `Accounts`, `Players`, `Lobby` | `BackendLink` |
 | Game server | backend | TCP 9602 | `Pods`, `PodGate` | `BackendReporter` |
 | Backend | directory | TCP 9500 | `Directory` | `DirectoryLink` |
 | Game server | directory | TCP 9500 | `Directory` | `DirectoryPod` trong `com.fomoxa.rpc` |
@@ -74,12 +74,12 @@ return RpcConnection.Connect(address, NetSchema.Build(), PodGateClient.Declare(P
 - Registry liệt kê mọi dịch vụ mà kết nối này gọi. `Registry()` bắt đầu danh sách và `Declare` thêm một dịch vụ vào đó.
 - `Credential` chỉ định phương thức đăng nhập và request của nó. Kết nối gửi nó ngay sau handshake.
 
-Trong Unity, `connection.Tick` phải chạy mỗi frame, như `RoomJoiner.Update` đang làm. Lời gọi đang `await` hoàn tất bên trong `Tick`, trên main thread, nên không có `Tick` thì nó không bao giờ hoàn tất. `RoomJoiner.LoginCore` chờ `connection.Opened` rồi mới gọi.
+Trong Unity, `connection.Tick` phải chạy mỗi frame, như `RoomJoiner.Update` đang làm. Lời gọi đang `await` hoàn tất bên trong `Tick`, trên main thread, nên không có `Tick` thì nó không bao giờ hoàn tất. `BackendLink` chờ `connection.Opened` rồi mới gọi.
 
-Mặc định kết nối không thử lại lời gọi. Sau khi kết nối rớt, `IsOpen` là false và các lời gọi thất bại với `UNAVAILABLE`. Mã của demo xử lý việc này ở ba chỗ: `BackendReporter` kết nối lại ở vòng kế tiếp, `DirectoryLink` mở kết nối mới và gọi lại một lần, còn `RoomJoiner.JoinWithRetry` thử `JoinRoom` tối đa ba lần.
+Mặc định kết nối không thử lại lời gọi. Sau khi kết nối rớt, `IsOpen` là false và các lời gọi thất bại với `UNAVAILABLE`. Mã của demo xử lý việc này ở bốn chỗ: `BackendLink` nối lại bằng vé đăng nhập, `BackendReporter` kết nối lại ở vòng kế tiếp, `DirectoryLink` hỏi lại trong tối đa 14 giây, còn `RoomJoiner.JoinWithRetry` thử `JoinRoom` tối đa ba lần.
 
 {% hint style="warning" %}
-Lời gọi đăng nhập mang mật khẩu của người chơi, và trên cổng 9600 nó đi không mã hoá. Ra ngoài mạng nội bộ của bạn, hãy kết nối qua TLS ở cổng 9643 ([đường đi của lưu lượng và TLS](../deploy/traffic-and-tls.md)).
+`Accounts.Login` mang mật khẩu của người chơi, và mọi kết nối sau đó mang vé đăng nhập. Trên cổng 9600 cả hai đi không mã hoá. Ra ngoài mạng nội bộ của bạn, hãy kết nối qua TLS ở cổng 9643 ([đường đi của lưu lượng và TLS](../deploy/traffic-and-tls.md)).
 {% endhint %}
 
 ## Đăng nhập và kiểm role <a href="#log-in-and-check-roles" id="log-in-and-check-roles"></a>
@@ -97,10 +97,12 @@ return (new Identity(Roles.Pod, new[] { Roles.Pod }), new FRpcVoid());
 
 `Backend.cs` gắn nó vào server bằng `.Authenticate(new PodKeys(settings.PodKey))`. Mọi lời gọi sau đó trên kết nối đều mang danh tính này, và handler đọc nó từ `context.Session.Principal`.
 
+Authenticator chạy trên luồng của kết nối, nên nó không được chờ cơ sở dữ liệu. Vì vậy người chơi đăng nhập theo hai bước: `Accounts.Login` là phương thức thường, được phép chờ, còn authenticator `TicketGate` chỉ kiểm chữ ký của vé mà `Accounts.Login` trả về. Phương thức cho phép bên gọi chưa có danh tính được khai bằng `Exempting`, như `PlayersPort` trong `AccountDesk.cs` làm với bốn cách đăng nhập.
+
 | Tình huống | Bên gọi nhận được |
 |---|---|
-| Đăng nhập bị từ chối, ví dụ sai mật khẩu | `ConnectException` lúc kết nối, lý do nằm trong `.Status` |
-| Kết nối không gửi `Credential` | `RpcException` với `UNAUTHENTICATED` ở lời gọi đầu tiên |
+| Đăng nhập bị từ chối, ví dụ vì vé đã hết hạn | `ConnectException` lúc kết nối, lý do nằm trong `.Status` |
+| Kết nối không gửi `Credential` | `RpcException` với `UNAUTHENTICATED` ở lời gọi đầu tiên, trừ khi phương thức được miễn |
 | Danh tính thiếu role trong `Requires` | `RpcException` với `PERMISSION_DENIED` |
 | Không có gì nghe ở địa chỉ đó | `ConnectException` sau `ConnectOptions.Timeout` (mặc định 5 giây), và `.Status` là null |
 
@@ -145,7 +147,7 @@ Lời gọi hết thời gian sẽ kết thúc với `DEADLINE_EXCEEDED`.
 
 Chọn deadline theo việc mà lời gọi làm. `RoomJoiner` cho `JoinRoom` 30 giây vì backend có thể chờ ghép trận 15 giây. Server cũng giới hạn mỗi handler unary ở 30 giây.
 
-Handler trả về giá trị thường chạy trên vòng lặp của kết nối, và các lời gọi sau từ kết nối đó phải chờ nó. Trên backend giả, handler thường ngủ 1,5 giây làm lời gọi kế tiếp trên cùng kết nối chậm 1,5 giây, còn lời gọi từ kết nối khác trả lời trong 1 ms. Với handler `Task` dùng `await` chờ cùng khoảng đó, lời gọi kế tiếp trên kết nối đó cũng trả lời trong 1 ms. Hãy trả về `Task` cho mọi việc phải chờ Nakama, directory hoặc file, như `JoinRoom` và `ListRooms`. Giá trị thường phù hợp với việc nhanh như `Presence`.
+Handler trả về giá trị thường chạy trên vòng lặp của kết nối, và các lời gọi sau từ kết nối đó phải chờ nó. Trên backend giả, handler thường ngủ 1,5 giây làm lời gọi kế tiếp trên cùng kết nối chậm 1,5 giây, còn lời gọi từ kết nối khác trả lời trong 1 ms. Với handler `Task` dùng `await` chờ cùng khoảng đó, lời gọi kế tiếp trên kết nối đó cũng trả lời trong 1 ms. Hãy trả về `Task` cho mọi việc phải chờ cơ sở dữ liệu, directory hoặc file, như mọi phương thức của `Lobby`. Giá trị thường phù hợp với việc chỉ chạm bộ nhớ.
 
 ## Các option trên phương thức <a href="#options-on-a-method" id="options-on-a-method"></a>
 

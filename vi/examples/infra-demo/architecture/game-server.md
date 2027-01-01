@@ -1,6 +1,6 @@
 # Game server (pod)
 
-Lên đầu tài liệu: [trang chủ tài liệu](../README.md) · Trước: [nakama-module.md](nakama-module.md) · Tiếp: [client-code.md](client-code.md)
+Lên đầu tài liệu: [trang chủ tài liệu](../README.md) · Trước: [database-and-matchmaking.md](database-and-matchmaking.md) · Tiếp: [client-code.md](client-code.md)
 
 Game server là một chương trình console .NET trong `MyGame/Server~/`. Nó thay cho `MyGame.exe -pod`, nên chạy được trong container mà không cần Unity. Trong cụm, mỗi pod là một `GameServer` của Agones giữ đúng một phòng. Image được build từ `deploy/Dockerfile.server`.
 
@@ -23,7 +23,7 @@ Mã mô phỏng không nằm ở đây. `Player.cs` và `Models/Course.cs` ở `
 2. Kết nối tới sidecar Agones. Ngoài Kubernetes bước này bị bỏ qua và mọi lệnh Agones không làm gì (`[Agones] disabled (local dev no-op)`).
 3. Đăng ký với directory bằng khoá `pod`, gửi tên pod, địa chỉ, cổng, phiên bản và vùng. Directory trả về khoá ticket.
 4. Mở listener UDP mã hoá ở cổng pod (7778 trong cụm). Nếu khoá ticket đổi về sau, listener khởi động lại với khoá mới.
-5. Giữ một phòng. Trong cụm `FOMOXA_CLAIM_ONE=true`, nên pod thử lần lượt các phòng trong `FOMOXA_ROOM` (`arena:1` đến `arena:16`) cho tới khi directory cấp một phòng. Phòng đã có pod khác giữ thì lỗi `FAILED_PRECONDITION`, pod thử phòng kế, rồi đợi 2 giây và thử lại.
+5. Giữ một phòng. Trong cụm `FOMOXA_CLAIM_ONE=true`, nên pod thử lần lượt các phòng trong `FOMOXA_ROOM` (`arena:1` đến `arena:16`) cho tới khi directory cấp một phòng. Phòng đã có pod khác giữ thì lỗi `FAILED_PRECONDITION`, pod thử phòng kế, rồi đợi 2 giây và thử lại. Trong vài giây đầu sau khi directory khởi động, mọi lần xin phòng đều lỗi `UNAVAILABLE`, vì directory chờ các pod đang giữ phòng trước ([khoảng chờ](../deploy/high-availability.md#the-directory)).
 6. Chạy server bằng [`ServerRunner`](../../../console-server/runtime.md#serverrunner), tắt `Listen` và `StopOnSignal`: pod tự mở listener ở bước 4 và tự xả kết nối khi nhận `SIGTERM`. Một handler của `TimeManager.OnTick` chụp điểm mỗi giây, gửi nhịp health cho Agones mỗi 2 giây và, khi có `--trace`, in vị trí mỗi 2 giây. Reporter gửi backend và endpoint metrics chạy song song.
 
 Các dòng log cần tìm là `registered`, `listening on udp`, `claimed room from pool`, và `holding room ... (state stays Ready until first player)`.

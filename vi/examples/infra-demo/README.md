@@ -1,8 +1,8 @@
 # Infra demo
 
-[fomoxa/fomoxa-infra-demo](https://github.com/fomoxa/fomoxa-infra-demo) là một game nhiều người chơi nhỏ chạy trên mọi phần của một cụm Fomoxa: client Unity, game server build thành console server .NET, directory và gateway, backend của game, Nakama để ghép trận và giữ tài khoản, và Agones trên Kubernetes. Các trang này dẫn bạn từ một máy trắng tới lúc game chạy. Mỗi bước là một lệnh shell copy-paste được, và bạn không cần biết Kubernetes từ trước.
+[fomoxa/fomoxa-infra-demo](https://github.com/fomoxa/fomoxa-infra-demo) là một game nhiều người chơi nhỏ chạy trên mọi phần của một cụm Fomoxa: client Unity, game server build thành console server .NET, directory và gateway, backend của game giữ tài khoản và ghép trận trong Postgres, và Agones trên Kubernetes. Các trang này dẫn bạn từ một máy trắng tới lúc game chạy. Mỗi bước là một lệnh shell copy-paste được, và bạn không cần biết Kubernetes từ trước.
 
-[Cụm server](../../deploy/cluster.md), [Backend của game](../../deploy/backend.md) và [Agones](../../deploy/agones.md) giải thích từng phần riêng. Ví dụ này chạy chúng cùng nhau, từ script và manifest của một repo. Repo dùng `com.fomoxa.networking` 0.12.1, `com.fomoxa.rpc` 0.1.18 và gateway ở tag `0.2.1`.
+[Cụm server](../../deploy/cluster.md), [Backend của game](../../deploy/backend.md) và [Agones](../../deploy/agones.md) giải thích từng phần riêng. Ví dụ này chạy chúng cùng nhau, từ script và manifest của một repo. Repo dùng `com.fomoxa.networking` 0.12.1, `com.fomoxa.rpc` 0.1.18 và gateway ở tag `0.2.2`.
 
 ## Hệ thống gồm những gì <a href="#what-the-system-contains" id="what-the-system-contains"></a>
 
@@ -14,11 +14,10 @@
  |     +- cluster "fomoxa"                                                     |
  |        +- namespace agones-system   Agones (controls game servers)          |
  |        +- namespace fomoxa                                                  |
- |           +- postgres      Nakama's database                                |
- |           +- nakama        matchmaking, plus accounts/profiles/friends      |
+ |           +- postgres      accounts, lobby and matchmaking of the backend   |
  |           +- directory     knows which pod holds which room, issues tickets |
  |           +- gateway       the only UDP entry point for game servers        |
- |           +- backend       login, room list, join requests                  |
+ |           +- backend       login, lobby, matchmaking                        |
  |           +- game-server   Agones Fleet: the pods that run the game         |
  +-----------------------------------------------------------------------------+
         ^  TCP 9600 (backend)                      ^  UDP 7777 (gateway)
@@ -33,20 +32,14 @@ Client chỉ nhìn thấy đúng hai cổng:
 | `9600` | TCP | `backend` | đăng nhập, danh sách phòng, xin vào phòng (fRPC) |
 | `7777` | UDP | `gateway` | chơi game; gateway chuyển tiếp tới đúng `game-server` |
 
-Mọi thứ còn lại (postgres, nakama, directory, game-server) nằm trong cluster, client không nối trực tiếp.
-Ngoại lệ có chủ đích:
-
-| Cổng | Khi nào mở | Ghi chú |
-|---|---|---|
-| `9643` TCP | tuỳ chọn | cùng việc với 9600 nhưng được mã hoá TLS (proxy `tls-proxy`). Môi trường thật nên dùng cổng này thay 9600. |
-| `7350` TCP | chỉ để chạy script test | Nakama API. Client thật không dùng. |
+Mọi thứ còn lại (postgres, directory, game server) nằm trong cluster. Cổng TCP 9643 cũng mở: nó làm cùng việc với 9600 nhưng mã hoá bằng TLS qua `tls-proxy`. Ra ngoài mạng của bạn thì dùng cổng này.
 
 ### Luồng một lần vào game <a href="#one-trip-into-a-game" id="one-trip-into-a-game"></a>
 
 ```
 1. Client --TCP 9600--> backend      log in (name + password), get the room list
 2. Client --TCP 9600--> backend      "let me into arena:1"
-3.          backend --> nakama        pair two players, receive the assigned room
+3.          backend --> postgres      pair two players and choose their room
 4.          backend --> directory     "issue a ticket for arena:1"
 5.          directory returns the ticket and public_address (the GATEWAY address, not the pod's)
 6. Client --UDP 7777--> gateway --> the game server that holds arena:1   (the pod checks the ticket)
@@ -72,6 +65,7 @@ Cổng của máy bạn được đưa vào cluster qua một container "load ba
 | Gặp lỗi | [07: Xử lý sự cố](troubleshooting.md) |
 | Tra cứu cổng, secrets, biến môi trường, script làm gì | [08: Tham khảo](reference.md) |
 | Hiểu các thành phần và mã nguồn khớp nhau thế nào, hoặc sửa chúng | [Kiến trúc](architecture/overview.md) |
+| Chạy ba backend trên ba node cơ sở dữ liệu, rồi làm hỏng một thứ | [Tính sẵn sàng cao](deploy/high-availability.md) |
 | Gọi một RPC có sẵn hoặc thêm RPC mới | [Dùng fRPC](architecture/using-frpc.md), [Thêm một phương thức fRPC](architecture/frpc-add-a-method.md) |
 
 Người mới nên đọc 01, 02 (thấy game chạy), 03 (cụm thật), 04, 05.
@@ -90,11 +84,12 @@ Mỗi bước có cùng một khuôn: mục tiêu, lệnh, lệnh làm gì và v
 ```
 fomoxa-infra-demo/
 +- deploy/
-|  +- k8s/                 Kubernetes manifests (postgres, nakama, directory, gateway, backend, tls-proxy, fleet, ...)
+|  +- k8s/                 Kubernetes manifests (postgres, directory, gateway, backend, tls-proxy, fleet, ...)
 |  +- monitoring/          Prometheus, Alertmanager, Grafana, Loki, Promtail
-|  +- nakama/modules/      main.lua, the Nakama module for matchmaking and the key-value store
+|  +- k8s-ha/              three backends and three YugabyteDB nodes, used with HA=1
 |  +- Dockerfile.{server,directory,gateway}
-|  +- compose.yaml         Nakama + Postgres for local development (no Kubernetes)
+|  +- compose.yaml         Postgres for the backend without Kubernetes
+|  +- compose.ha.yaml      three YugabyteDB nodes for scripts/test-ha.sh
 |  +- secrets/             generated, never committed: keys and certificates
 +- MyGame/                 Unity project (client) and Server~/ (console game server, .NET 8)
 +- MyGame.Backend/         .NET backend (login, rooms, accounts, friends)

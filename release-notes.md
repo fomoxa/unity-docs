@@ -1,5 +1,29 @@
 # Release notes
 
+## Companion releases after 0.14.0
+
+`com.fomoxa.networking` stays at 0.14.0. These parts have a new version:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.rpc` | 0.1.24; needs `com.fomoxa.networking` 0.14.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.24` |
+| `Fomoxa.Backend.Templates` | 0.1.3 | `dotnet new install Fomoxa.Backend.Templates::0.1.3` |
+| Directory and gateway | tag `0.2.2`, source only | `https://github.com/fomoxa/gateway` |
+
+### Upgrading
+
+Nothing in your code changes, and old and new versions can talk to each other.
+
+A backend you already made from the template keeps its copy of fRPC. To update it, copy `fomoxa-rpc/Fomoxa.Rpc/Context.cs` and `fomoxa-rpc/Fomoxa.Rpc/RpcCore.cs` from a backend made with 0.1.3.
+
+### Added
+
+- The directory has a setting `settle_seconds`. For that long after a start it gives out no new room, so the pods can register again and name the rooms they hold. Without it, a directory that restarted could send players to another pod while their room was occupied. The default is 0, which keeps the old behaviour. See [running the parts](deploy/cluster.md#running-the-parts).
+
+### Fixed
+
+- A connection whose handler waited for a `Task` woke up 5,000 times a second to look at it. That did not matter for short calls, but a call that waits for a match can take seconds. In a test with 300 players searching at once on three backends, half of them now wait less than 0.4 seconds, down from 3.7, and a backend uses about a seventh of the CPU time. This concerns servers made with `RpcServer`. Unity clients and pods run fRPC from their own loop and did not have the problem.
+
 ## 0.14.0
 
 This release ships these parts together:

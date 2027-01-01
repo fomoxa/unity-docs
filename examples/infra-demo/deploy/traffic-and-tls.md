@@ -1,6 +1,6 @@
 # Traffic path and where TLS is configured
 
-Top of this document: [03-DEPLOY-KUBERNETES](README.md) · Previous: [manifest-walkthrough.md](manifest-walkthrough.md)
+Top of this document: [03-DEPLOY-KUBERNETES](README.md) · Previous: [manifest-walkthrough.md](manifest-walkthrough.md) · Next: [high-availability.md](high-availability.md)
 
 This page answers one question: what sits in front of the backend, and which component handles TLS. In this repository the answer is a small nginx proxy called `tls-proxy`, plus the Kubernetes `LoadBalancer` Services that expose it. The backend itself speaks plain TCP and knows nothing about certificates.
 
@@ -24,8 +24,8 @@ There are three layers, from outside to inside:
 
 | Layer | What it is | Configured in |
 |---|---|---|
-| 1. Port mapping on your machine | the k3d load balancer container `k3d-fomoxa-serverlb` maps host ports 7777/udp, 9600, 9643 and 7350 into the cluster | `k3d cluster create ... --port ...` ([step 5](03-cluster-and-agones.md)) |
-| 2. Kubernetes Services of type `LoadBalancer` | `tls-proxy` (9643), `backend` (9600, 9601), `gateway` (7777/udp), `nakama` (7350) | `deploy/k8s/*.yaml` |
+| 1. Port mapping on your machine | the k3d load balancer container `k3d-fomoxa-serverlb` maps host ports 7777/udp, 9600 and 9643 into the cluster | `k3d cluster create ... --port ...` ([step 5](03-cluster-and-agones.md)) |
+| 2. Kubernetes Services of type `LoadBalancer` | `tls-proxy` (9643), `backend` (9600, 9601), `gateway` (7777/udp) | `deploy/k8s/*.yaml` |
 | 3. The TLS terminator | nginx in the `tls-proxy` pod decrypts TLS and forwards raw bytes to `backend:9600` | `deploy/k8s/tls-proxy.yaml` and secret `fomoxa-tls` |
 
 The game traffic over UDP 7777 is not proxied by nginx. Fomoxa encrypts it itself with the key material in the ConnectToken the client receives after login, so it needs no certificate.

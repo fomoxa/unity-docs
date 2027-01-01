@@ -13,7 +13,6 @@ kubectl get fleet,gs -n fomoxa
 
 # Logs of one service (add -f to follow)
 kubectl logs deploy/backend   -n fomoxa --tail=50
-kubectl logs deploy/nakama    -n fomoxa --tail=50
 kubectl logs deploy/directory -n fomoxa --tail=50
 kubectl logs deploy/gateway   -n fomoxa --tail=50
 
@@ -39,7 +38,6 @@ Kết quả mong đợi `kubectl top`:
 NAME                        CPU(cores)   MEMORY(bytes)
 backend-7f9d8c6b5-4hq2l     12m          95Mi
 fomoxa-server-hl9fz-2xkpq   6m           48Mi
-nakama-79c8d6b5f4-9rt6w     25m          180Mi
 ```
 
 ## 2. Truy cập dịch vụ nội bộ <a href="#2-reaching-internal-services" id="2-reaching-internal-services"></a>
@@ -47,12 +45,8 @@ nakama-79c8d6b5f4-9rt6w     25m          180Mi
 Nhiều dịch vụ chỉ nằm trong cluster (`ClusterIP`). Dùng `kubectl port-forward` để mở tạm ra máy bạn (giữ terminal chạy; Ctrl+C để đóng):
 
 ```bash
-# Nakama admin console -> http://127.0.0.1:7351   (user: admin)
-kubectl port-forward -n fomoxa svc/nakama-console 7351:7351
-kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath='{.data.console-password}' | base64 -d; echo   # the password
-
 # Postgres -> psql
-kubectl exec -it -n fomoxa deploy/postgres -- psql -U postgres -d nakama -c '\dt'
+kubectl exec -it -n fomoxa deploy/postgres -- psql -U postgres -d fomoxa -c '\dt'
 
 # The backend's metrics directly
 kubectl port-forward -n fomoxa deploy/backend 9610:9610 &
@@ -96,7 +90,7 @@ kubectl rollout status  deployment/backend   -n fomoxa
 ```
 
 Ý nghĩa: `rollout restart` thay pod lần lượt (không gián đoạn nếu có nhiều bản sao; ở đây mỗi dịch vụ 1 bản nên có khoảng gián đoạn ngắn).
-Thứ tự khi phải restart nhiều thứ: `postgres` → `nakama` → `directory` → `backend` → `gateway`. Khi `directory` restart, các game server tự đăng ký lại.
+Thứ tự khi phải restart nhiều thứ: `postgres` → `directory` → `backend` → `gateway`. Khi `directory` restart, các game server tự đăng ký lại, và trong 10 giây directory không phát phòng mới. Người chơi không phải đăng nhập lại khi backend restart.
 
 ## Cập nhật sau khi build lại image <a href="#updating-after-rebuilding-an-image" id="updating-after-rebuilding-an-image"></a>
 

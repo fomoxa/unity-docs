@@ -1,8 +1,8 @@
 # Infra demo
 
-[fomoxa/fomoxa-infra-demo](https://github.com/fomoxa/fomoxa-infra-demo) is a small multiplayer game that runs on every part of a Fomoxa cluster: a Unity client, game servers built as .NET console servers, the directory and the gateway, a game backend, Nakama for matchmaking and accounts, and Agones on Kubernetes. These pages take you from a blank machine to the running game. Every step is a shell command you can paste, and you do not need to know Kubernetes beforehand.
+[fomoxa/fomoxa-infra-demo](https://github.com/fomoxa/fomoxa-infra-demo) is a small multiplayer game that runs on every part of a Fomoxa cluster: a Unity client, game servers built as .NET console servers, the directory and the gateway, a game backend that keeps accounts and matchmaking in Postgres, and Agones on Kubernetes. These pages take you from a blank machine to the running game. Every step is a shell command you can paste, and you do not need to know Kubernetes beforehand.
 
-[Cluster](../../deploy/cluster.md), [Game backend](../../deploy/backend.md) and [Agones](../../deploy/agones.md) explain each part separately. This example runs them together, from the scripts and manifests of one repository. The repository uses `com.fomoxa.networking` 0.12.1, `com.fomoxa.rpc` 0.1.18 and the gateway at tag `0.2.1`.
+[Cluster](../../deploy/cluster.md), [Game backend](../../deploy/backend.md) and [Agones](../../deploy/agones.md) explain each part separately. This example runs them together, from the scripts and manifests of one repository. The repository uses `com.fomoxa.networking` 0.12.1, `com.fomoxa.rpc` 0.1.18 and the gateway at tag `0.2.2`.
 
 ## What the system contains
 
@@ -14,11 +14,10 @@
  |     +- cluster "fomoxa"                                                     |
  |        +- namespace agones-system   Agones (controls game servers)          |
  |        +- namespace fomoxa                                                  |
- |           +- postgres      Nakama's database                                |
- |           +- nakama        matchmaking, plus accounts/profiles/friends      |
+ |           +- postgres      accounts, lobby and matchmaking of the backend   |
  |           +- directory     knows which pod holds which room, issues tickets |
  |           +- gateway       the only UDP entry point for game servers        |
- |           +- backend       login, room list, join requests                  |
+ |           +- backend       login, lobby, matchmaking                        |
  |           +- game-server   Agones Fleet: the pods that run the game         |
  +-----------------------------------------------------------------------------+
         ^  TCP 9600 (backend)                      ^  UDP 7777 (gateway)
@@ -33,19 +32,14 @@ A client sees exactly two ports:
 | 9600 | TCP | backend | login, room list, join requests (fRPC) |
 | 7777 | UDP | gateway | gameplay; the gateway forwards to the right game server |
 
-Everything else (postgres, nakama, directory, game servers) stays inside the cluster. Two ports are exposed on purpose:
-
-| Port | When | Notes |
-|---|---|---|
-| 9643 TCP | optional | same job as 9600, but TLS-encrypted through the `tls-proxy`. Use this one outside your own network. |
-| 7350 TCP | test scripts only | Nakama API. A real client never uses it. |
+Everything else (postgres, directory, game servers) stays inside the cluster. TCP 9643 is open too: it does the same job as 9600, but encrypted with TLS through the `tls-proxy`. Use that one outside your own network.
 
 ### One trip into a game
 
 ```
 1. Client --TCP 9600--> backend      log in (name + password), get the room list
 2. Client --TCP 9600--> backend      "let me into arena:1"
-3.          backend --> nakama        pair two players, receive the assigned room
+3.          backend --> postgres      pair two players and choose their room
 4.          backend --> directory     "issue a ticket for arena:1"
 5.          directory returns the ticket and public_address (the GATEWAY address, not the pod's)
 6. Client --UDP 7777--> gateway --> the game server that holds arena:1   (the pod checks the ticket)
@@ -69,6 +63,7 @@ k3d runs k3s, a compact Kubernetes distribution, inside Docker containers. The w
 | Fix an error | [07 Troubleshooting](troubleshooting.md) |
 | Look up ports, secrets, settings, or what a script runs | [08 Reference](reference.md) |
 | Understand how the components and the code fit together, or change them | [Architecture](architecture/overview.md) |
+| Run three backends on three database nodes, and break one | [High availability](deploy/high-availability.md) |
 | Call an existing RPC or add a new one | [Using fRPC](architecture/using-frpc.md), [Add an fRPC method](architecture/frpc-add-a-method.md) |
 
 New readers should go 01, 02 (see the game run), 03 (the real cluster), 04, 05.
@@ -87,11 +82,12 @@ Each step follows one pattern: the goal, the commands, what they do and why, the
 ```
 fomoxa-infra-demo/
 +- deploy/
-|  +- k8s/                 Kubernetes manifests (postgres, nakama, directory, gateway, backend, tls-proxy, fleet, ...)
+|  +- k8s/                 Kubernetes manifests (postgres, directory, gateway, backend, tls-proxy, fleet, ...)
 |  +- monitoring/          Prometheus, Alertmanager, Grafana, Loki, Promtail
-|  +- nakama/modules/      main.lua, the Nakama module for matchmaking and the key-value store
+|  +- k8s-ha/              three backends and three YugabyteDB nodes, used with HA=1
 |  +- Dockerfile.{server,directory,gateway}
-|  +- compose.yaml         Nakama + Postgres for local development (no Kubernetes)
+|  +- compose.yaml         Postgres for the backend without Kubernetes
+|  +- compose.ha.yaml      three YugabyteDB nodes for scripts/test-ha.sh
 |  +- secrets/             generated, never committed: keys and certificates
 +- MyGame/                 Unity project (client) and Server~/ (console game server, .NET 8)
 +- MyGame.Backend/         .NET backend (login, rooms, accounts, friends)

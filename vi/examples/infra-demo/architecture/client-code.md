@@ -19,7 +19,8 @@ Các scene được dựng bằng script editor, không dựng tay: **Tools > De
 
 | Script | Vai trò |
 |---|---|
-| `RoomJoiner` | trái tim của client. Sống xuyên các scene (`DontDestroyOnLoad`). Mở kết nối fRPC tới backend, đăng nhập, liệt kê phòng, vào phòng, gửi `Presence`, xử lý bạn bè, lời mời, đổi mật khẩu và khôi phục. Đọc các cờ dòng lệnh |
+| `RoomJoiner` | trái tim của client. Sống xuyên các scene (`DontDestroyOnLoad`). Đăng nhập qua `BackendLink`, liệt kê phòng, vào phòng, gửi `Presence`, xử lý bạn bè, lời mời, đổi mật khẩu và khôi phục. Đọc các cờ dòng lệnh |
+| `BackendLink` | kết nối tới backend. Giữ vé đăng nhập, nhận ra khi kết nối đứt và tự nối lại. Nó không dùng API của Unity, nên cụm giả kiểm được chính file này |
 | `LobbyScreen` | giao diện sảnh dựng từ `Assets/UI/Lobby.uxml` và `Lobby.uss`. Nó chỉ vẽ và chuyển tiếp lượt bấm; mọi hành động gọi `RoomJoiner` |
 | `BootRouter` | nằm trong scene `Lobby`. Các chế độ dòng lệnh không cần sảnh (`-pod`, `-host`, `-client`) bỏ qua sảnh và tải thẳng `Game` |
 | `MatchSession` | cầu nối giữa các scene: sảnh gọi `Begin(room, ticket)` để tải `Game`; `Launcher` lấy ticket bằng `TryTake` và `ReturnToLobby` quay về |
@@ -44,14 +45,13 @@ Các scene được dựng bằng script editor, không dựng tay: **Tools > De
 | `-autojoin` | đăng nhập và vào phòng không cần bấm, dùng cho test |
 | `-room:<key>` | phòng cho `-autojoin` |
 | `-name:<tên>` | tên người chơi cho `-autojoin` |
-| `-device:<id>` | device id cho đăng nhập khách, dài 10 đến 128 ký tự khi có Nakama |
 | `-pod`, `-host`, `-client` | chạy game trực tiếp không qua sảnh |
 
 ## Luồng đăng nhập và vào phòng ở client <a href="#the-login-and-join-flow-in-the-client" id="the-login-and-join-flow-in-the-client"></a>
 
-1. `LobbyScreen` thu tên và mật khẩu rồi nhờ `RoomJoiner` đăng nhập với mode `register`, `login` hoặc `recover`.
-2. `RoomJoiner` kết nối tới backend bằng `RpcConnection`, gửi `PlayerLogin`, và giữ kết nối mở suốt phiên.
-3. Nó liệt kê phòng bằng `Lobby.ListRooms` và gửi `Lobby.Presence` mỗi vài giây. Vì kết nối vẫn mở nên bạn vẫn hiện online trong trận.
+1. `LobbyScreen` thu tên và mật khẩu rồi nhờ `RoomJoiner` đăng nhập, đăng ký hoặc khôi phục.
+2. `BackendLink` mở một kết nối ngắn, gọi `Accounts.Login`, `Register` hoặc `Recover`, và nhận vé đăng nhập. Sau đó nó mở kết nối chính bằng vé ấy và giữ suốt phiên. Khi kết nối đứt, `BackendLink` nối lại bằng vé.
+3. `RoomJoiner` liệt kê phòng bằng `Lobby.ListRooms` và gửi `Lobby.Presence` mỗi vài giây. Vì kết nối vẫn mở nên bạn vẫn hiện online trong trận.
 4. Bấm vào một phòng gọi `Lobby.JoinRoom`. Phản hồi là một `RoomTicket`: địa chỉ, cổng và connect token.
 5. `MatchSession.Begin` tải `Game`. `Launcher` lấy ticket và kết nối UDP mã hoá tới địa chỉ trong ticket.
 6. Khi kết nối kết thúc, `Launcher` gọi `MatchSession.ReturnToLobby`, và sảnh hiện lý do.

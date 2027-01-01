@@ -2,7 +2,7 @@
 
 Find your symptom, read the cause, then run the fix. If you do not know where the problem is, start with the [quick diagnostic commands](#quick-diagnostic-commands).
 
-Contents: [Diagnostics](#quick-diagnostic-commands), [1 Docker, k3d, kubectl](#1-docker-k3d-kubectl), [2 Pods and images](#2-pods-and-images), [3 Agones and game servers](#3-agones-and-game-servers), [4 Nakama](#4-nakama), [5 Backend and accounts](#5-backend-and-accounts), [6 Client connection](#6-client-connection), [7 TLS](#7-tls), [8 Monitoring and NetworkPolicy](#8-monitoring-and-networkpolicy), [9 Mock cluster and tests](#9-mock-cluster-and-tests)
+Contents: [Diagnostics](#quick-diagnostic-commands), [1 Docker, k3d, kubectl](#1-docker-k3d-kubectl), [2 Pods and images](#2-pods-and-images), [3 Agones and game servers](#3-agones-and-game-servers), [4 Database and matchmaking](#4-database-and-matchmaking), [5 Backend and accounts](#5-backend-and-accounts), [6 Client connection](#6-client-connection), [7 TLS](#7-tls), [8 Monitoring and NetworkPolicy](#8-monitoring-and-networkpolicy), [9 Mock cluster and tests](#9-mock-cluster-and-tests)
 
 ## Quick diagnostic commands
 
@@ -18,7 +18,7 @@ docker port k3d-fomoxa-serverlb
 free -h
 ```
 
-How to read the results: the first line must print `k3d-fomoxa`. The third command should print nothing (or only pods that are starting). `docker port` must list `7777/udp`, `9600`, `9643` and `7350`. If `available` in `free -h` is below about 2 GB, memory is a problem.
+How to read the results: the first line must print `k3d-fomoxa`. The third command should print nothing (or only pods that are starting). `docker port` must list `7777/udp`, `9600` and `9643`. If `available` in `free -h` is below about 2 GB, memory is a problem.
 
 ## 1. Docker, k3d, kubectl
 
@@ -36,16 +36,15 @@ Fix: `sudo usermod -aG docker "$USER" && newgrp docker`, or log out and in again
 
 ### `port is already allocated`, or the cluster cannot be created
 
-Cause: 7777, 9600, 9643 or 7350 is held by something else (the compose Nakama, an old cluster, the mock cluster, another application).
+Cause: 7777, 9600 or 9643 is held by something else (an old cluster, the mock cluster, another application).
 
 Fix:
 
 ```bash
 # which container holds them? (no output: none)
-for p in 7777/udp 9600 9643 7350; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
+for p in 7777/udp 9600 9643; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
 # which process holds them?
-ss -ltnup | grep -E ':(7777|9600|9643|7350)\b'
-docker compose -f deploy/compose.yaml down        # if it is the compose Nakama
+ss -ltnup | grep -E ':(7777|9600|9643)\b'
 k3d cluster delete fomoxa                         # if it is an old cluster
 ```
 
@@ -85,7 +84,6 @@ Fix: delete and recreate it: `k3d cluster delete fomoxa`, then repeat [03, Steps
 | `CreateContainerConfigError` | a secret or a key in a secret is missing | `kubectl describe pod <pod> -n fomoxa` (the `Error:` line names the missing secret or key); redo [03, Step 8](deploy/04-secrets.md#step-8-namespace-and-secrets) |
 | `CrashLoopBackOff` | the application exits immediately | `kubectl logs <pod> -n fomoxa --previous` shows why |
 | `Pending` for a long time | not enough CPU or RAM on the node | `kubectl describe pod <pod> -n fomoxa` (Events: `Insufficient memory`); reduce pods (`kubectl scale fleet ... --replicas=2`) or give Docker or WSL2 more RAM |
-| `Init:Error` (nakama) | the `migrate` init container cannot reach Postgres | see [Nakama](#4-nakama) |
 | `Evicted` or `OOMKilled` | out of memory, or over the `limits` | `kubectl describe pod ...` (Last State); add RAM or raise `limits` in the manifest |
 
 After every image rebuild, import the image and restart the workload. A Fleet must be deleted and applied again ([05](operations/01-status-and-updates.md#updating-after-rebuilding-an-image)). The sign that you forgot: you changed the code and the behavior did not change.
@@ -145,69 +143,44 @@ That is expected. A room that stays empty for 30 seconds shuts its pod down (`[A
 
 Each pod holds one room out of `arena:1..16`. Beyond 16 pods the extra pods have no room and cannot be used. Do not set `maxReplicas` above 16 unless you extend `FOMOXA_ROOM` in `fleet.yaml`.
 
-## 4. Nakama
+## 4. Database and matchmaking
 
-### `lua runtime error`, or an RPC returns a strange error
+### The database is not responding
 
-```bash
-kubectl logs deploy/nakama -n fomoxa | grep -iE 'lua|error' | tail
-```
-
-Cause: usually you changed `main.lua` but not the ConfigMap in `nakama.yaml` (or the reverse), or the Lua has a syntax error.
-
-Fix: catch the mismatch with the [static checks](testing.md#5-static-checks-generated-code-yaml-shell-lua-monitoring-config). After fixing, run `kubectl apply -f deploy/k8s/nakama.yaml && kubectl rollout restart deployment/nakama -n fomoxa`.
-
-### Matchmaking: one player stays `waiting`
-
-Cause: a specific room such as `arena:1` needs exactly two players to ask for that same room within 15 seconds. Or the two asked for different rooms, or an old queue entry remains.
-
-Fix: use "Auto matchmaking" (`auto`), or clear the queue with `reset_match` (needs the `http_key`). See [03, Step 12.2](deploy/07-test-nakama.md#step-12-test-nakama-with-curl).
-
-### A player who just finished a match asks for another room and lands in the old one
-
-Cause: Nakama runs an older `main.lua`, which returns the result of the previous match when polling. The current `main.lua` does not.
-
-Fix: compare the ConfigMap with the file and restart Nakama.
-
-### `401 Unauthorized` from Nakama
-
-The `server-key` or `http-key` is wrong. The Kubernetes cluster uses its own keys in the secret `fomoxa-nakama`, while `docker compose` uses `defaultkey` and `defaulthttpkey`. See [03, Step 12](deploy/07-test-nakama.md#step-12-test-nakama-with-curl).
-
-### `{"code":7,...,"message":"only the backend may call this RPC"}`
-
-That is expected. Players (a Bearer token) cannot call internal RPCs. Only the backend, which holds the `http_key`, can.
-
-### Changing the DB password stops Nakama from starting
-
-Symptom: the `nakama` pod is `Init:Error` or `CrashLoopBackOff`, and the log says `password authentication failed for user "postgres"`.
-
-Cause: the `postgres` password is stored inside the data volume the first time it is initialized. Changing the secret's `db-password` later does not change the password inside the database.
-
-Fix, losing the data:
+Symptom: logins answer "the database is not responding, try again" (`UNAVAILABLE`), and `fomoxa_database_up` is 0.
 
 ```bash
-kubectl delete deployment nakama postgres -n fomoxa
-kubectl delete pvc postgres-data -n fomoxa
-kubectl apply -f deploy/k8s/postgres.yaml -f deploy/k8s/nakama.yaml
+kubectl get pods -n fomoxa | grep -E 'postgres|yugabyte'
+kubectl logs deploy/backend -n fomoxa | grep -E 'Database|Store' | tail
 ```
 
-Or keep the data: set the secret back to the old value (the old `deploy/secrets/nakama/db-password`), or first change the password in Postgres with `kubectl exec -n fomoxa deploy/postgres -- psql -U postgres -c "ALTER USER postgres PASSWORD '<new-password>';"` and only then update the secret.
+Cause: Postgres is not up, or the backend has not created its tables yet. `[Database] ready` in the log means it has.
 
-### The Nakama console (7351) is unreachable
+Fix: wait for the pod to be `Ready`. The backend keeps trying and needs no restart.
 
-The console is not exposed. Use `kubectl port-forward -n fomoxa svc/nakama-console 7351:7351`. The password is in the secret (see [05, section 2](operations/01-status-and-updates.md#2-reaching-internal-services)).
+### Matchmaking: a player finds nobody
+
+Cause: the two players asked for different rooms. `auto` pairs only with `auto`, and an empty room pairs only with players who ask for the same room. A search ends after 15 seconds with "no match found".
+
+Fix: use "Auto matchmaking" in both clients, or click the same room within 15 seconds. Check that the GameServers are `Ready`, because `auto` needs a room with two free seats.
+
+### The backend cannot log in to the database
+
+Symptom: the backend log repeats `[Database] ... is not ready`, with `password authentication failed for user "postgres"`.
+
+Cause: Postgres stores the password inside the data volume the first time it starts. Changing the secret `fomoxa-database` later does not change the password inside the database.
+
+Fix, if you can lose the data:
+
+```bash
+kubectl delete deployment postgres -n fomoxa
+kubectl delete pvc backend-database -n fomoxa
+kubectl apply -f deploy/k8s/postgres.yaml
+```
+
+To keep the data, change the password inside Postgres as well ([05, the database password](operations/03-tls-and-keys.md#the-database-password)).
 
 ## 5. Backend and accounts
-
-### Login says the account store or Nakama is not responding
-
-The backend cannot talk to Nakama, where accounts are stored.
-
-Fix: `kubectl get pods -n fomoxa | grep nakama`; `kubectl logs deploy/backend -n fomoxa | grep -i nakama`; check that the backend's `Fomoxa__Nakama__HttpKey` matches the secret's `http-key` (the backend takes it from the same `fomoxa-nakama` secret, so they differ only if you edited something by hand).
-
-### "Nakama is on: log in with an account"
-
-A backend with Nakama refuses a name-only login. Use the Register or Login tab (with a password), or the guest form `-autojoin ... -device:<id>`.
 
 ### "this name is already taken", "wrong name or password", or "too many wrong tries"
 
@@ -215,11 +188,11 @@ The name is already registered (case-insensitive), the password is wrong, or fiv
 
 ### Forgot the password and lost the recovery code
 
-No tool resets it by hand. As a workaround, delete that name's `account` record in the Nakama console (Storage) so it can be registered again ([05, section 7](operations/02-drain-and-accounts.md#7-accounts-and-player-data)).
+No tool resets it by hand. As a workaround, delete the account with SQL so that the name can be registered again ([05, section 7](operations/02-drain-and-accounts.md#7-accounts-and-player-data)).
 
 ### The recovery code does not show after registering
 
-The code is kept for only 10 minutes in backend memory, and the client takes it once, right after registering. If the client closes first, or the backend restarts at that moment, it is lost. Change the password while you are still logged in, or register another account.
+The backend sends the code once, in its answer to the registration, and stores only its hash. If the connection drops before that answer arrives, the account exists and the code is lost. You can still log in with the password, but if you forget that too, nobody can recover the account. Register another one if that matters to you.
 
 ### The scoreboard is empty or records are not saved
 
@@ -299,7 +272,6 @@ Go to Connections, Data sources, Prometheus, and choose Save & test. Look at Pro
 |---|---|
 | `Address already in use` when starting the mock cluster | `ss -ltnp \| grep -E '9600\|9500\|9643\|9602'`; stop the running mock or k3d cluster, or change ports with `--players=`, `--directory=` and the like |
 | `--selftest` fails at "register a duplicate name" against a real backend | accounts persist; the selftest already uses random names, so rerun it |
-| `test-nakama.sh` stops: "port 7350 points to a compose container" | You would be testing the compose Nakama. Stop compose, or do it on purpose: `ALLOW_COMPOSE=1 ./scripts/test-nakama.sh` |
 | `test-p5`: "Before joining there are already N Allocated pods" | Old players remain; wait for empty pods to shut down in 30 seconds, or `kubectl delete gs --all -n fomoxa` |
 | `test-p5`: "Expected 2 Allocated pods but found 0" | The clients did not reach a pod: see [section 6](#6-client-connection) and read `logs/p5-k8s-*.log` |
 | `test-real-backend.sh`: `Connection refused` right at the start of the selftest | The backend was not up yet (raise `sleep 6` in the script), or port 9600 or 9500 is taken |

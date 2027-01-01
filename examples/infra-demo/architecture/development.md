@@ -22,7 +22,7 @@ You need the .NET 8 SDK ([prepare the environment](../getting-started/prepare-en
 | Game server | `MyGame/Server~/` ([game server](game-server.md)) |
 | Unity client and shared gameplay | `MyGame/Assets/Network/` ([client code](client-code.md)) |
 | Mock cluster | `tools/MockCluster/` |
-| Nakama module | `deploy/nakama/modules/main.lua` ([Nakama module](nakama-module.md)) |
+| Tables and matchmaking | `MyGame.Backend/MyGame.Backend/Data/` ([database and matchmaking](database-and-matchmaking.md)) |
 | Kubernetes manifests | `deploy/k8s/` ([walkthrough](../deploy/manifest-walkthrough.md)) |
 | Monitoring | `deploy/monitoring/` |
 | Scripts | `scripts/` ([list](../reference.md#4-scripts-and-their-manual-equivalents)) |
@@ -52,6 +52,8 @@ chmod +x "$FOMOXAC"
 ( cd MyGame && "$FOMOXAC" generate )
 ```
 
+Then run **Tools > Fomoxa > Generate** in Unity and wait for the compilation. It rewrites `FomoxaStamp.cs`; without that the game server does not build (`FOMOXA035`).
+
 CI runs `generate --check` on both and fails when a committed file is out of date. Commit the generated files together with the change.
 
 ## Change the gameplay
@@ -66,11 +68,11 @@ The rules live in `MyGame/Assets/Network/Models/Course.cs` and are shared by the
 
 Rooms are listed in `FOMOXA_ROOM` of `deploy/k8s/fleet.yaml` (`arena:1` to `arena:16`). To add more, extend the list and raise `maxReplicas` in `fleet-autoscaler.yaml` so the pod count and the room count stay equal. A pod without a free room waits and retries every 2 seconds.
 
-The `auto` pool in the Lua module falls back to `arena:1` to `arena:4`. The backend normally overrides it with the rooms that pods report, so you do not edit the Lua for this.
+`auto` picks from the rooms that pods report, so it finds the new rooms by itself.
 
-## Change the Nakama module
+## Change a table or the matchmaking
 
-See [changing the module](nakama-module.md#changing-the-module). The ConfigMap copy and the file must match, or CI fails.
+See [changing the tables](database-and-matchmaking.md#changing-the-tables). The mock cluster has its own storage in `tools/MockCluster/MemoryStore.cs`. Change it too when `IGameStore` changes.
 
 ## Add a metric
 
@@ -83,6 +85,6 @@ In the backend, call `Metrics?.Count("name")` for a counter or `metrics.Gauge("n
 ./scripts/run-mock-cluster.sh --bot-test
 ```
 
-Add `./scripts/test-real-backend.sh` when you changed accounts, matchmaking or the Lua module (it needs Docker). The CI jobs are listed at the end of [testing](../testing.md#how-this-maps-to-ci-github-actions).
+Add `./scripts/test-real-backend.sh` when you changed accounts, matchmaking or SQL (it needs Docker). The CI jobs are listed at the end of [testing](../testing.md#how-this-maps-to-ci-github-actions).
 
 These pages are part of the Fomoxa for Unity documentation in [fomoxa/unity-docs](https://github.com/fomoxa/unity-docs). Its [documentation](../../../contributing/documentation.md) page has the rules for changing them.

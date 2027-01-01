@@ -1,6 +1,6 @@
 # 03.6 Check the whole cluster and check from the client side
 
-Top of this document: [03-DEPLOY-KUBERNETES](README.md) · Previous: [05-apply-manifests.md](05-apply-manifests.md) · Next: [07-test-nakama.md](07-test-nakama.md)
+Top of this document: [03-DEPLOY-KUBERNETES](README.md) · Previous: [05-apply-manifests.md](05-apply-manifests.md) · Next: [07-test-matchmaking.md](07-test-matchmaking.md)
 
 ## Step 10. Check the whole cluster
 
@@ -23,7 +23,6 @@ fomoxa-server-hl9fz-8mnrd    2/2     Running   0          2m
 fomoxa-server-hl9fz-c4v7t    2/2     Running   0          2m
 fomoxa-server-hl9fz-wp5xs    2/2     Running   0          2m
 gateway-6d5f7b8c9-z7k3q      1/1     Running   0          4m
-nakama-79c8d6b5f4-9rt6w      1/1     Running   0          5m
 postgres-6d8f9c7b5-x2k4m     1/1     Running   0          6m
 tls-proxy-5b8f6d7c4-j2n9v    1/1     Running   0          3m
 
@@ -32,8 +31,6 @@ backend             LoadBalancer   9600:3xxxx/TCP,9601:3xxxx/TCP
 backend-pods        ClusterIP      9602/TCP
 directory           ClusterIP      9500/TCP,9501/TCP
 gateway             LoadBalancer   7777:3xxxx/UDP
-nakama              LoadBalancer   7350:3xxxx/TCP
-nakama-console      ClusterIP      7351/TCP
 postgres            ClusterIP      5432/TCP
 tls-proxy           LoadBalancer   9643:3xxxx/TCP
 
@@ -76,13 +73,12 @@ kubectl logs deploy/backend -n fomoxa | head -5
 ```
 
 ```
-[Nakama] config http://nakama.fomoxa.svc.cluster.local:7350
 [Metrics] http://0.0.0.0:9610/metrics
 backend: players on tcp 0.0.0.0:9600, websocket 0.0.0.0:9601; pods on tcp 0.0.0.0:9602; directory at directory.fomoxa.svc.cluster.local:9500
-[Nakama] self test ok <uuid>
+[Database] ready at postgres.fomoxa.svc.cluster.local:5432/fomoxa
 ```
 
-If the backend started before Nakama, the line `[Nakama] not reachable yet, trying again: ...` comes first. That is normal, and `self test ok` follows once Nakama is up.
+If the backend started before Postgres, the line `[Database] ... is not ready, trying again: ...` comes first. That is normal, and `ready` follows once Postgres is up. Until then the health check already passes, but logins fail with `UNAVAILABLE`.
 
 The directory and gateway are Rust programs with their own log format. A healthy one shows no repeating error lines: `kubectl logs deploy/directory -n fomoxa --tail=20` and `kubectl logs deploy/gateway -n fomoxa --tail=20`.
 
@@ -93,8 +89,8 @@ If a game server pod has no `registered` line, look in `kubectl logs ... -c fomo
 Goal: confirm your machine can reach the ports a client will use.
 
 ```bash
-# TCP 9600 (backend), 9643 (TLS) and 7350 (Nakama, tests only)
-for p in 9600 9643 7350; do
+# TCP 9600 (backend) and 9643 (TLS)
+for p in 9600 9643; do
   timeout 3 bash -c "</dev/tcp/127.0.0.1/$p" && echo "TCP $p: open" || echo "TCP $p: cannot connect"
 done
 
@@ -103,9 +99,6 @@ docker port k3d-fomoxa-serverlb | grep 7777
 
 # The backend's own health check (the command Kubernetes uses as a probe)
 kubectl exec -n fomoxa deploy/backend -- dotnet /app/health/fomoxa-rpc-health.dll 127.0.0.1:9600; echo "exit=$?"
-
-# Nakama
-curl -s -o /dev/null -w "Nakama healthcheck: HTTP %{http_code}\n" http://127.0.0.1:7350/healthcheck
 ```
 
 UDP cannot be tested by opening a connection, so you check that k3d published the port. Step 13 shows the gateway receiving packets, when a client plays. The `fomoxa-rpc-health` tool prints `SERVING` and exits with 0 when the backend is healthy.
@@ -115,12 +108,10 @@ Expected output:
 ```
 TCP 9600: open
 TCP 9643: open
-TCP 7350: open
 7777/udp -> 0.0.0.0:7777
 7777/udp -> [::]:7777
 SERVING
 exit=0
-Nakama healthcheck: HTTP 200
 ```
 
 If `TCP 9600` cannot connect, the cluster was created without the `--port` flag (Step 5) or the backend service has no `EXTERNAL-IP` yet (`kubectl get svc backend -n fomoxa`). If the Unity client is on Windows and the cluster is in WSL2, you need Docker Desktop so the ports reach Windows `localhost`. See [07](../troubleshooting.md#a-windows-client-cannot-reach-a-cluster-in-wsl2).

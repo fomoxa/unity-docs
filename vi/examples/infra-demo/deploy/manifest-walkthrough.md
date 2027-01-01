@@ -4,18 +4,17 @@ Lên đầu tài liệu: [03-TRIEN-KHAI-K8S](README.md) · Trước: [08-test-cl
 
 Phần này đi qua từng file YAML mà [bước 9](05-apply-manifests.md) áp dụng: nó tạo ra gì, trường nào quan trọng, sửa gì khi cần. Khái niệm nền xem [00](concepts.md).
 
-Mười một file trong `deploy/k8s/`:
+Mười file trong `deploy/k8s/`:
 
 | File | Tạo ra | Áp dụng ở |
 |---|---|---|
 | `namespace.yaml` | namespace `fomoxa` | bước 8 |
 | `postgres.yaml` | PVC, Deployment, Service `postgres` | bước 9.1 |
-| `nakama.yaml` | ConfigMap `nakama-modules`, Deployment, Service `nakama`, `nakama-console` | bước 9.2 |
-| `directory.yaml` (+ `directory.k8s.toml`) | ConfigMap `directory-config`, Deployment, Service `directory` | bước 9.3 |
-| `gateway.yaml` (+ `gateway.k8s.toml`) | ConfigMap `gateway-config`, Deployment, Service `gateway` | bước 9.4 |
-| `backend.yaml` | Deployment, Service `backend`, `backend-pods` | bước 9.5 |
-| `tls-proxy.yaml` | ConfigMap, Deployment, Service `tls-proxy` | bước 9.6 |
-| `fleet.yaml` | ServiceAccount `agones-sdk`, RoleBinding, Fleet `fomoxa-server` | bước 9.7 |
+| `directory.yaml` (+ `directory.k8s.toml`) | ConfigMap `directory-config`, Deployment, Service `directory` | bước 9.2 |
+| `gateway.yaml` (+ `gateway.k8s.toml`) | ConfigMap `gateway-config`, Deployment, Service `gateway` | bước 9.3 |
+| `backend.yaml` | Deployment, Service `backend`, `backend-pods` | bước 9.4 |
+| `tls-proxy.yaml` | ConfigMap, Deployment, Service `tls-proxy` | bước 9.5 |
+| `fleet.yaml` | ServiceAccount `agones-sdk`, RoleBinding, Fleet `fomoxa-server` | bước 9.6 |
 | `fleet-autoscaler.yaml` | FleetAutoscaler (tuỳ chọn) | `AUTOSCALE=1` |
 | `networkpolicy.yaml` | NetworkPolicy (tuỳ chọn) | `APPLY_NETPOL=1` |
 | `ingress.yaml` | Ingress thử nghiệm (tuỳ chọn) | `APPLY_INGRESS=1` |
@@ -50,7 +49,7 @@ Selector của Service (`app: backend`) phải khớp nhãn pod, nếu không `k
 
 Tài nguyên. `requests` là mức đặt chỗ để xếp pod lên node; `limits` là mức trần. Vượt trần bộ nhớ thì container bị giết (`OOMKilled`); vượt trần CPU thì bị làm chậm.
 
-Bảo mật container. `directory`, `gateway`, `backend`, `tls-proxy` và game server đều có (postgres và nakama thì không):
+Bảo mật container. `directory`, `gateway`, `backend`, `tls-proxy` và game server đều có (postgres thì không):
 
 ```yaml
 securityContext:
@@ -71,38 +70,14 @@ Năm dòng: tạo namespace `fomoxa`. Phải áp dụng trước mọi thứ kh�
 
 | Phần | Giá trị | Ý nghĩa |
 |---|---|---|
-| PVC `postgres-data` | `ReadWriteOnce`, 1 GiB | một ổ đĩa, một node gắn tại một thời điểm |
-| image | `postgres:15` | bản chính thức |
-| `POSTGRES_DB` | `nakama` | tạo sẵn database cho Nakama |
-| `POSTGRES_PASSWORD` | từ secret `fomoxa-nakama`, khoá `db-password` | không nằm trong YAML |
+| PVC `backend-database` | `ReadWriteOnce`, 1 GiB | một ổ đĩa, một node gắn tại một thời điểm |
+| image | `postgres:16` | bản chính thức |
+| `POSTGRES_DB` | `fomoxa` | tạo sẵn database cho backend |
+| `POSTGRES_PASSWORD` | từ secret `fomoxa-database`, khoá `password` | không nằm trong YAML |
 | volumeMount | `/var/lib/postgresql/data` | nơi Postgres ghi dữ liệu |
-| probes | `pg_isready -U postgres -d nakama` | ready sau 5 giây, live sau 15 giây |
+| probes | `pg_isready -U postgres -d fomoxa` | ready sau 5 giây, live sau 15 giây |
 
 Điều cần nhớ: Postgres chỉ đọc `POSTGRES_PASSWORD` lần đầu khi thư mục dữ liệu còn trống. Đổi secret sau này không đổi mật khẩu trong database đã tạo; xem [05 phần 3](../operations/03-tls-and-keys.md) cho cách đổi đúng.
-
-## `nakama.yaml` <a href="#nakamayaml" id="nakamayaml"></a>
-
-File dài nhất vì chứa toàn bộ `main.lua` trong ConfigMap `nakama-modules`. Phần còn lại ngắn:
-
-Hai bản của `main.lua`. Bản gốc nằm ở `deploy/nakama/modules/main.lua` (docker compose dùng), bản trong ConfigMap phải giống hệt. CI kiểm tra hai bản. Sửa Lua thì sửa gốc rồi chép vào YAML, rồi `kubectl apply` và `rollout restart deployment/nakama`.
-
-initContainer `migrate`. Chạy `nakama migrate up` trước container chính để tạo/cập nhật bảng. Nếu Postgres chưa sẵn sàng, init container lặp lại cho đến khi qua; pod hiển thị `Init:0/1`, `Init:Error` hoặc `Init:CrashLoopBackOff` khi có lỗi (xem log: `kubectl logs <pod> -c migrate`).
-
-Đối số dòng lệnh của Nakama. Khoá đi vào qua biến môi trường rồi được `$(TÊN)` thay vào đối số:
-
-| Đối số | Nguồn |
-|---|---|
-| `--database.address` | `postgres:$(DB_PASSWORD)@postgres:5432/nakama` |
-| `--socket.server_key` | secret `server-key` (client Unity dùng) |
-| `--runtime.http_key` | secret `http-key` (backend gọi RPC dùng) |
-| `--session.encryption_key`, `--session.refresh_encryption_key` | secret `session-key`, `refresh-key` |
-| `--console.password` | secret `console-password` |
-| `--session.token_expiry_sec` | 7200 (2 giờ) |
-| `--metrics.prometheus_port` | 9100 |
-
-Hai Service. `nakama` (7350, `LoadBalancer`) để máy bạn gọi API; `nakama-console` (7351, `ClusterIP`) chỉ để `port-forward`, vì bảng quản trị không nên lộ ra ngoài.
-
-Đổi phiên bản Nakama. Tag `3.41.0` xuất hiện ở hai nơi (init container và container chính); phải đổi cả hai.
 
 ## `directory.yaml` <a href="#directoryyaml" id="directoryyaml"></a>
 
@@ -113,6 +88,7 @@ ConfigMap `directory-config` chứa `directory.toml`:
 | `listen` | `0.0.0.0:9500` | cổng cho backend, gateway và pod kết nối vào |
 | `admin_listen` | `0.0.0.0:9501` | cổng quản trị |
 | `public_address` | `127.0.0.1:7777` | địa chỉ gateway mà client nhìn thấy, đưa vào ConnectToken |
+| `settle_seconds` | 10 | sau khi khởi động, chờ các pod đang giữ phòng chừng này giây rồi mới phát phòng mới ([vì sao](high-availability.md#the-directory)) |
 | `grace_seconds` | 30 | thời gian chờ trước khi coi pod là mất |
 | `report_interval_seconds` | 5 | chu kỳ pod báo cáo |
 | `drain_seconds` | 300 | thời gian tối đa cho một pod drain |
@@ -141,15 +117,16 @@ Service `gateway` kiểu `LoadBalancer`, UDP 7777. Đây là cổng duy nhất c
 
 ## `backend.yaml` <a href="#backendyaml" id="backendyaml"></a>
 
-Cấu hình qua biến môi trường theo quy tắc .NET: dấu `__` thay cho cấp lồng, ví dụ `Fomoxa__Nakama__Url` ứng với `Fomoxa:Nakama:Url`.
+Cấu hình qua biến môi trường theo quy tắc .NET: dấu `__` thay cho cấp lồng, ví dụ `Fomoxa__Database__Connection` ứng với `Fomoxa:Database:Connection`.
 
 | Biến | Giá trị | Ý nghĩa |
 |---|---|---|
 | `Fomoxa__Directory__Address` | `directory...:9500` | nơi đăng ký |
 | `Fomoxa__Directory__Key__File` | `/secrets/backend/backend` | khoá backend↔directory |
 | `Fomoxa__Pods__Key__File` | `/secrets/backend/backend-pod` | khoá backend↔pod |
-| `Fomoxa__Nakama__Url` | `http://nakama...:7350` | gọi RPC Nakama |
-| `Fomoxa__Nakama__ServerKey`, `HttpKey` | từ secret `fomoxa-nakama` | xác thực với Nakama |
+| `Fomoxa__Tickets__Key__File` | `/secrets/backend/ticket` | ký và kiểm vé đăng nhập |
+| `Fomoxa__Database__Connection` | `Host=postgres...;Database=fomoxa;...` | cơ sở dữ liệu |
+| `Fomoxa__Database__Password__Env` | `DATABASE_PASSWORD`, lấy từ secret `fomoxa-database` | tên biến chứa mật khẩu |
 | `Fomoxa__Players__Tcp` / `WebSocket` | `0.0.0.0:9600` / `9601` | cổng cho client |
 | `Fomoxa__Pods__Tcp` | `0.0.0.0:9602` | cổng cho pod báo cáo |
 | `Fomoxa__Metrics__Listen` | `0.0.0.0:9610` | `/metrics` cho Prometheus |
@@ -206,7 +183,7 @@ Loại `Buffer` giữ 2 pod `Ready` dư, tối thiểu 4, tối đa 16. Cách t�
 
 ## `networkpolicy.yaml` (tuỳ chọn) <a href="#networkpolicyyaml-optional" id="networkpolicyyaml-optional"></a>
 
-Chính sách đầu tiên, `default-deny-ingress`, chặn mọi lưu lượng đi vào pod trong namespace; các chính sách sau mở từng đường cần thiết (ví dụ `postgres-from-nakama` chỉ cho pod `nakama` vào cổng 5432). Luồng được mở: client→gateway (UDP 7777)→pod (UDP 7778); client→backend (9600, 9601); backend→directory (9500) và nakama (7350); gateway và pod→directory (9500); pod→backend (9602).
+Chính sách đầu tiên, `default-deny-ingress`, chặn mọi lưu lượng đi vào pod trong namespace; các chính sách sau mở từng đường cần thiết (ví dụ `postgres-from-backend` chỉ cho pod `backend` vào cổng 5432). Luồng được mở: client→gateway (UDP 7777)→pod (UDP 7778); client→backend (9600, 9601); backend→directory (9500) và postgres (5432); gateway và pod→directory (9500); pod→backend (9602).
 
 k3s có sẵn bộ thực thi NetworkPolicy (kube-router). Nếu có gì không nối được, gỡ bằng `kubectl delete -f deploy/k8s/networkpolicy.yaml`. Bật bằng `APPLY_NETPOL=1`; bảng luồng chi tiết ở [05 phần 5](../operations/05-scaling-security-backup.md).
 
@@ -224,7 +201,7 @@ Ingress cho lớp `traefik` (Traefik là bộ định tuyến HTTP đi kèm k3s)
 kubectl apply --dry-run=client -f deploy/k8s/backend.yaml
 ```
 
-`--dry-run=client` in ra những gì sẽ được tạo và không thay đổi gì. Nó vẫn đọc các loại tài nguyên từ cụm nên cụm phải đang chạy. `--dry-run=server` để API server kiểm tra thêm các quy tắc hợp lệ. Với Fleet cần Agones đã cài. Khi không có cụm, [kiểm tra tĩnh](../testing.md#5-static-checks-generated-code-yaml-shell-lua-monitoring-config) xác nhận mọi file là YAML hợp lệ.
+`--dry-run=client` in ra những gì sẽ được tạo và không thay đổi gì. Nó vẫn đọc các loại tài nguyên từ cụm nên cụm phải đang chạy. `--dry-run=server` để API server kiểm tra thêm các quy tắc hợp lệ. Với Fleet cần Agones đã cài. Khi không có cụm, [kiểm tra tĩnh](../testing.md#5-static-checks-generated-code-yaml-shell-monitoring-config) xác nhận mọi file là YAML hợp lệ.
 
 Xem sự khác biệt trước khi áp dụng bản sửa:
 

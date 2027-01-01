@@ -4,7 +4,7 @@ By the end of this document you will have `docker`, `kubectl`, `k3d`, `helm`, `o
 
 ## Step 1. Check that the machine is big enough
 
-Goal: make sure the machine can run k3d, Agones, Nakama and Postgres together.
+Goal: make sure the machine can run k3d, Agones and Postgres together.
 
 | Item | Minimum | Notes |
 |---|---|---|

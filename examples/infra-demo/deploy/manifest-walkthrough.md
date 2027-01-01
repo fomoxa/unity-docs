@@ -4,18 +4,17 @@ Up to the index: [03-DEPLOY-KUBERNETES](README.md) · Previous: [08-test-client-
 
 This page walks through each YAML file that [step 9](05-apply-manifests.md) applies: what it creates, which fields matter, and what to change when you need to. For the background concepts see [00](concepts.md).
 
-There are eleven files in `deploy/k8s/`:
+There are ten files in `deploy/k8s/`:
 
 | File | Creates | Applied in |
 |---|---|---|
 | `namespace.yaml` | namespace `fomoxa` | step 8 |
 | `postgres.yaml` | PVC, Deployment, Service `postgres` | step 9.1 |
-| `nakama.yaml` | ConfigMap `nakama-modules`, Deployment, Services `nakama` and `nakama-console` | step 9.2 |
-| `directory.yaml` (+ `directory.k8s.toml`) | ConfigMap `directory-config`, Deployment, Service `directory` | step 9.3 |
-| `gateway.yaml` (+ `gateway.k8s.toml`) | ConfigMap `gateway-config`, Deployment, Service `gateway` | step 9.4 |
-| `backend.yaml` | Deployment, Services `backend` and `backend-pods` | step 9.5 |
-| `tls-proxy.yaml` | ConfigMap, Deployment, Service `tls-proxy` | step 9.6 |
-| `fleet.yaml` | ServiceAccount `agones-sdk`, RoleBinding, Fleet `fomoxa-server` | step 9.7 |
+| `directory.yaml` (+ `directory.k8s.toml`) | ConfigMap `directory-config`, Deployment, Service `directory` | step 9.2 |
+| `gateway.yaml` (+ `gateway.k8s.toml`) | ConfigMap `gateway-config`, Deployment, Service `gateway` | step 9.3 |
+| `backend.yaml` | Deployment, Services `backend` and `backend-pods` | step 9.4 |
+| `tls-proxy.yaml` | ConfigMap, Deployment, Service `tls-proxy` | step 9.5 |
+| `fleet.yaml` | ServiceAccount `agones-sdk`, RoleBinding, Fleet `fomoxa-server` | step 9.6 |
 | `fleet-autoscaler.yaml` | FleetAutoscaler (optional) | `AUTOSCALE=1` |
 | `networkpolicy.yaml` | NetworkPolicy (optional) | `APPLY_NETPOL=1` |
 | `ingress.yaml` | experimental Ingress (optional) | `APPLY_INGRESS=1` |
@@ -50,7 +49,7 @@ A Service selector (`app: backend`) must match the pod label. If it does not, `k
 
 Resources. `requests` is the reservation used to place the pod on a node, `limits` is the ceiling. Going over the memory limit kills the container (`OOMKilled`). Going over the CPU limit slows it down.
 
-Container hardening. `directory`, `gateway`, `backend`, `tls-proxy` and the game server all have (postgres and nakama do not):
+Container hardening. `directory`, `gateway`, `backend`, `tls-proxy` and the game server all have (postgres does not):
 
 ```yaml
 securityContext:
@@ -71,38 +70,14 @@ Five lines that create namespace `fomoxa`. It has to be applied before anything 
 
 | Part | Value | Meaning |
 |---|---|---|
-| PVC `postgres-data` | `ReadWriteOnce`, 1 GiB | one disk, attached to one node at a time |
-| image | `postgres:15` | official image |
-| `POSTGRES_DB` | `nakama` | creates the database Nakama uses |
-| `POSTGRES_PASSWORD` | from secret `fomoxa-nakama`, key `db-password` | not stored in the YAML |
+| PVC `backend-database` | `ReadWriteOnce`, 1 GiB | one disk, attached to one node at a time |
+| image | `postgres:16` | official image |
+| `POSTGRES_DB` | `fomoxa` | creates the database the backend uses |
+| `POSTGRES_PASSWORD` | from secret `fomoxa-database`, key `password` | not stored in the YAML |
 | volumeMount | `/var/lib/postgresql/data` | where Postgres writes data |
-| probes | `pg_isready -U postgres -d nakama` | ready after 5 seconds, liveness after 15 |
+| probes | `pg_isready -U postgres -d fomoxa` | ready after 5 seconds, liveness after 15 |
 
 Postgres only reads `POSTGRES_PASSWORD` the first time, while the data directory is empty. Changing the secret later does not change the password inside an existing database. See [05 part 3](../operations/03-tls-and-keys.md) for the right way to rotate it.
-
-## `nakama.yaml`
-
-This is the longest file because it embeds all of `main.lua` in the ConfigMap `nakama-modules`. The rest is short.
-
-Two copies of `main.lua`. The original is `deploy/nakama/modules/main.lua` (used by docker compose). The copy in the ConfigMap must be identical, and CI checks that. To change the Lua, edit the original, copy it into the YAML, run `kubectl apply`, then `rollout restart deployment/nakama`.
-
-The `migrate` init container. It runs `nakama migrate up` before the main container to create or update tables. If Postgres is not ready it retries until it passes. The pod shows `Init:0/1`, and `Init:Error` or `Init:CrashLoopBackOff` when something is wrong (read it with `kubectl logs <pod> -c migrate`).
-
-Nakama command-line arguments. Keys enter through environment variables, then `$(NAME)` substitutes them into the arguments:
-
-| Argument | Source |
-|---|---|
-| `--database.address` | `postgres:$(DB_PASSWORD)@postgres:5432/nakama` |
-| `--socket.server_key` | secret `server-key` (used by the Unity client) |
-| `--runtime.http_key` | secret `http-key` (used by the backend for RPC) |
-| `--session.encryption_key`, `--session.refresh_encryption_key` | secrets `session-key`, `refresh-key` |
-| `--console.password` | secret `console-password` |
-| `--session.token_expiry_sec` | 7200 (two hours) |
-| `--metrics.prometheus_port` | 9100 |
-
-Two Services. `nakama` (7350, `LoadBalancer`) lets your machine call the API. `nakama-console` (7351, `ClusterIP`) is only reachable through `port-forward`, because the admin console should not be exposed.
-
-Changing the Nakama version. The tag `3.41.0` appears twice (init container and main container). Change both.
 
 ## `directory.yaml`
 
@@ -113,6 +88,7 @@ The ConfigMap `directory-config` holds `directory.toml`:
 | `listen` | `0.0.0.0:9500` | port the backend, gateway and pods connect to |
 | `admin_listen` | `0.0.0.0:9501` | admin port |
 | `public_address` | `127.0.0.1:7777` | the gateway address clients see, written into the ConnectToken |
+| `settle_seconds` | 10 | after a start, wait this long for the pods that hold rooms before giving out new ones ([why](high-availability.md#the-directory)) |
 | `grace_seconds` | 30 | wait before a pod is considered lost |
 | `report_interval_seconds` | 5 | how often pods report |
 | `drain_seconds` | 300 | longest a pod may take to drain |
@@ -123,6 +99,8 @@ The ConfigMap `directory-config` holds `directory.toml`:
 `public_address` is the value you change when you move to a real server (see [05 part 5](../operations/05-scaling-security-backup.md)). For k3d on your machine, `127.0.0.1:7777` is right because k3d maps that port to your host.
 
 The Deployment uses image `fomoxa-directory:latest`, argument `/config/directory.toml`, two ports, and mounts the ConfigMap and the Secret `fomoxa-directory-keys` (all five keys) read-only. The probe is a `tcpSocket` on port 9500.
+
+The directory runs as one copy, and two at once would give out the same room twice. `strategy: Recreate` stops the old one before the new one starts. The two `tolerations` tell Kubernetes to move it 5 seconds after it finds that the machine is gone, where the default is 5 minutes.
 
 ## `gateway.yaml`
 
@@ -141,15 +119,16 @@ The `gateway` Service is a `LoadBalancer` on UDP 7777. It is the only game port 
 
 ## `backend.yaml`
 
-Configuration comes from environment variables using the .NET convention: `__` stands for a nesting level, so `Fomoxa__Nakama__Url` maps to `Fomoxa:Nakama:Url`.
+Configuration comes from environment variables using the .NET convention: `__` stands for a nesting level, so `Fomoxa__Database__Connection` maps to `Fomoxa:Database:Connection`.
 
 | Variable | Value | Meaning |
 |---|---|---|
 | `Fomoxa__Directory__Address` | `directory...:9500` | where to register |
 | `Fomoxa__Directory__Key__File` | `/secrets/backend/backend` | backend to directory key |
 | `Fomoxa__Pods__Key__File` | `/secrets/backend/backend-pod` | backend to pod key |
-| `Fomoxa__Nakama__Url` | `http://nakama...:7350` | Nakama RPC calls |
-| `Fomoxa__Nakama__ServerKey`, `HttpKey` | from secret `fomoxa-nakama` | authenticate to Nakama |
+| `Fomoxa__Tickets__Key__File` | `/secrets/backend/ticket` | signs and checks the login tickets |
+| `Fomoxa__Database__Connection` | `Host=postgres...;Database=fomoxa;...` | the database |
+| `Fomoxa__Database__Password__Env` | `DATABASE_PASSWORD`, filled from secret `fomoxa-database` | the variable that holds the password |
 | `Fomoxa__Players__Tcp` / `WebSocket` | `0.0.0.0:9600` / `9601` | ports for clients |
 | `Fomoxa__Pods__Tcp` | `0.0.0.0:9602` | port for pod reports |
 | `Fomoxa__Metrics__Listen` | `0.0.0.0:9610` | `/metrics` for Prometheus |
@@ -206,7 +185,7 @@ A `Buffer` policy keeps 2 spare `Ready` pods, with a minimum of 4 and a maximum 
 
 ## `networkpolicy.yaml` (optional)
 
-The first policy, `default-deny-ingress`, blocks all traffic going into pods in the namespace. The later policies open each needed path (for example `postgres-from-nakama` lets only `nakama` pods reach port 5432). The paths opened are client to gateway (UDP 7777) to pod (UDP 7778); client to backend (9600, 9601); backend to directory (9500) and nakama (7350); gateway and pods to directory (9500); pods to backend (9602).
+The first policy, `default-deny-ingress`, blocks all traffic going into pods in the namespace. The later policies open each needed path (for example `postgres-from-backend` lets only `backend` pods reach port 5432). The paths opened are client to gateway (UDP 7777) to pod (UDP 7778); client to backend (9600, 9601); backend to directory (9500) and postgres (5432); gateway and pods to directory (9500); pods to backend (9602).
 
 k3s ships with a NetworkPolicy enforcer (kube-router). If something stops connecting, remove it with `kubectl delete -f deploy/k8s/networkpolicy.yaml`. Turn it on with `APPLY_NETPOL=1`. The full flow table is in [05 part 5](../operations/05-scaling-security-backup.md).
 
@@ -224,7 +203,7 @@ An Ingress for the `traefik` class (Traefik is the HTTP router bundled with k3s)
 kubectl apply --dry-run=client -f deploy/k8s/backend.yaml
 ```
 
-`--dry-run=client` prints what would be created and changes nothing. It still reads the resource types from the cluster, so the cluster must be running. `--dry-run=server` also lets the API server validate the rules. The Fleet needs Agones installed for this. Without a cluster, the [static checks](../testing.md#5-static-checks-generated-code-yaml-shell-lua-monitoring-config) confirm that every file is valid YAML.
+`--dry-run=client` prints what would be created and changes nothing. It still reads the resource types from the cluster, so the cluster must be running. `--dry-run=server` also lets the API server validate the rules. The Fleet needs Agones installed for this. Without a cluster, the [static checks](../testing.md#5-static-checks-generated-code-yaml-shell-monitoring-config) confirm that every file is valid YAML.
 
 To see what a change would do before applying it:
 

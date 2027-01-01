@@ -64,9 +64,11 @@ Pod nhận khoá vé của mình từ directory khi đăng ký, và dùng nó đ
 
 | Phần | Cách chạy |
 |---|---|
-| Directory và gateway | Build cả hai từ [fomoxa/gateway](https://github.com/fomoxa/gateway) ở tag `0.2.1` bằng `cargo build --release -p fomoxa-directory -p fomoxa-gateway`. Binary nằm ở `target/release/`. README của repo mô tả cấu hình của chúng. |
+| Directory và gateway | Build cả hai từ [fomoxa/gateway](https://github.com/fomoxa/gateway) ở tag `0.2.2` bằng `cargo build --release -p fomoxa-directory -p fomoxa-gateway`. Binary nằm ở `target/release/`. README của repo mô tả cấu hình của chúng. |
 | Backend | `dotnet run`, hoặc `Dockerfile` mà template tạo ra |
 | Pod | Bản build server của game, là Unity player hoặc [console server](../console-server/overview.md); trên Kubernetes có thể chạy thành fleet của Agones, xem [Agones](agones.md) |
+
+Directory giữ các phòng trong bộ nhớ. Sau khi khởi động lại, nó học lại từ các pod, vốn nối lại trong một hai giây. Đặt `settle_seconds = 10` trong tệp cấu hình của nó để nó không phát phòng mới trong khoảng đó. Không đặt thì một phòng đang có người có thể bị giao cho pod khác. Trong lúc chờ, `Allocate` và `AcquireRoom` trả `UNAVAILABLE` với phòng chưa pod nào giữ, nên backend và pod phải hỏi lại. Mặc định là 0, tức không chờ.
 
 Các kết nối cần thông:
 

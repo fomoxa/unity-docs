@@ -10,7 +10,7 @@ The [RPC interface](rpc-api.md) page lists the existing services and messages. T
 
 | Caller | Called | Port | Services | Connection in the code |
 |---|---|---|---|---|
-| Unity client | backend | TCP 9600, or WebSocket 9601 | `Players`, `Lobby` | `RoomJoiner` |
+| Unity client | backend | TCP 9600, or WebSocket 9601 | `Accounts`, `Players`, `Lobby` | `BackendLink` |
 | Game server | backend | TCP 9602 | `Pods`, `PodGate` | `BackendReporter` |
 | Backend | directory | TCP 9500 | `Directory` | `DirectoryLink` |
 | Game server | directory | TCP 9500 | `Directory` | `DirectoryPod` from `com.fomoxa.rpc` |
@@ -74,12 +74,12 @@ return RpcConnection.Connect(address, NetSchema.Build(), PodGateClient.Declare(P
 - The registry lists every service this connection calls. `Registry()` starts the list and `Declare` adds a service to it.
 - `Credential` names the login method and its request. The connection sends it right after the handshake.
 
-In Unity, `connection.Tick` has to run every frame, as `RoomJoiner.Update` does. An awaited call completes inside `Tick`, on the main thread, so without `Tick` it never completes. `RoomJoiner.LoginCore` waits for `connection.Opened` before it makes calls.
+In Unity, `connection.Tick` has to run every frame, as `RoomJoiner.Update` does. An awaited call completes inside `Tick`, on the main thread, so without `Tick` it never completes. `BackendLink` waits for `connection.Opened` before it makes calls.
 
-A connection does not retry calls by default. After it drops, `IsOpen` is false and calls fail with `UNAVAILABLE`. The demo's code handles this in three places: `BackendReporter` reconnects on its next round, `DirectoryLink` opens a new connection and repeats the call once, and `RoomJoiner.JoinWithRetry` tries `JoinRoom` up to three times.
+A connection does not retry calls by default. After it drops, `IsOpen` is false and calls fail with `UNAVAILABLE`. The demo's code handles this in four places: `BackendLink` reconnects with the login ticket, `BackendReporter` reconnects on its next round, `DirectoryLink` asks again for up to 14 seconds, and `RoomJoiner.JoinWithRetry` tries `JoinRoom` up to three times.
 
 {% hint style="warning" %}
-The login call carries the player's password, and on port 9600 it travels unencrypted. Outside your own network, connect through TLS on port 9643 ([traffic path and TLS](../deploy/traffic-and-tls.md)).
+`Accounts.Login` carries the player's password and every later connection carries the login ticket. On port 9600 both travel unencrypted. Outside your own network, connect through TLS on port 9643 ([traffic path and TLS](../deploy/traffic-and-tls.md)).
 {% endhint %}
 
 ## Log in and check roles
@@ -97,10 +97,12 @@ return (new Identity(Roles.Pod, new[] { Roles.Pod }), new FRpcVoid());
 
 `Backend.cs` attaches it to the server with `.Authenticate(new PodKeys(settings.PodKey))`. Every later call on that connection carries the identity, and a handler reads it from `context.Session.Principal`.
 
+An authenticator runs on the thread of the connection, so it must not wait for a database. That is why players log in in two steps: `Accounts.Login` is an ordinary method that may wait, and the authenticator `TicketGate` only checks the signature of the ticket it returned. A method that a caller without an identity may use is named with `Exempting`, as `PlayersPort` in `AccountDesk.cs` does for the four ways to log in.
+
 | Situation | What the caller gets |
 |---|---|
-| The login is refused, for example a wrong password | `ConnectException` while connecting, with the reason in `.Status` |
-| The connection sent no `Credential` | `RpcException` with `UNAUTHENTICATED` on the first call |
+| The login is refused, for example because the ticket has expired | `ConnectException` while connecting, with the reason in `.Status` |
+| The connection sent no `Credential` | `RpcException` with `UNAUTHENTICATED` on the first call, unless the method is exempt |
 | The identity lacks the role in `Requires` | `RpcException` with `PERMISSION_DENIED` |
 | Nothing listens on the address | `ConnectException` after `ConnectOptions.Timeout` (5 seconds by default), and `.Status` is null |
 
@@ -145,7 +147,7 @@ A call that runs out of time ends with `DEADLINE_EXCEEDED`.
 
 Choose the deadline from what the call does. `RoomJoiner` gives `JoinRoom` 30 seconds because the backend can wait 15 seconds for a match. The server also limits each unary handler to 30 seconds.
 
-A handler that returns a plain value runs on the loop of its connection, and later calls from that connection wait for it. On the mock backend, a plain handler that slept for 1.5 seconds delayed the next call on its connection by 1.5 seconds, while a call from another connection answered in 1 ms. With a `Task` handler awaiting the same delay, the next call on the connection answered in 1 ms too. Return `Task` for anything that waits on Nakama, the directory or a file, as `JoinRoom` and `ListRooms` do. Plain return values suit quick work such as `Presence`.
+A handler that returns a plain value runs on the loop of its connection, and later calls from that connection wait for it. On the mock backend, a plain handler that slept for 1.5 seconds delayed the next call on its connection by 1.5 seconds, while a call from another connection answered in 1 ms. With a `Task` handler awaiting the same delay, the next call on the connection answered in 1 ms too. Return `Task` for anything that waits on the database, the directory or a file, as every `Lobby` method does. Plain return values suit work that only touches memory.
 
 ## Options on a method
 

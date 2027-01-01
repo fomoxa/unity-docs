@@ -8,26 +8,36 @@ Client, backend và game server nói chuyện với nhau qua fRPC. Các dịch v
 
 | Dịch vụ | Ai gọi | Cần role |
 |---|---|---|
+| `Accounts` | client, trên kết nối chưa đăng nhập | không với `Login`, `Register`, `Recover` và `Guest`; `player` với phần còn lại |
 | `Players` | client, như bước đăng nhập của kết nối | không (lệnh này xác thực) |
 | `Lobby` | client đã đăng nhập | `player` |
 | `Pods` | game server, như đăng nhập của nó | không (lệnh này xác thực) |
 | `PodGate` | game server | `pod` |
 
+### `Accounts` <a href="#accounts" id="accounts"></a>
+
+| Phương thức | Request | Response | Mục đích |
+|---|---|---|---|
+| `Login` | `AccountLogin` | `AccountSession` | kiểm mật khẩu, trả vé đăng nhập |
+| `Register` | `AccountRegister` | `AccountSession` | tạo tài khoản. Câu trả lời chứa mã khôi phục |
+| `Recover` | `AccountRecover` | `AccountSession` | đặt mật khẩu mới bằng mã khôi phục. Câu trả lời chứa mã mới |
+| `Guest` | `GuestLogin` | `AccountSession` | vé cho một tên không thuộc tài khoản nào |
+| `ChangePassword` | `ChangePasswordRequest` | `AccountSession` | cần mật khẩu cũ. Thu hồi các vé cũ hơn và trả vé mới |
+| `Logout` | `LogoutRequest` | `ActionResult` | thu hồi một vé đăng nhập |
+
 ### `Players` <a href="#players" id="players"></a>
 
 | Phương thức | Request | Response | Ghi chú |
 |---|---|---|---|
-| `Login` | `PlayerLogin` | `PlayerWelcome` | trường `Mode` chọn đăng ký, đăng nhập hay khôi phục ([backend](backend.md#login)) |
+| `Login` | `PlayerLogin` | `PlayerWelcome` | mở kết nối chính bằng vé đăng nhập ([vé đăng nhập](backend.md#login-tickets)) |
 
 ### `Lobby` <a href="#lobby" id="lobby"></a>
 
 | Phương thức | Request | Response | Mục đích |
 |---|---|---|---|
-| `JoinRoom` | `JoinRoomRequest` | `RoomTicket` | ghép cặp, xác minh ticket, trả connect token. Có thể lỗi `NoRoomForVersion` |
+| `JoinRoom` | `JoinRoomRequest` | `RoomTicket` | tìm phòng, trả connect token của nó. Có thể lỗi `NoRoomForVersion` |
 | `ListRooms` | `ListRoomsRequest` | `RoomList` | các phòng kèm số người và trạng thái |
 | `Presence` | `PresenceRequest` | `OnlineList` | đánh dấu bạn online trong một phòng, trả mọi người đang online |
-| `ChangePassword` | `ChangePasswordRequest` | `ActionResult` | cần mật khẩu cũ |
-| `TakeRecoveryCode` | `RecoveryCodeRequest` | `ActionResult` | `Message` chứa mã khôi phục mới một lần, sau khi đăng ký hoặc khôi phục |
 | `GetProfile` | `ProfileRequest` | `PlayerProfile` | bậc cao nhất và số trận của một người |
 | `Social` | `SocialRequest` | `SocialState` | bạn bè, lời mời kết bạn và lời mời vào phòng |
 | `FriendAction` | `FriendActionRequest` | `ActionResult` | `Action`: `request`, `accept`, `decline`, `remove` hoặc `dismiss-invite` |
@@ -56,10 +66,16 @@ Kiểu của trường là kiểu mạng: `string`, `bytes`, `bool`, `u16`, `u32
 
 | Message | Trường |
 |---|---|
-| `PlayerLogin` | `Player` string, `DeviceId` string, `Secret` bytes, `Mode` string, `Recovery` bytes |
-| `PlayerWelcome` | `Player` string, `RecoveryCode` string |
+| `AccountLogin` | `Player` string, `Password` bytes |
+| `AccountRegister` | `Player` string, `Password` bytes |
+| `AccountRecover` | `Player` string, `RecoveryCode` bytes, `NewPassword` bytes |
+| `GuestLogin` | `Player` string |
+| `AccountSession` | `Player` string, `Ticket` bytes, `RecoveryCode` string |
+| `LogoutRequest` | `Ticket` bytes |
+| `PlayerLogin` | `Ticket` bytes |
+| `PlayerWelcome` | `Player` string |
 | `JoinRoomRequest` | `RoomKey` string, `Version` string |
-| `RoomTicket` | `Address` string, `Port` u16, `Connection` bytes, `WebSocketUrl` string |
+| `RoomTicket` | `Address` string, `Port` u16, `Connection` bytes, `WebSocketUrl` string, `RoomKey` string |
 | `NoRoomForVersion` | `Version` string |
 | `ListRoomsRequest` | không có |
 | `RoomInfo` | `RoomKey` string, `Players` u32, `Capacity` u32, `State` string (`open`, `waiting`, `full`) |
@@ -69,7 +85,6 @@ Kiểu của trường là kiểu mạng: `string`, `bytes`, `bool`, `u16`, `u32
 | `OnlineList` | `Players` mảng `OnlinePlayer` |
 | `ActionResult` | `Ok` bool, `Message` string |
 | `ChangePasswordRequest` | `OldPassword` string, `NewPassword` string |
-| `RecoveryCodeRequest` | không có |
 | `ProfileRequest` | `Player` string |
 | `PlayerProfile` | `Name` string, `BestSteps` u32, `Matches` u32, `CreatedUnix` i64 |
 | `FriendInfo` | `Name` string, `Online` bool, `Room` string, `BestSteps` u32 |
@@ -96,9 +111,9 @@ Một lệnh thất bại mang mã trạng thái và thông báo. Những mã cl
 | Mã | Khi nào |
 |---|---|
 | `InvalidArgument` | tên không hợp lệ, mật khẩu yếu, hoặc trường bắt buộc bị rỗng |
-| `Unauthenticated` | sai mật khẩu hoặc mã khôi phục, hoặc phiên Nakama đã mất và bạn phải đăng nhập lại |
+| `Unauthenticated` | sai mật khẩu hoặc mã khôi phục, hoặc vé đăng nhập đã hết hạn hay bị thu hồi và bạn phải đăng nhập lại |
 | `ResourceExhausted` | tên bị khoá 60 giây sau năm lần sai mật khẩu |
-| `FailedPrecondition` | không ghép được trong 15 giây, ticket bị từ chối, hoặc phòng đã có người giữ |
-| `Unavailable` | không tới được Nakama hoặc directory |
+| `FailedPrecondition` | không có người thứ hai trong 15 giây, phòng đã đầy, tên đã có người dùng, hoặc không pod nào chạy phiên bản của client |
+| `Unavailable` | cơ sở dữ liệu hoặc directory không trả lời. Client thử lại được |
 
-`LobbyCore.Translate` ánh xạ các lỗi tài khoản sang các mã này. Mọi lỗi tài khoản khác, như tên đã có người dùng, thành `FailedPrecondition`.
+`Accounts/Calls.cs` ánh xạ các lỗi tài khoản sang các mã này. Mọi lỗi tài khoản khác, như tên đã có người dùng, thành `FailedPrecondition`.

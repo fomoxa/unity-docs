@@ -1,6 +1,6 @@
 # 03.6 Kiểm tra toàn cụm và kiểm tra từ phía client
 
-Lên đầu tài liệu: [03-TRIEN-KHAI-K8S](README.md) · Trước: [05-apply-manifest.md](05-apply-manifests.md) · Tiếp: [07-test-nakama.md](07-test-nakama.md)
+Lên đầu tài liệu: [03-TRIEN-KHAI-K8S](README.md) · Trước: [05-apply-manifest.md](05-apply-manifests.md) · Tiếp: [07-test-matchmaking.md](07-test-matchmaking.md)
 
 ## Bước 10. Kiểm tra toàn cụm <a href="#step-10-check-the-whole-cluster" id="step-10-check-the-whole-cluster"></a>
 
@@ -25,7 +25,6 @@ fomoxa-server-hl9fz-8mnrd    2/2     Running   0          2m
 fomoxa-server-hl9fz-c4v7t    2/2     Running   0          2m
 fomoxa-server-hl9fz-wp5xs    2/2     Running   0          2m
 gateway-6d5f7b8c9-z7k3q      1/1     Running   0          4m
-nakama-79c8d6b5f4-9rt6w      1/1     Running   0          5m
 postgres-6d8f9c7b5-x2k4m     1/1     Running   0          6m
 tls-proxy-5b8f6d7c4-j2n9v    1/1     Running   0          3m
 
@@ -34,8 +33,6 @@ backend             LoadBalancer   9600:3xxxx/TCP,9601:3xxxx/TCP
 backend-pods        ClusterIP      9602/TCP
 directory           ClusterIP      9500/TCP,9501/TCP
 gateway             LoadBalancer   7777:3xxxx/UDP
-nakama              LoadBalancer   7350:3xxxx/TCP
-nakama-console      ClusterIP      7351/TCP
 postgres            ClusterIP      5432/TCP
 tls-proxy           LoadBalancer   9643:3xxxx/TCP
 
@@ -77,13 +74,12 @@ kubectl logs deploy/backend -n fomoxa | head -5
 ```
 
 ```
-[Nakama] config http://nakama.fomoxa.svc.cluster.local:7350
 [Metrics] http://0.0.0.0:9610/metrics
 backend: players on tcp 0.0.0.0:9600, websocket 0.0.0.0:9601; pods on tcp 0.0.0.0:9602; directory at directory.fomoxa.svc.cluster.local:9500
-[Nakama] self test ok <uuid>
+[Database] ready at postgres.fomoxa.svc.cluster.local:5432/fomoxa
 ```
 
-Nếu backend chạy trước Nakama thì có thêm dòng `[Nakama] not reachable yet, trying again: ...`. Đó là bình thường, và `self test ok` xuất hiện khi Nakama đã lên.
+Nếu backend chạy trước Postgres thì có thêm dòng `[Database] ... is not ready, trying again: ...`. Đó là bình thường, và dòng `ready` xuất hiện khi Postgres đã lên. Trước lúc đó health check đã qua, nhưng đăng nhập thì lỗi `UNAVAILABLE`.
 
 Directory và gateway (chương trình Rust) in log theo định dạng riêng; dấu hiệu tốt là không có dòng lỗi lặp lại: `kubectl logs deploy/directory -n fomoxa --tail=20`, `kubectl logs deploy/gateway -n fomoxa --tail=20`.
 
@@ -96,8 +92,8 @@ Mục tiêu: xác nhận máy bạn nối được các cổng mà client sẽ d
 Lệnh:
 
 ```bash
-# TCP 9600 (backend), 9643 (TLS) and 7350 (Nakama, tests only)
-for p in 9600 9643 7350; do
+# TCP 9600 (backend) and 9643 (TLS)
+for p in 9600 9643; do
   timeout 3 bash -c "</dev/tcp/127.0.0.1/$p" && echo "TCP $p: open" || echo "TCP $p: cannot connect"
 done
 
@@ -106,9 +102,6 @@ docker port k3d-fomoxa-serverlb | grep 7777
 
 # The backend's own health check (the command Kubernetes uses as a probe)
 kubectl exec -n fomoxa deploy/backend -- dotnet /app/health/fomoxa-rpc-health.dll 127.0.0.1:9600; echo "exit=$?"
-
-# Nakama
-curl -s -o /dev/null -w "Nakama healthcheck: HTTP %{http_code}\n" http://127.0.0.1:7350/healthcheck
 ```
 
 Ý nghĩa: UDP không có "bắt tay" nên không thể kiểm tra bằng cách nối thử; ta kiểm tra cổng đã được k3d publish, còn việc gateway nhận gói tin thật sự được chứng minh ở Bước 13 (client chơi được).
@@ -119,12 +112,10 @@ Kết quả mong đợi:
 ```
 TCP 9600: open
 TCP 9643: open
-TCP 7350: open
 7777/udp -> 0.0.0.0:7777
 7777/udp -> [::]:7777
 SERVING
 exit=0
-Nakama healthcheck: HTTP 200
 ```
 
 Lỗi thường gặp: `TCP 9600: KHÔNG nối được` → cluster tạo thiếu `--port` (Bước 5) hoặc Service backend chưa có `EXTERNAL-IP`: `kubectl get svc backend -n fomoxa`. Nếu client Unity ở Windows mà cluster ở WSL2: cần Docker Desktop (cổng ra `localhost` Windows); xem [07](../troubleshooting.md#a-windows-client-cannot-reach-a-cluster-in-wsl2).

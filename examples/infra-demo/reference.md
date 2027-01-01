@@ -13,15 +13,12 @@ What the client sees:
 | 9600 | TCP | `backend` | login, rooms, friends, scores (fRPC) |
 | 7777 | UDP | `gateway` | gameplay |
 | 9643 | TCP | `tls-proxy`, then `backend:9600` | the same as 9600 but TLS-encrypted (optional, recommended outside your own network) |
-| 7350 | TCP | `nakama` | test scripts only. The client does not use it |
 
 Inside the cluster (namespace `fomoxa`), the client never connects directly:
 
 | Component | Service type | Ports | Who connects | Image or source |
 |---|---|---|---|---|
-| `postgres` | ClusterIP | 5432 | nakama | `postgres:15` |
-| `nakama` | LoadBalancer | 7350 (API) | backend, test scripts | `registry.heroiclabs.com/heroiclabs/nakama:3.41.0` |
-| `nakama-console` | ClusterIP | 7351 | you, through `port-forward` | (the nakama pod) |
+| `postgres` | ClusterIP | 5432 | backend | `postgres:16` |
 | `directory` | ClusterIP | 9500 (pods, backend, gateway), 9501 (admin) | game servers, backend, gateway | `fomoxa-directory` (Rust) |
 | `gateway` | LoadBalancer | 7777/UDP | client | `fomoxa-gateway` (Rust) |
 | `backend` | LoadBalancer | 9600 (players), 9601 (WebSocket) | client, tls-proxy | `fomoxa-backend` (.NET) |
@@ -29,7 +26,7 @@ Inside the cluster (namespace `fomoxa`), the client never connects directly:
 | `tls-proxy` | LoadBalancer | 9643 | client | `nginxinc/nginx-unprivileged:1.27-alpine` |
 | game server (Agones Fleet) | (pod, port 7778/UDP) | 7778 | gateway | `fomoxa-server` (.NET) |
 
-Metrics ports (Prometheus only): backend 9610, game server 9611, Nakama 9100.
+Metrics ports (Prometheus only): backend 9610, game server 9611.
 
 Other namespaces: `agones-system` (Agones) and `monitoring` (optional).
 
@@ -43,6 +40,7 @@ admin_listen = "0.0.0.0:9501"      # admin (drain, read the pod list)
 
 public_address = "127.0.0.1:7777"  # the GATEWAY address the CLIENT sees
 
+settle_seconds = 10                # after a start, give out no new room for this long
 grace_seconds = 30                 # how long a silent pod stays before it is treated as dead
 report_interval_seconds = 5        # how often pods report load
 drain_seconds = 300                # the longest a pod may take to drain
@@ -100,11 +98,8 @@ Files in `deploy/secrets/` (never committed):
 | `directory/gateway` | 48 | gateway to directory |
 | `directory/pod` | 48 | game server to directory |
 | `backend-pod` | 48 | game server to backend (port 9602) |
-| `nakama/server-key` | 32 | the application's login to Nakama |
-| `nakama/http-key` | 48 | the backend's calls to Nakama's internal RPCs |
-| `nakama/console-password` | 32 | the Nakama console |
-| `nakama/session-key`, `nakama/refresh-key` | 48 | encrypt Nakama tokens |
-| `nakama/db-password` | 32 | the Postgres password |
+| `ticket` | 64 | signs the login tickets of the players |
+| `database/password` | 32 | the Postgres password |
 | `tls/tls.crt`, `tls/tls.key` | (PEM) | the `tls-proxy` certificate |
 
 Secrets in the cluster (namespace `fomoxa`) and which pod sees what:
@@ -112,10 +107,10 @@ Secrets in the cluster (namespace `fomoxa`) and which pod sees what:
 | Secret | Holds | Mounted or read by |
 |---|---|---|
 | `fomoxa-directory-keys` | backend, pod, gateway, admin, root | `directory` (all five); `gateway` mounts only the `gateway` key |
-| `fomoxa-backend-keys` | backend, backend-pod | `backend` |
+| `fomoxa-backend-keys` | backend, backend-pod, ticket | `backend` |
 | `fomoxa-pod-key` | pod | game servers |
 | `fomoxa-backend-pod-key` | backend-pod | game servers (kept separate, without the backend-to-directory key) |
-| `fomoxa-nakama` | six Nakama and Postgres values | `nakama`, `postgres`, `backend` |
+| `fomoxa-database` | password | `postgres`, `backend` |
 | `fomoxa-tls` | `tls.crt`, `tls.key` | `tls-proxy` |
 | `grafana-admin` (namespace `monitoring`) | password | `grafana` |
 
@@ -125,20 +120,20 @@ Every script is a shortcut. The table shows what each one actually runs, and whe
 
 | Script | What it does (expanded) | Manual commands in |
 |---|---|---|
-| `scripts/gen-keys.sh [-f]` | for each file: `openssl rand -hex N \| tr -d '\n' > file` (12 keys); skips files that exist unless `-f` | [03, Step 2](deploy/01-prepare-and-keys.md#step-2-generate-keys-and-the-certificate) |
+| `scripts/gen-keys.sh [-f]` | for each file: `openssl rand -hex N \| tr -d '\n' > file` (8 keys); skips files that exist unless `-f` | [03, Step 2](deploy/01-prepare-and-keys.md#step-2-generate-keys-and-the-certificate) |
 | `scripts/gen-tls-cert.sh [-f]` | `openssl req -x509 -newkey rsa:2048 -nodes -days 730 -keyout tls.key -out tls.crt -subj "/CN=$TLS_HOST" -addext "subjectAltName=..."`, then prints `openssl x509 -outform DER \| openssl dgst -sha256 -hex` (the pin) | [03, Step 2](deploy/01-prepare-and-keys.md#step-2-generate-keys-and-the-certificate) |
 | `scripts/gen-k8s-secrets.sh [ns]` | calls `gen-keys.sh` if keys are missing; six `kubectl create secret ... --dry-run=client -o yaml \| kubectl apply -f -` commands | [03, Step 8](deploy/04-secrets.md#step-8-namespace-and-secrets) |
-| `scripts/build-images.sh [tag]` | `git clone -b 0.2.1 .../gateway` if missing; four `docker build -f ... -t fomoxa-*:tag` commands | [03, Steps 3 and 4](deploy/02-build-images.md#step-3-get-the-gateway-rust-source) |
-| `scripts/k8s-up.sh [--build]` | checks `docker info` and installs k3d and helm if missing, checks ports, `k3d cluster create fomoxa --port ...@loadbalancer`, `helm repo add` and `helm install agones ...`, (`--build`: `build-images.sh`), `k3d image import`, `kubectl apply` for the namespace and `gen-k8s-secrets.sh`, `kubectl apply` for 7 manifests, `kubectl rollout status`, then waits for the game servers | [03, the whole document](deploy/README.md#one-command-shortcut) |
+| `scripts/build-images.sh [tag]` | `git clone -b 0.2.2 .../gateway` if missing; four `docker build -f ... -t fomoxa-*:tag` commands | [03, Steps 3 and 4](deploy/02-build-images.md#step-3-get-the-gateway-rust-source) |
+| `scripts/k8s-up.sh [--build]` | checks `docker info` and installs k3d and helm if missing, checks ports, `k3d cluster create fomoxa --port ...@loadbalancer`, `helm repo add` and `helm install agones ...`, (`--build`: `build-images.sh`), `k3d image import`, `kubectl apply` for the namespace and `gen-k8s-secrets.sh`, `kubectl apply` for the manifests (`HA=1`: three backends and three database nodes), `kubectl rollout status`, then waits for the game servers | [03, the whole document](deploy/README.md#one-command-shortcut) |
 | `scripts/k8s-down.sh [--keep-cluster]` | `kubectl delete namespace fomoxa` (with `--keep-cluster`) or `k3d cluster delete fomoxa` | [03, Step 14](deploy/08-test-client-and-cleanup.md#step-14-clean-up) |
-| `scripts/test-nakama.sh`, `test-nakama-pool.sh` | `curl` against Nakama: device login, `reset_match`, `find_match` twice, `poll_match`, `verify_ticket`; keys come from `lib-nakama-keys.sh` | [03, Step 12](deploy/07-test-nakama.md#step-12-test-nakama-with-curl), [06, section 3](testing.md#3-the-nakama-lua-module) |
-| `scripts/lib-nakama-keys.sh` | (sourced) if port 7350 belongs to a `k3d-*` container, reads `server-key` and `http-key` from the secret `fomoxa-nakama`; otherwise uses compose's default keys | [05, section 9](operations/03-tls-and-keys.md#9-nakama-keys-and-passwords) |
+| `scripts/test-pairs.sh [address] [pairs]` | `dotnet publish` of MockCluster, then `MockCluster --pair-test=127.0.0.1:9600 --pairs=2` | [03, Step 12](deploy/07-test-matchmaking.md#step-12-test-the-matchmaking), [06, section 3](testing.md#3-pairs-on-a-running-cluster) |
 | `scripts/test-p5.sh [room1 room2]` | `kubectl get gs`, then calls `powershell.exe test-p5.ps1` (four `MyGame.exe -autojoin` clients) that use the `kubectl` of WSL2 (`FOMOXA_KUBECTL_WSL` holds its path, `FOMOXA_KUBECTL_DISTRO` the distribution), and checks exactly 2 `Allocated` pods | [03, Step 13](deploy/08-test-client-and-cleanup.md#step-13-test-with-the-unity-client-real-players) |
 | `scripts/run-mock-cluster.sh [options]` | `dotnet publish` of the game server and MockCluster into `.mock/`, then `dotnet .mock/cluster/MockCluster.dll --server=... [options]` | [02, Steps 1 and 2](getting-started/quickstart-mock-cluster.md) |
-| `scripts/test-real-backend.sh` | `docker compose up -d`, three `dotnet publish` commands, the backend with `Fomoxa__*` variables, `MockCluster --selftest-target=9600,9602 --selftest`, `curl /metrics`, cleanup | [06, section 4](testing.md#4-real-backend-with-real-nakama) |
+| `scripts/test-real-backend.sh` | `docker compose up -d`, three `dotnet publish` commands, the backend with `Fomoxa__*` variables, `MockCluster --selftest-target=9600,9602 --selftest`, a killed backend, three backends at once, cleanup | [06, section 4](testing.md#4-real-backend-with-a-real-postgres) |
+| `scripts/test-ha.sh`, `test-directory-restart.sh` | stop a backend, a database node or the directory while players are active | [06, section 8](testing.md#8-failures) |
 | `scripts/stop-all.sh` | `pkill -9 -f` for processes named `fomoxa-directory`, `fomoxa-gateway`, `MyGame.Server`, `MyGame.Backend` and `MyGame` (and `taskkill.exe` on Windows); for the setup without Kubernetes | none |
 
-PowerShell versions (`.ps1`) for Windows: `gen-keys.ps1`, `gen-tls-cert.ps1`, `gen-k8s-secrets.ps1`, `build-images.ps1`, `k8s-up.ps1`, `k8s-down.ps1`, `test-nakama.ps1`, `test-nakama-pool.ps1`, `test-p5.ps1` and `run-mock-cluster.ps1` do the same as their `.sh` counterparts.
+PowerShell versions (`.ps1`) for Windows: `gen-keys.ps1`, `gen-tls-cert.ps1`, `gen-k8s-secrets.ps1`, `build-images.ps1`, `k8s-up.ps1`, `k8s-down.ps1`, `test-pairs.ps1`, `test-p5.ps1` and `run-mock-cluster.ps1` do the same as their `.sh` counterparts.
 
 A second set of `.ps1` scripts runs the real directory, gateway, backend and game server as Windows programs, without Kubernetes: `start-cluster.ps1` (starts all four), `run-directory.ps1`, `run-backend.ps1`, `run-pod.ps1`, `run-client.ps1`, `stop-all.ps1`, and the tests `test-console-server.ps1` and `test-p4.ps1`. They need Rust to build the directory and the gateway. `MyGame/README.md` in the repository has the steps. To try the client only, the mock cluster ([02](getting-started/quickstart-mock-cluster.md)) needs less setup.
 
@@ -179,9 +174,12 @@ Priority order: the command-line flag `--name=value`, then the environment varia
 | `Fomoxa__Directory__Key__File` | required | the file with the `backend` key |
 | `Fomoxa__Players__Tcp` and `Fomoxa__Players__WebSocket` | `0.0.0.0:9600` and `0.0.0.0:9601` | player ports (set WebSocket to `""` to turn it off) |
 | `Fomoxa__Pods__Tcp` and `Fomoxa__Pods__Key__File` | `0.0.0.0:9602` and required | the pod port, and the file with the `backend-pod` key (at least 16 bytes) |
-| `Fomoxa__Nakama__Url` | empty | the Nakama URL. Empty means no Nakama: instant matchmaking and in-memory accounts |
-| `Fomoxa__Nakama__ServerKey` and `HttpKey` | `defaultkey` and `defaulthttpkey` | the Nakama keys (Kubernetes takes them from the secret) |
-| `Fomoxa__Data__File` | empty | a JSON file for accounts when there is no Nakama |
+| `Fomoxa__Tickets__Key__File` | required | the file with the `ticket` key (at least 32 bytes), the same for every backend |
+| `Fomoxa__Tickets__AcceptedKey__File` | none | a second key that is accepted but not used for signing |
+| `Fomoxa__Tickets__Lifetime` | `12:00:00` | how long a login ticket is valid |
+| `Fomoxa__Tickets__RevocationInterval` | `00:00:05` | how often the revoked tickets are loaded |
+| `Fomoxa__Database__Connection` | the Postgres of `deploy/compose.yaml` | the connection string |
+| `Fomoxa__Database__Password__File` or `__Env` | none | reads the password from a file or from an environment variable |
 | `Fomoxa__Metrics__Listen` | `0.0.0.0:9610` | the HTTP `/metrics` address (empty turns it off) |
 
 ### Unity client
@@ -194,7 +192,6 @@ Command-line flags are in the table in [04, Step 5](unity-client.md#step-5-run-t
 |---|---|
 | `namespace.yaml` | the `fomoxa` namespace |
 | `postgres.yaml` | a 1 GiB PVC, a Deployment, the `postgres` Service |
-| `nakama.yaml` | the ConfigMap `nakama-modules` (equal to `deploy/nakama/modules/main.lua`), a Deployment (with the `migrate` init container), the `nakama` Service and the `nakama-console` Service |
 | `directory.yaml` | the ConfigMap `directory-config`, a Deployment, the `directory` Service |
 | `gateway.yaml` | the ConfigMap `gateway-config`, a Deployment, the `gateway` Service (UDP) |
 | `backend.yaml` | a Deployment, the `backend` Service (LoadBalancer 9600 and 9601) and the `backend-pods` Service (ClusterIP 9602) |
@@ -210,16 +207,11 @@ Command-line flags are in the table in [04, Step 5](unity-client.md#step-5-run-t
 
 fRPC over TCP 9600. The source of truth is `MyGame.Backend/MyGame.Backend/Services.cs`, with the models in `Models/*.cs`.
 
-`Players.Login(PlayerLogin) -> PlayerWelcome` is the authentication step when connecting. The `PlayerLogin.Mode` values:
+`Accounts` takes the password, on a connection without a login: `Login(Player, Password)`, `Register(Player, Password)`, `Recover(Player, RecoveryCode, NewPassword)` and `Guest(Player)`, each returning `AccountSession(Player, Ticket, RecoveryCode)`. With a login it also has `ChangePassword` and `Logout`.
 
-| `Mode` | Does | Fields used |
-|---|---|---|
-| `register` | creates an account | `Player`, `Secret` = the password |
-| `login` | logs in | `Player`, `Secret` |
-| `recover` | resets the password | `Player`, `Recovery` = the recovery code, `Secret` = the NEW password |
-| (empty, no `Secret`) | guest, or the older style | `DeviceId` (through Nakama), or just `Player` (a backend with no Nakama) |
+`Players.Login(Ticket) -> PlayerWelcome` is the authentication step of the main connection ([login tickets](architecture/backend.md#login-tickets)).
 
-`Lobby` (login required): `ListRooms`, `JoinRoom(RoomKey, Version) -> RoomTicket`, `Presence(Room) -> OnlineList`, `TakeRecoveryCode`, `ChangePassword`, `GetProfile`, `Social`, `FriendAction(request|accept|decline|remove|dismiss-invite)`, `Invite`, `Scoreboard(Room)`.
+`Lobby` (login required): `ListRooms`, `JoinRoom(RoomKey, Version) -> RoomTicket`, `Presence(Room) -> OnlineList`, `GetProfile`, `Social`, `FriendAction(request|accept|decline|remove|dismiss-invite)`, `Invite`, `Scoreboard(Room)`.
 
 `PodGate` (the `backend-pod` key): `ReportRoom(RoomKey, Players, Capacity)`, `ReportScores(Room, [Player, Steps])`, `TransferPlayer` (unused).
 

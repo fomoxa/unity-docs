@@ -21,10 +21,11 @@ kubectl create secret generic fomoxa-directory-keys -n fomoxa \
     --from-file=root=deploy/secrets/directory/root \
     --dry-run=client -o yaml | kubectl apply -f -
 
-# Backend: the key for talking to the directory, plus the key for the pod port
+# Backend: the key for talking to the directory, the key for the pod port, and the key that signs login tickets
 kubectl create secret generic fomoxa-backend-keys -n fomoxa \
     --from-file=backend=deploy/secrets/directory/backend \
     --from-file=backend-pod=deploy/secrets/backend-pod \
+    --from-file=ticket=deploy/secrets/ticket \
     --dry-run=client -o yaml | kubectl apply -f -
 
 # Game servers: the key for registering rooms with the directory
@@ -37,14 +38,9 @@ kubectl create secret generic fomoxa-backend-pod-key -n fomoxa \
     --from-file=backend-pod=deploy/secrets/backend-pod \
     --dry-run=client -o yaml | kubectl apply -f -
 
-# Nakama and Postgres
-kubectl create secret generic fomoxa-nakama -n fomoxa \
-    --from-file=server-key=deploy/secrets/nakama/server-key \
-    --from-file=http-key=deploy/secrets/nakama/http-key \
-    --from-file=console-password=deploy/secrets/nakama/console-password \
-    --from-file=session-key=deploy/secrets/nakama/session-key \
-    --from-file=refresh-key=deploy/secrets/nakama/refresh-key \
-    --from-file=db-password=deploy/secrets/nakama/db-password \
+# The database password, for the backend and Postgres
+kubectl create secret generic fomoxa-database -n fomoxa \
+    --from-file=password=deploy/secrets/database/password \
     --dry-run=client -o yaml | kubectl apply -f -
 
 # TLS certificate for the tls-proxy
@@ -68,7 +64,7 @@ secret/fomoxa-directory-keys created
 secret/fomoxa-backend-keys created
 secret/fomoxa-pod-key created
 secret/fomoxa-backend-pod-key created
-secret/fomoxa-nakama created
+secret/fomoxa-database created
 secret/fomoxa-tls created
 ```
 
@@ -89,10 +85,10 @@ Lỗi thường gặp: `no such file or directory: deploy/secrets/...` → chưa
 |---|---|---|---|
 | `fomoxa-directory-keys` | `backend` `pod` `gateway` `admin` `root` | `directory` (cả 5) | `/secrets/directory/*` |
 | `fomoxa-directory-keys` | chỉ `gateway` (qua `items`) | `gateway` | `/secrets/directory/gateway` |
-| `fomoxa-backend-keys` | `backend` `backend-pod` | `backend` | `/secrets/backend/*` |
+| `fomoxa-backend-keys` | `backend` `backend-pod` `ticket` | `backend` | `/secrets/backend/*` |
 | `fomoxa-pod-key` | `pod` | game server | `/secrets/pod/pod` |
 | `fomoxa-backend-pod-key` | `backend-pod` | game server | `/secrets/backend-pod/backend-pod` |
-| `fomoxa-nakama` | `server-key` `http-key` `console-password` `session-key` `refresh-key` `db-password` | `nakama`, `postgres`, `backend` (qua biến môi trường) | biến môi trường, không phải file |
+| `fomoxa-database` | `password` | `postgres`, `backend` | biến môi trường, không phải file |
 | `fomoxa-tls` | `tls.crt` `tls.key` | `tls-proxy` | `/tls/*` |
 
 Bảng này là lý do pod game không thấy được khoá `root`: nó chỉ nhận `fomoxa-pod-key` và `fomoxa-backend-pod-key`.
@@ -113,7 +109,7 @@ Kết quả mong đợi: `admin backend gateway pod root`. Gateway dùng image n
 
 ### Sửa secret rồi làm gì <a href="#after-you-change-a-secret" id="after-you-change-a-secret"></a>
 
-Secret được gắn thành file thì kubelet cập nhật file sau vài chục giây, nhưng tiến trình không tự đọc lại. Secret đi vào qua biến môi trường (như `fomoxa-nakama`) thì chỉ có hiệu lực khi pod được tạo lại. Cả hai trường hợp đều cần:
+Secret được gắn thành file thì kubelet cập nhật file sau vài chục giây, nhưng tiến trình không tự đọc lại. Secret đi vào qua biến môi trường (như `fomoxa-database`) thì chỉ có hiệu lực khi pod được tạo lại. Cả hai trường hợp đều cần:
 
 ```bash
 kubectl rollout restart deployment/backend -n fomoxa

@@ -19,10 +19,11 @@ kubectl create secret generic fomoxa-directory-keys -n fomoxa \
     --from-file=root=deploy/secrets/directory/root \
     --dry-run=client -o yaml | kubectl apply -f -
 
-# Backend: the key for talking to the directory, plus the key for the pod port
+# Backend: the key for talking to the directory, the key for the pod port, and the key that signs login tickets
 kubectl create secret generic fomoxa-backend-keys -n fomoxa \
     --from-file=backend=deploy/secrets/directory/backend \
     --from-file=backend-pod=deploy/secrets/backend-pod \
+    --from-file=ticket=deploy/secrets/ticket \
     --dry-run=client -o yaml | kubectl apply -f -
 
 # Game servers: the key for registering rooms with the directory
@@ -35,14 +36,9 @@ kubectl create secret generic fomoxa-backend-pod-key -n fomoxa \
     --from-file=backend-pod=deploy/secrets/backend-pod \
     --dry-run=client -o yaml | kubectl apply -f -
 
-# Nakama and Postgres
-kubectl create secret generic fomoxa-nakama -n fomoxa \
-    --from-file=server-key=deploy/secrets/nakama/server-key \
-    --from-file=http-key=deploy/secrets/nakama/http-key \
-    --from-file=console-password=deploy/secrets/nakama/console-password \
-    --from-file=session-key=deploy/secrets/nakama/session-key \
-    --from-file=refresh-key=deploy/secrets/nakama/refresh-key \
-    --from-file=db-password=deploy/secrets/nakama/db-password \
+# The database password, for the backend and Postgres
+kubectl create secret generic fomoxa-database -n fomoxa \
+    --from-file=password=deploy/secrets/database/password \
     --dry-run=client -o yaml | kubectl apply -f -
 
 # TLS certificate for the tls-proxy
@@ -63,7 +59,7 @@ secret/fomoxa-directory-keys created
 secret/fomoxa-backend-keys created
 secret/fomoxa-pod-key created
 secret/fomoxa-backend-pod-key created
-secret/fomoxa-nakama created
+secret/fomoxa-database created
 secret/fomoxa-tls created
 ```
 
@@ -84,10 +80,10 @@ Common errors: `no such file or directory: deploy/secrets/...` means Step 2 was 
 |---|---|---|---|
 | `fomoxa-directory-keys` | `backend` `pod` `gateway` `admin` `root` | `directory` (all five) | `/secrets/directory/*` |
 | `fomoxa-directory-keys` | only `gateway` (through `items`) | `gateway` | `/secrets/directory/gateway` |
-| `fomoxa-backend-keys` | `backend` `backend-pod` | `backend` | `/secrets/backend/*` |
+| `fomoxa-backend-keys` | `backend` `backend-pod` `ticket` | `backend` | `/secrets/backend/*` |
 | `fomoxa-pod-key` | `pod` | game server | `/secrets/pod/pod` |
 | `fomoxa-backend-pod-key` | `backend-pod` | game server | `/secrets/backend-pod/backend-pod` |
-| `fomoxa-nakama` | `server-key` `http-key` `console-password` `session-key` `refresh-key` `db-password` | `nakama`, `postgres`, `backend` (as environment variables) | environment variables, not files |
+| `fomoxa-database` | `password` | `postgres`, `backend` | an environment variable, not a file |
 | `fomoxa-tls` | `tls.crt` `tls.key` | `tls-proxy` | `/tls/*` |
 
 This table is why a game pod cannot see the `root` key: it only receives `fomoxa-pod-key` and `fomoxa-backend-pod-key`.
@@ -108,7 +104,7 @@ Expected output: `admin backend gateway pod root`. The gateway uses a small imag
 
 ### After you change a secret
 
-A mounted secret file is refreshed by the kubelet after a few dozen seconds, but the process does not reread it. A secret passed through environment variables (like `fomoxa-nakama`) only takes effect when the pod is recreated. Both cases need:
+A mounted secret file is refreshed by the kubelet after a few dozen seconds, but the process does not reread it. A secret passed through environment variables (like `fomoxa-database`) only takes effect when the pod is recreated. Both cases need:
 
 ```bash
 kubectl rollout restart deployment/backend -n fomoxa

@@ -11,7 +11,6 @@ k3d cluster create fomoxa \
     --port "7777:7777/udp@loadbalancer" \
     --port "9600:9600@loadbalancer" \
     --port "9643:9643@loadbalancer" \
-    --port "7350:7350@loadbalancer" \
     --wait
 ```
 
@@ -22,7 +21,6 @@ Each `--port` has the form `machine-port:cluster-port[/protocol]@loadbalancer`:
 | `7777:7777/udp` | UDP 7777 to `gateway` | the client (gameplay) |
 | `9600:9600` | TCP 9600 to `backend` | the client (login, rooms) |
 | `9643:9643` | TCP 9643 to `tls-proxy` | the client, TLS version (optional) |
-| `7350:7350` | TCP 7350 to `nakama` | test scripts only |
 
 `@loadbalancer` means the traffic goes through k3d's load balancer container, which forwards only to `LoadBalancer` services that use that port number (already declared in the manifests). `--wait` returns once the cluster is ready.
 
@@ -61,7 +59,6 @@ NAME                  STATUS   ROLES                  AGE   VERSION
 k3d-fomoxa-server-0   Ready    control-plane,master   30s   v1.30.4+k3s1
 k3d-fomoxa-serverlb
 k3d-fomoxa-server-0
-7350/tcp -> 0.0.0.0:7350
 7777/udp -> 0.0.0.0:7777
 9600/tcp -> 0.0.0.0:9600
 9643/tcp -> 0.0.0.0:9643

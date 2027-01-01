@@ -1,6 +1,6 @@
 # 02 Quick start with the mock cluster (no Kubernetes)
 
-The mock cluster (`tools/MockCluster`) runs on one machine with no Docker, k3d, Agones or Nakama. It provides what the Unity client needs: a backend, a directory, and real game servers. Use it to try the client, develop features, run quick tests, or see the system work before building the real cluster.
+The mock cluster (`tools/MockCluster`) runs on one machine with no Docker, k3d, Agones or database. It provides what the Unity client needs: a backend, a directory, and real game servers. Use it to try the client, develop features, run quick tests, or see the system work before building the real cluster.
 
 ```
  Unity client --TCP 9600--> mock backend --+   (login, rooms, friends, scores: the real fRPC protocol)
@@ -10,7 +10,7 @@ The mock cluster (`tools/MockCluster`) runs on one machine with no Docker, k3d, 
                        mock directory (9500) issues tickets; pods report scores to port 9602
 ```
 
-It differs from the real cluster in a few ways. Matchmaking is instant instead of waiting for two players as Nakama does. Accounts live in memory. There is no Agones or gateway, and keys are not checked. Use it only on a local machine.
+It differs from the real cluster in a few ways. Matchmaking is instant instead of waiting for two players as the real backend does. Accounts live in memory. There is no Agones or gateway, and keys are not checked. Use it only on a local machine.
 
 You need the .NET 8 SDK ([01, Step 7](prepare-environment.md#step-7-install-the-net-8-sdk)).
 

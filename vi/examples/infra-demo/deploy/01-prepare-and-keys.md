@@ -14,14 +14,14 @@ cd ~/fomoxa-infra-demo
 # Is Docker running?
 docker info --format 'Docker {{.ServerVersion}} - OK'
 
-# Does any container already hold a port we need? (compose Nakama, an old cluster, ...)
-for p in 7777/udp 9600 9643 7350; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
+# Does any container already hold a port we need? (an old cluster, ...)
+for p in 7777/udp 9600 9643; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
 
 # Does any process outside Docker listen on them? (the mock cluster from document 02, ...)
-ss -ltnu | grep -E ':(7777|9600|9643|7350)\b' || echo "Nothing is listening"
+ss -ltnu | grep -E ':(7777|9600|9643)\b' || echo "Nothing is listening"
 ```
 
-Ý nghĩa: cluster k3d đưa 4 cổng của máy bạn vào cluster; nếu cổng đã bị giữ, `k3d cluster create` sẽ thất bại giữa chừng.
+Ý nghĩa: cluster k3d đưa 3 cổng của máy bạn vào cluster; nếu cổng đã bị giữ, `k3d cluster create` sẽ thất bại giữa chừng.
 
 Kết quả mong đợi:
 
@@ -34,20 +34,19 @@ Lỗi thường gặp:
 
 | Triệu chứng | Cách xử lý |
 |---|---|
-| Thấy `fomoxa-test-nakama-1` giữ `7350` | đó là `docker compose` của dev local: `docker compose -f deploy/compose.yaml down`. Nếu không tắt, các script test sẽ test nhầm Nakama của compose và báo thành công giả |
 | Cụm giả (tài liệu 02) đang chạy | tắt nó (Ctrl+C): nó cũng dùng 9600/9643 |
 | Docker không chạy | [01, Bước 3](../getting-started/prepare-environment.md#step-3-install-docker) |
 
 ## Bước 2. Sinh khoá và chứng chỉ (secrets) <a href="#step-2-generate-keys-and-the-certificate" id="step-2-generate-keys-and-the-certificate"></a>
 
-Mục tiêu: tạo các khoá ngẫu nhiên mà các dịch vụ dùng để xác thực lẫn nhau, mật khẩu/khoá riêng cho Nakama và chứng chỉ TLS. Tất cả nằm trong `deploy/secrets/` (đã được `.gitignore`, không bao giờ commit).
+Mục tiêu: tạo các khoá ngẫu nhiên mà các dịch vụ dùng để xác thực lẫn nhau, khoá ký vé đăng nhập, mật khẩu cơ sở dữ liệu và chứng chỉ TLS. Tất cả nằm trong `deploy/secrets/` (đã được `.gitignore`, không bao giờ commit).
 
-Vì sao cần: directory chỉ nhận backend/pod/gateway nào xuất trình đúng khoá; backend chỉ nhận pod có khoá riêng; Nakama dùng khoá riêng thay vì `defaultkey`.
+Vì sao cần: directory chỉ nhận backend/pod/gateway nào xuất trình đúng khoá; backend chỉ nhận pod có khoá riêng, và ký vé đăng nhập của người chơi bằng khoá `ticket`.
 
 Lệnh:
 
 ```bash
-mkdir -p deploy/secrets/directory deploy/secrets/nakama deploy/secrets/tls
+mkdir -p deploy/secrets/directory deploy/secrets/database deploy/secrets/tls
 
 # gen <file> <bytes>: write <bytes> random bytes as hex (2 characters per byte), no trailing newline
 gen() { openssl rand -hex "$2" | tr -d '\n' > "$1"; echo "  + $1 ($(wc -c < "$1") characters)"; }
@@ -60,13 +59,9 @@ gen deploy/secrets/directory/gateway  24   # gateway reads the pod list
 gen deploy/secrets/directory/pod      24   # game servers register rooms
 gen deploy/secrets/backend-pod        24   # game servers report player counts and scores to the backend (port 9602)
 
-# --- Nakama: its own keys and passwords (instead of defaultkey, defaulthttpkey, admin:admin, localdb) ---
-gen deploy/secrets/nakama/server-key       16   # clients and the backend log in to Nakama
-gen deploy/secrets/nakama/http-key         24   # only the backend calls internal RPCs (kv_get, verify_ticket, ...)
-gen deploy/secrets/nakama/console-password 16   # Nakama admin console password
-gen deploy/secrets/nakama/session-key      24   # encrypts session tokens
-gen deploy/secrets/nakama/refresh-key      24   # encrypts refresh tokens
-gen deploy/secrets/nakama/db-password      16   # Postgres password
+# --- the backend itself ---
+gen deploy/secrets/ticket             32   # signs the login tickets of the players
+gen deploy/secrets/database/password  16   # Postgres password
 
 # --- self-signed TLS certificate for the TLS proxy (port 9643) ---
 openssl req -x509 -newkey rsa:2048 -nodes -days 730 \
@@ -84,7 +79,7 @@ openssl x509 -in deploy/secrets/tls/tls.crt -outform DER | openssl dgst -sha256 
 - `openssl rand -hex N` in N byte ngẫu nhiên thành 2N ký tự hex. `tr -d '\n'` bỏ ký tự xuống dòng (khoá phải không có dòng thừa).
 - Chứng chỉ tự ký chỉ để dev/nội bộ. Môi trường thật nên dùng chứng chỉ do CA cấp (xem [05, mục TLS](../operations/03-tls-and-keys.md#tls-between-client-and-backend)).
 
-Hoặc chạy gọn: `./scripts/gen-keys.sh` (sinh 12 khoá ở trên) và `./scripts/gen-tls-cert.sh` (sinh chứng chỉ + in pin). Cả hai không ghi đè file đã có (thêm `-f` để ép tạo lại).
+Hoặc chạy gọn: `./scripts/gen-keys.sh` (sinh 8 khoá ở trên) và `./scripts/gen-tls-cert.sh` (sinh chứng chỉ + in pin). Cả hai không ghi đè file đã có (thêm `-f` để ép tạo lại).
 
 Kết quả mong đợi (từ `gen-keys.sh` và `gen-tls-cert.sh`):
 
@@ -96,12 +91,8 @@ Kết quả mong đợi (từ `gen-keys.sh` và `gen-tls-cert.sh`):
   + directory/gateway
   + directory/pod
   + secrets/backend-pod
-  + nakama/server-key
-  + nakama/http-key
-  + nakama/console-password
-  + nakama/session-key
-  + nakama/refresh-key
-  + nakama/db-password
+  + secrets/ticket
+  + database/password
 Finished generating keys at /home/you/fomoxa-infra-demo/deploy/secrets
 Created /home/you/fomoxa-infra-demo/deploy/secrets/tls/tls.crt and tls.key (CN=fomoxa.local)
 SHA-256 fingerprint (pin): FB3FF3780A89AD4A3CB83402C454F0247AA0238C1B304EA8DB475497B73C94DE
@@ -112,10 +103,10 @@ Kiểm tra:
 
 ```bash
 find deploy/secrets -type f | sort
-wc -c deploy/secrets/directory/root deploy/secrets/directory/backend deploy/secrets/nakama/http-key
+wc -c deploy/secrets/directory/root deploy/secrets/directory/backend deploy/secrets/ticket
 ```
 
-Phải thấy 14 file (12 khoá + `tls.crt` + `tls.key`); `root` đúng 64 byte, `backend` 48, `http-key` 48.
+Phải thấy 10 file (8 khoá + `tls.crt` + `tls.key`); `root` và `ticket` 64 byte, `backend` 48.
 
 Lỗi thường gặp:
 

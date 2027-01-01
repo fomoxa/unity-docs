@@ -9,7 +9,7 @@ Lên đầu tài liệu: [trang chủ tài liệu](../README.md) · Trước: [u
 ## Cần có trước <a href="#prerequisites" id="prerequisites"></a>
 
 - .NET SDK 8 ([chuẩn bị môi trường](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)).
-- Riêng bước 6: Unity đã mở project ([client Unity](../unity-client.md)).
+- Unity đã mở project ([client Unity](../unity-client.md)), cho bước 2 và bước 6.
 
 Chạy các lệnh từ thư mục gốc của repo, trên một nhánh có thể bỏ đi:
 
@@ -86,6 +86,10 @@ fomoxac: Assets/Network/Generated/EchoRequestRpcCodec.cs
 ```
 
 Các dòng `⚠ EchoReply.rpc` kèm `COMPATIBLE: new message` là bình thường với message mới.
+
+Giờ để Unity hoàn tất cây của nó. Mở `MyGame`, chạy **Tools > Fomoxa > Generate** rồi chờ Editor biên dịch xong. Nó ghi lại `Assets/Network/Generated/FomoxaStamp.cs`, file gắn các scene đã xuất với các message của project.
+
+**Kiểm tra:** `git status` liệt kê `MyGame/Assets/Network/Generated/FomoxaStamp.cs` là đã thay đổi. Thiếu bước này, game server không build được ở bước 5 và báo `FOMOXA035`.
 
 ## Bước 3. Khai báo phương thức <a href="#step-3-declare-the-method" id="step-3-declare-the-method"></a>
 
@@ -170,12 +174,12 @@ echo "exit code: $?"
 
 Mục tiêu: game gọi `Echo` trên kết nối mà nó đã đăng nhập.
 
-`RoomJoiner` giữ kết nối đó. Thêm phương thức này vào `MyGame/Assets/Network/RoomJoiner.cs`:
+`RoomJoiner` tới được kết nối đó qua `link.Lobby`. Thêm phương thức này vào `MyGame/Assets/Network/RoomJoiner.cs`:
 
 ```csharp
 public async Task<string> Echo(string text)
 {
-    EchoReply reply = await new LobbyClient(connection).EchoAsync(new EchoRequest { Text = text }, CallOptions.Within(TimeSpan.FromSeconds(5)));
+    EchoReply reply = await link.Lobby.EchoAsync(new EchoRequest { Text = text }, CallOptions.Within(TimeSpan.FromSeconds(5)));
     return reply.Text;
 }
 ```
@@ -216,6 +220,7 @@ Giữ các thay đổi và làm nốt [checklist trong hướng dẫn phát tri�
 | `FRPC003` trên phương thức của bạn | bỏ qua bước 2, hoặc chạy nó trước khi có model | chạy lại bước 2 |
 | `CS0535` trên `Lobby` hoặc `MockLobby` | một trong hai lớp chưa có `Echo` | thêm dòng ở bước 4 vào cả hai |
 | `CS0246` cho `EchoReply` ở cây Unity | chưa chép `Echo.cs` | chạy lệnh `cp` ở bước 1, rồi bước 2 |
+| `FOMOXA035: the network scene files were exported for ...` | Unity chưa sinh lại từ khi message thay đổi | chạy **Tools > Fomoxa > Generate** trong Unity rồi chờ biên dịch |
 | `the handshake failed: SchemaConflict` | một message khác nhau giữa hai cây | chép lại model, sinh lại cả hai, build lại cả hai |
 
 [Dùng fRPC](using-frpc.md#common-mistakes) liệt kê các lỗi áp dụng cho mọi phương thức.

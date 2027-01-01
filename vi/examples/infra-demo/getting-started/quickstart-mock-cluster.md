@@ -1,6 +1,6 @@
 # 02: Chạy nhanh bằng cụm giả (không cần Kubernetes)
 
-Cụm giả (`tools/MockCluster`) dựng trên một máy, không Docker, không k3d, không Agones, không Nakama đủ những gì client Unity cần:
+Cụm giả (`tools/MockCluster`) dựng trên một máy, không Docker, không k3d, không Agones, không cơ sở dữ liệu, đủ những gì client Unity cần:
 backend, directory và các game server thật. Dùng để: thử client, phát triển tính năng, chạy kiểm thử nhanh, hoặc xem hệ thống hoạt động trước khi dựng cụm thật.
 
 ```
@@ -11,7 +11,7 @@ backend, directory và các game server thật. Dùng để: thử client, phát
                        mock directory (9500) issues tickets; pods report scores to port 9602
 ```
 
-Khác cụm thật: ghép trận tức thì (không chờ đủ 2 người như Nakama), tài khoản nằm trong bộ nhớ, không có Agones/gateway, key không được kiểm tra. Chỉ dùng trên máy local.
+Khác cụm thật: ghép trận tức thì (không chờ đủ 2 người như backend thật), tài khoản nằm trong bộ nhớ, không có Agones/gateway, key không được kiểm tra. Chỉ dùng trên máy local.
 
 > Cần: .NET SDK 8 ([01, Bước 7](prepare-environment.md#step-7-install-the-net-8-sdk)).
 

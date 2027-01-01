@@ -1,6 +1,6 @@
 # Đường đi của lưu lượng và nơi cấu hình TLS
 
-Lên đầu tài liệu: [03-TRIEN-KHAI-K8S](README.md) · Trước: [manifest-walkthrough.md](manifest-walkthrough.md)
+Lên đầu tài liệu: [03-TRIEN-KHAI-K8S](README.md) · Trước: [manifest-walkthrough.md](manifest-walkthrough.md) · Tiếp: [high-availability.md](high-availability.md)
 
 Trang này trả lời một câu hỏi: cái gì đứng trước backend, và thành phần nào lo TLS. Trong repo này câu trả lời là một proxy nginx nhỏ tên `tls-proxy`, cùng các Service kiểu `LoadBalancer` của Kubernetes để mở nó ra ngoài. Bản thân backend chỉ nói TCP thường và không biết gì về chứng chỉ.
 
@@ -24,8 +24,8 @@ Có ba lớp, từ ngoài vào trong:
 
 | Lớp | Là gì | Cấu hình ở |
 |---|---|---|
-| 1. Ánh xạ cổng trên máy bạn | container load balancer `k3d-fomoxa-serverlb` đưa các cổng 7777/udp, 9600, 9643 và 7350 của máy vào cụm | `k3d cluster create ... --port ...` ([bước 5](03-cluster-and-agones.md)) |
-| 2. Service kiểu `LoadBalancer` của Kubernetes | `tls-proxy` (9643), `backend` (9600, 9601), `gateway` (7777/udp), `nakama` (7350) | `deploy/k8s/*.yaml` |
+| 1. Ánh xạ cổng trên máy bạn | container load balancer `k3d-fomoxa-serverlb` đưa các cổng 7777/udp, 9600 và 9643 của máy vào cụm | `k3d cluster create ... --port ...` ([bước 5](03-cluster-and-agones.md)) |
+| 2. Service kiểu `LoadBalancer` của Kubernetes | `tls-proxy` (9643), `backend` (9600, 9601), `gateway` (7777/udp) | `deploy/k8s/*.yaml` |
 | 3. Nơi kết thúc TLS | nginx trong pod `tls-proxy` giải mã TLS rồi chuyển byte thô sang `backend:9600` | `deploy/k8s/tls-proxy.yaml` và secret `fomoxa-tls` |
 
 Lưu lượng game qua UDP 7777 không đi qua nginx. Fomoxa tự mã hoá nó bằng khoá trong ConnectToken mà client nhận sau khi đăng nhập, nên không cần chứng chỉ.

@@ -100,7 +100,7 @@ Expected result:
 
 - The status line steps through: connecting to the backend, logging in, joining the room, ticket received, loading the match. Then the `Game` scene appears.
 - The Console shows `[Join] logged in as <name>`, `[Match] arena:1 -> 127.0.0.1:7778` and `[Player] spawn on client id=... mine=True`.
-- The mock cluster lets you in immediately. A real cluster with Nakama needs two players to click the same room, so open a second client.
+- The mock cluster lets you in immediately. On a real cluster an empty room waits for a second player, so open a second client.
 
 Development mode with no backend (Host): open `Game.unity` directly and press Play. The HUD shows Dev tools. Choose Host (local server + player) to play alone, without the lobby.
 
@@ -138,8 +138,8 @@ Flags:
 | `-backend:host:port` | Connect to a different backend, for example `-backend:192.168.1.50:9600` |
 | `-tls` | Use TLS to the backend (for a certificate issued by a public CA) |
 | `-tlspin:<SHA256-hex>` | Use TLS and trust only the certificate with this fingerprint (self-signed certificates). Get the pin from `scripts/gen-tls-cert.sh` or the mock cluster's banner. Usually paired with `-backend:127.0.0.1:9643` |
-| `-autojoin` | Log in automatically (as a guest, through `-device`) and join a room with no UI clicks |
-| `-name:<name>` `-room:<room>` `-device:<id>` | Used with `-autojoin`. Nakama needs an id of 10 to 128 characters |
+| `-autojoin` | Log in automatically (as a guest) and join a room with no UI clicks |
+| `-name:<name>` `-room:<room>` | Used with `-autojoin`. Two clients need different names |
 | `-batchmode -nographics -logFile <file>` | Standard Unity flags for a hidden run with a log file (used in automated tests) |
 | `-bot` | The character runs in circles and jumps now and then (for testing) |
 | `-trace` | Print the character's position every two seconds |
@@ -156,8 +156,8 @@ Replace the pin with the one printed when you start the mock cluster or run `gen
 Two automatic clients, the way `test-p5` does it:
 
 ```powershell
-.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile ana.log -autojoin -name:ana -device:dev-client-ana -room:arena:1
-.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile bo.log  -autojoin -name:bo  -device:dev-client-bo  -room:arena:1
+.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile ana.log -autojoin -name:ana -room:arena:1
+.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile bo.log  -autojoin -name:bo   -room:arena:1
 Start-Sleep 15
 Select-String -Path ana.log,bo.log -Pattern "mine=True"
 Stop-Process -Name MyGame      # the two hidden clients keep running until you stop them
@@ -273,7 +273,7 @@ Common errors:
 | Login says "wrong name or password" | The password is wrong, or the name is not registered (use the Register tab). After 5 wrong tries in a row the name is locked for 60 seconds |
 | "this name is already taken" | Names are case-insensitive. Pick another |
 | Forgot the password | Use the Forgot password tab: name, recovery code, new password |
-| Stuck on "Joining" after clicking a room | A real cluster (Nakama) needs two players to click the same room within 15 seconds. Use "Auto matchmaking" or open a second client |
+| Stuck on "Joining" after clicking a room | On a real cluster an empty room waits 15 seconds for a second player. Use "Auto matchmaking" or open a second client |
 | "No game server runs version X" | The client's `Application.version` differs from the pod's. The project sets Player Settings Version to 1.0, matching `FOMOXA_VERSION=1.0`. If you change one, change the other (the mock cluster skips this check unless `--strict-version` is set) |
 | The client stops with `PrefabMismatch` | The client and the game server were built from different sources. Rebuild both from the same commit. After Rebuild Scene changes the `Player` prefab, commit `FomoxaPrefabs.cs` and rebuild the game server too |
 | You join a room but see nobody | The prefab is not registered with the `NetworkManager`. Run Rebuild Scene (Step 2) and confirm there is no `[Demo] prefab:` error |

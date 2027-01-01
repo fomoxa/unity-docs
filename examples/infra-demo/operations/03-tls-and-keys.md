@@ -1,4 +1,4 @@
-# 05.3 TLS and Nakama keys
+# 05.3 TLS and keys
 
 Top of this document: [05-OPERATIONS](README.md) · Previous: [02-drain-and-accounts.md](02-drain-and-accounts.md) · Next: [04-monitoring.md](04-monitoring.md)
 
@@ -50,35 +50,42 @@ After that, clients must use `-backend:127.0.0.1:9643 -tlspin:...`. A k3d cluste
 
 Use a certificate from a public CA (for example cert-manager with Let's Encrypt) for the `fomoxa-tls` secret. Then no pin is needed: the client checks against the Mozilla root store built into the library, and you pass only `-tls`. Point the domain at the `tls-proxy` service's IP. The certificate must list that domain in its SAN.
 
-## 9. Nakama keys and passwords
+## The ticket key
 
-The Kubernetes cluster no longer uses `defaultkey`, `defaulthttpkey`, `admin:admin`, or the database password `localdb`. They are in the secret `fomoxa-nakama`, which `nakama`, `backend` and `postgres` read. (`deploy/compose.yaml`, used only for local development, keeps the defaults.)
+The backend signs the [login tickets](../architecture/backend.md#login-tickets) of the players with `deploy/secrets/ticket`. Every backend needs the same key. Anyone who has it can log in as any player, so replace it when it may have leaked.
 
-To see the current values:
+The quick way logs everyone out: write a new `deploy/secrets/ticket`, run `./scripts/gen-k8s-secrets.sh` and restart the backend.
 
-```bash
-for k in server-key http-key console-password; do
-  printf '%-18s ' "$k"; kubectl get secret fomoxa-nakama -n fomoxa -o jsonpath="{.data.$k}" | base64 -d; echo
-done
-```
-
-To rotate a key, not including the database password:
+To keep the players logged in, restart the backend three times:
 
 ```bash
-openssl rand -hex 24 | tr -d '\n' > deploy/secrets/nakama/http-key       # for example, rotate the http-key
-kubectl create secret generic fomoxa-nakama -n fomoxa \
-    --from-file=server-key=deploy/secrets/nakama/server-key \
-    --from-file=http-key=deploy/secrets/nakama/http-key \
-    --from-file=console-password=deploy/secrets/nakama/console-password \
-    --from-file=session-key=deploy/secrets/nakama/session-key \
-    --from-file=refresh-key=deploy/secrets/nakama/refresh-key \
-    --from-file=db-password=deploy/secrets/nakama/db-password \
+# 1) accept the new key, but keep signing with the old one
+openssl rand -hex 32 | tr -d '\n' > deploy/secrets/ticket.next
+kubectl create secret generic fomoxa-backend-keys -n fomoxa \
+    --from-file=backend=deploy/secrets/directory/backend \
+    --from-file=backend-pod=deploy/secrets/backend-pod \
+    --from-file=ticket=deploy/secrets/ticket \
+    --from-file=ticket-accepted=deploy/secrets/ticket.next \
     --dry-run=client -o yaml | kubectl apply -f -
-kubectl rollout restart deployment/nakama deployment/backend -n fomoxa
+kubectl set env deployment/backend -n fomoxa Fomoxa__Tickets__AcceptedKey__File=/secrets/backend/ticket-accepted
+kubectl rollout restart deployment/backend -n fomoxa
 ```
 
-Things to know:
+2. Swap the two files, so that the new key signs and the old one is still accepted. Create the secret again and restart.
+3. After 12 hours, the life of a ticket, remove the second key: run `./scripts/gen-k8s-secrets.sh`, then `kubectl set env deployment/backend -n fomoxa Fomoxa__Tickets__AcceptedKey__File-`.
 
-- Changing `session-key` or `refresh-key` invalidates every existing session, so players must log in again.
-- Changing `db-password` stops Nakama from starting on a Postgres volume that already has data, because the password is stored inside the Postgres data. To change it, first run `ALTER USER postgres PASSWORD '...'` inside Postgres and then change the secret, or accept losing the data (`kubectl delete pvc postgres-data -n fomoxa`).
-- The `test-nakama*.sh` scripts read the keys from the secret by themselves. To force the default keys when testing the `docker compose` Nakama: `NAKAMA_USE_DEFAULT_KEYS=1 ./scripts/test-nakama.sh`.
+## The database password
+
+Postgres reads the password from the secret `fomoxa-database` only once, when its volume is empty. Changing the secret alone locks the backend out. Change it in Postgres first:
+
+```bash
+NEW=$(openssl rand -hex 16)
+kubectl exec -n fomoxa deploy/postgres -- psql -U postgres -c "alter user postgres password '$NEW'"
+printf %s "$NEW" > deploy/secrets/database/password
+kubectl create secret generic fomoxa-database -n fomoxa \
+    --from-file=password=deploy/secrets/database/password \
+    --dry-run=client -o yaml | kubectl apply -f -
+kubectl rollout restart deployment/backend -n fomoxa
+```
+
+`deploy/compose.yaml`, used only for local development, has the fixed password `localdb` and listens only on `127.0.0.1`.

@@ -33,7 +33,7 @@ kubectl port-forward -n monitoring svc/alertmanager 9093:9093   # http://127.0.0
 
 Trong Grafana: thư mục Fomoxa → "Fomoxa - overview" (người chơi online, GameServer Ready, đăng nhập/giây, người trong từng pod, số bậc cao nhất...). Xem log: *Explore* → nguồn Loki → `{namespace="fomoxa", app="backend"}` hoặc `{pod=~"fomoxa-server-.*"}`.
 
-Trong Prometheus, trang Status → Targets phải thấy các target `UP`: backend (`:9610`), các GameServer (`:9611`), nakama (`:9100`) và controller Agones.
+Trong Prometheus, trang Status → Targets phải thấy các target `UP`: backend (`:9610`), các GameServer (`:9611`) và controller Agones.
 
 ### 10.3. Chỉ số của Fomoxa <a href="#103-fomoxas-metrics" id="103-fomoxas-metrics"></a>
 
@@ -41,6 +41,9 @@ Trong Prometheus, trang Status → Targets phải thấy các target `UP`: backe
 |---|---|---|---|
 | `fomoxa_online_players` | gauge | backend | người chơi báo "còn online" trong 20 giây gần nhất |
 | `fomoxa_logins_total{mode,result}` | counter | backend | đăng nhập/đăng ký/khôi phục, ok hoặc fail |
+| `fomoxa_tickets_total{result}` | counter | backend | kết nối mở bằng vé đăng nhập |
+| `fomoxa_database_up` | gauge | backend | 1 khi backend tới được cơ sở dữ liệu |
+| `fomoxa_database_retries_total` | counter | backend | việc với cơ sở dữ liệu phải chạy lại |
 | `fomoxa_joins_total{result}` | counter | backend | lượt xin vào phòng thành công |
 | `fomoxa_rooms_reported`, `fomoxa_room_players` | gauge | backend | số phòng và tổng người chơi theo báo cáo của pod |
 | `fomoxa_score_reports_total`, `fomoxa_password_changes_total`, `fomoxa_friend_requests_total`, `fomoxa_room_invites_total` | counter | backend | hoạt động xã hội/điểm |
@@ -52,7 +55,7 @@ Trong Prometheus, trang Status → Targets phải thấy các target `UP`: backe
 | Cảnh báo | Điều kiện | Mức |
 |---|---|---|
 | `BackendDown` | không scrape được backend 1 phút | critical |
-| `NakamaDown` | không scrape được Nakama 1 phút | critical |
+| `DatabaseDown` | không backend nào tới được cơ sở dữ liệu trong 1 phút | critical |
 | `NoReadyGameServer` | hết GameServer `Ready` 2 phút | critical |
 | `GameServerNotRegistered` | pod chạy nhưng chưa đăng ký với directory 2 phút | warning |
 | `HighLoginFailures` | > 1 lần đăng nhập thất bại/giây trong 5 phút (dò mật khẩu) | warning |

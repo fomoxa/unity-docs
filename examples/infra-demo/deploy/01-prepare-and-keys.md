@@ -12,14 +12,14 @@ cd ~/fomoxa-infra-demo
 # Is Docker running?
 docker info --format 'Docker {{.ServerVersion}} - OK'
 
-# Does any container already hold a port we need? (compose Nakama, an old cluster, ...)
-for p in 7777/udp 9600 9643 7350; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
+# Does any container already hold a port we need? (an old cluster, ...)
+for p in 7777/udp 9600 9643; do docker ps --filter "publish=$p" --format "$p is held by {{.Names}}"; done
 
 # Does any process outside Docker listen on them? (the mock cluster from document 02, ...)
-ss -ltnu | grep -E ':(7777|9600|9643|7350)\b' || echo "Nothing is listening"
+ss -ltnu | grep -E ':(7777|9600|9643)\b' || echo "Nothing is listening"
 ```
 
-k3d forwards four ports of your machine into the cluster. If one is taken, `k3d cluster create` fails partway through.
+k3d forwards three ports of your machine into the cluster. If one is taken, `k3d cluster create` fails partway through.
 
 Expected output:
 
@@ -32,18 +32,17 @@ Common errors:
 
 | Symptom | Fix |
 |---|---|
-| `fomoxa-test-nakama-1` holds `7350` | That is the local-development `docker compose`. Run `docker compose -f deploy/compose.yaml down`. If you leave it up, the test scripts hit the compose Nakama and can report a false success |
 | The mock cluster from document 02 is running | Stop it with Ctrl+C. It also uses 9600 and 9643 |
 | Docker is not running | [01, Step 3](../getting-started/prepare-environment.md#step-3-install-docker) |
 
 ## Step 2. Generate keys and the certificate
 
-Goal: create the random keys the services use to authenticate each other, separate secrets for Nakama, and a TLS certificate. Everything goes into `deploy/secrets/`, which is in `.gitignore`. Never commit it.
+Goal: create the random keys the services use to authenticate each other, the key for login tickets, the database password, and a TLS certificate. Everything goes into `deploy/secrets/`, which is in `.gitignore`. Never commit it.
 
-Why: the directory only accepts a backend, pod or gateway that presents the right key. The backend only accepts pods that have its own key. Nakama uses its own keys instead of `defaultkey`.
+Why: the directory only accepts a backend, pod or gateway that presents the right key. The backend only accepts pods that have its own key. It signs the login tickets of the players with the `ticket` key.
 
 ```bash
-mkdir -p deploy/secrets/directory deploy/secrets/nakama deploy/secrets/tls
+mkdir -p deploy/secrets/directory deploy/secrets/database deploy/secrets/tls
 
 # gen <file> <bytes>: write <bytes> random bytes as hex (2 characters per byte), no trailing newline
 gen() { openssl rand -hex "$2" | tr -d '\n' > "$1"; echo "  + $1 ($(wc -c < "$1") characters)"; }
@@ -56,13 +55,9 @@ gen deploy/secrets/directory/gateway  24   # gateway reads the pod list
 gen deploy/secrets/directory/pod      24   # game servers register rooms
 gen deploy/secrets/backend-pod        24   # game servers report player counts and scores to the backend (port 9602)
 
-# --- Nakama: its own keys and passwords (instead of defaultkey, defaulthttpkey, admin:admin, localdb) ---
-gen deploy/secrets/nakama/server-key       16   # clients and the backend log in to Nakama
-gen deploy/secrets/nakama/http-key         24   # only the backend calls internal RPCs (kv_get, verify_ticket, ...)
-gen deploy/secrets/nakama/console-password 16   # Nakama admin console password
-gen deploy/secrets/nakama/session-key      24   # encrypts session tokens
-gen deploy/secrets/nakama/refresh-key      24   # encrypts refresh tokens
-gen deploy/secrets/nakama/db-password      16   # Postgres password
+# --- the backend itself ---
+gen deploy/secrets/ticket             32   # signs the login tickets of the players
+gen deploy/secrets/database/password  16   # Postgres password
 
 # --- self-signed TLS certificate for the TLS proxy (port 9643) ---
 openssl req -x509 -newkey rsa:2048 -nodes -days 730 \
@@ -78,7 +73,7 @@ openssl x509 -in deploy/secrets/tls/tls.crt -outform DER | openssl dgst -sha256 
 
 `openssl rand -hex N` prints N random bytes as 2N hex characters, and `tr -d '\n'` removes the trailing newline (a key must not have an extra line). The self-signed certificate is for development and internal use. For a public deployment use a certificate from a CA (see [05, TLS](../operations/03-tls-and-keys.md#tls-between-client-and-backend)).
 
-Or run it in one go: `./scripts/gen-keys.sh` writes the 12 keys above, and `./scripts/gen-tls-cert.sh` writes the certificate and prints the pin. Neither overwrites an existing file unless you pass `-f`.
+Or run it in one go: `./scripts/gen-keys.sh` writes the 8 keys above, and `./scripts/gen-tls-cert.sh` writes the certificate and prints the pin. Neither overwrites an existing file unless you pass `-f`.
 
 Expected output (from `gen-keys.sh` and `gen-tls-cert.sh`):
 
@@ -90,12 +85,8 @@ Expected output (from `gen-keys.sh` and `gen-tls-cert.sh`):
   + directory/gateway
   + directory/pod
   + secrets/backend-pod
-  + nakama/server-key
-  + nakama/http-key
-  + nakama/console-password
-  + nakama/session-key
-  + nakama/refresh-key
-  + nakama/db-password
+  + secrets/ticket
+  + database/password
 Finished generating keys at /home/you/fomoxa-infra-demo/deploy/secrets
 Created /home/you/fomoxa-infra-demo/deploy/secrets/tls/tls.crt and tls.key (CN=fomoxa.local)
 SHA-256 fingerprint (pin): FB3FF3780A89AD4A3CB83402C454F0247AA0238C1B304EA8DB475497B73C94DE
@@ -106,10 +97,10 @@ Check:
 
 ```bash
 find deploy/secrets -type f | sort
-wc -c deploy/secrets/directory/root deploy/secrets/directory/backend deploy/secrets/nakama/http-key
+wc -c deploy/secrets/directory/root deploy/secrets/directory/backend deploy/secrets/ticket
 ```
 
-You should see 14 files (12 keys plus `tls.crt` and `tls.key`). `root` is exactly 64 bytes, `backend` is 48 and `http-key` is 48.
+You should see 10 files (8 keys plus `tls.crt` and `tls.key`). `root` and `ticket` are 64 bytes, and `backend` is 48.
 
 Common errors:
 

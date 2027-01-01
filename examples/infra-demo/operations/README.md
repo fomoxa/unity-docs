@@ -1,19 +1,19 @@
 # 05 Operations
 
-Day-to-day tasks and the operational features: logs, scaling, updates, graceful shutdown (drain), accounts, TLS, Nakama keys, monitoring, autoscaling, NetworkPolicy and backups. This document assumes a running cluster from [03](../deploy/README.md), your shell in `~/fomoxa-infra-demo`, and `kubectl config use-context k3d-fomoxa`.
+Day-to-day tasks and the operational features: logs, scaling, updates, graceful shutdown (drain), accounts, TLS, keys, monitoring, autoscaling, NetworkPolicy and backups. This document assumes a running cluster from [03](../deploy/README.md), your shell in `~/fomoxa-infra-demo`, and `kubectl config use-context k3d-fomoxa`.
 
 ## Parts
 
 - [01-status-and-updates.md](01-status-and-updates.md): Status and logs, internal services, manual scaling, restarts, image updates
 - [02-drain-and-accounts.md](02-drain-and-accounts.md): Safe shutdown (drain), accounts and player data
-- [03-tls-and-keys.md](03-tls-and-keys.md): TLS between client and backend, Nakama keys and passwords
+- [03-tls-and-keys.md](03-tls-and-keys.md): TLS between client and backend, the ticket key and the database password
 - [04-monitoring.md](04-monitoring.md): Prometheus, Grafana, Alertmanager, Loki: install, metrics, alerts
 - [05-scaling-security-backup.md](05-scaling-security-backup.md): Autoscaling, NetworkPolicy, Postgres backups, changing `public_address`
 
 ## Who should read what
 
 - Whoever watches the cluster day to day: part 1 (status, logs, updates) and part 4 (monitoring).
-- Whoever owns security: part 3 (TLS, Nakama keys) and part 2 (player accounts).
+- Whoever owns security: part 3 (TLS and keys) and part 2 (player accounts).
 - Whoever cares about performance and cost: part 4 (monitoring) and part 5 (autoscaling).
 - Before exposing the cluster beyond your own network: parts 3 and 5 (NetworkPolicy, `public_address`).
 

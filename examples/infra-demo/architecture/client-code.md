@@ -19,7 +19,8 @@ The scenes are built by the editor scripts, not by hand: **Tools > Demo > Rebuil
 
 | Script | Role |
 |---|---|
-| `RoomJoiner` | the heart of the client. Lives across scenes (`DontDestroyOnLoad`). Opens the fRPC connection to the backend, logs in, lists rooms, joins, pings `Presence`, handles friends, invitations, password change and recovery. Reads the command-line flags |
+| `RoomJoiner` | the heart of the client. Lives across scenes (`DontDestroyOnLoad`). Logs in through `BackendLink`, lists rooms, joins, pings `Presence`, handles friends, invitations, password change and recovery. Reads the command-line flags |
+| `BackendLink` | the connection to the backend. Keeps the login ticket, notices when the connection drops and reconnects by itself. It uses no Unity API, so the mock cluster tests the same file |
 | `LobbyScreen` | the lobby UI built from `Assets/UI/Lobby.uxml` and `Lobby.uss`. It only draws and forwards clicks; every action calls `RoomJoiner` |
 | `BootRouter` | in the `Lobby` scene. Command-line modes that need no lobby (`-pod`, `-host`, `-client`) skip the lobby and load `Game` directly |
 | `MatchSession` | the hand-over between scenes: the lobby calls `Begin(room, ticket)`, which loads `Game`; `Launcher` takes the ticket with `TryTake` and `ReturnToLobby` goes back |
@@ -44,14 +45,13 @@ Read in `RoomJoiner.ApplyCommandLine` and the autojoin code.
 | `-autojoin` | log in and join without clicking, for tests |
 | `-room:<key>` | the room for `-autojoin` |
 | `-name:<name>` | the player name for `-autojoin` |
-| `-device:<id>` | the device id for guest login, 10 to 128 characters with Nakama |
 | `-pod`, `-host`, `-client` | run the game directly without the lobby |
 
 ## The login and join flow in the client
 
-1. `LobbyScreen` collects the name and password and asks `RoomJoiner` to log in with the mode `register`, `login` or `recover`.
-2. `RoomJoiner` connects to the backend with `RpcConnection`, sends `PlayerLogin`, and keeps the connection open for the whole session.
-3. It lists rooms with `Lobby.ListRooms` and pings `Lobby.Presence` every few seconds. Because the connection stays open, you still show as online during a match.
+1. `LobbyScreen` collects the name and password and asks `RoomJoiner` to log in, register or recover.
+2. `BackendLink` opens a short connection, calls `Accounts.Login`, `Register` or `Recover`, and gets a login ticket. It then opens the main connection with that ticket and keeps it open for the whole session. When it drops, `BackendLink` reconnects with the ticket.
+3. `RoomJoiner` lists rooms with `Lobby.ListRooms` and pings `Lobby.Presence` every few seconds. Because the connection stays open, you still show as online during a match.
 4. A click on a room calls `Lobby.JoinRoom`. The reply is a `RoomTicket`: address, port and the connect token.
 5. `MatchSession.Begin` loads `Game`. `Launcher` takes the ticket and connects over encrypted UDP to the address in the ticket.
 6. When the connection ends, `Launcher` calls `MatchSession.ReturnToLobby`, and the lobby shows the reason.

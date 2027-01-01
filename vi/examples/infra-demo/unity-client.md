@@ -104,7 +104,7 @@ Mục tiêu: vào được game từ chính Unity Editor.
 Kết quả mong đợi:
 - Trạng thái chạy qua: *Đang kết nối backend → Đang đăng nhập → Đang vào phòng → Đã nhận ticket → Đang tải màn chơi...* rồi scene `Game` hiện ra.
 - Console: `[Join] logged in as <tên>`, `[Match] arena:1 -> 127.0.0.1:7778`, `[Player] spawn on client id=... mine=True`.
-- Với cụm giả vào ngay; với cụm thật (Nakama) cần 2 người cùng bấm một phòng (mở thêm một client).
+- Với cụm giả vào ngay; với cụm thật, phòng trống thì chờ người thứ hai (mở thêm một client).
 
 Chế độ dev không cần backend (Host): mở `Game.unity` trực tiếp → Play → HUD hiện *Công cụ dev* → Host (server cục bộ + người chơi) để chơi một mình, không qua sảnh.
 
@@ -144,8 +144,8 @@ Tham số:
 | `-backend:host:port` | nối backend khác mặc định `127.0.0.1:9600`, ví dụ `-backend:192.168.1.50:9600` |
 | `-tls` | bật TLS khi nối backend (dùng chứng chỉ do CA công cộng cấp) |
 | `-tlspin:<SHA256-hex>` | bật TLS và chỉ tin chứng chỉ có đúng vân tay này (chứng chỉ tự ký). Lấy pin từ `scripts/gen-tls-cert.sh` hoặc từ banner của cụm giả. Thường đi với `-backend:127.0.0.1:9643` |
-| `-autojoin` | tự đăng nhập (kiểu khách qua `-device`) và vào phòng, không cần bấm UI |
-| `-name:<tên>` `-room:<phòng>` `-device:<id>` | đi kèm `-autojoin`. Nakama cần id dài 10 đến 128 ký tự |
+| `-autojoin` | tự đăng nhập (kiểu khách) và vào phòng, không cần bấm UI |
+| `-name:<tên>` `-room:<phòng>` | đi kèm `-autojoin`. Hai client phải khác tên |
 | `-batchmode -nographics -logFile <file>` | tham số chuẩn của Unity để chạy ẩn và ghi log (dùng cho test tự động) |
 | `-bot` | nhân vật tự chạy theo vòng tròn và nhảy định kỳ (kiểm thử) |
 | `-trace` | in vị trí nhân vật 2 giây một lần |
@@ -162,8 +162,8 @@ Ví dụ nối cụm giả qua TLS:
 Ví dụ hai client tự động (giống `test-p5`):
 
 ```powershell
-.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile ana.log -autojoin -name:ana -device:dev-client-ana -room:arena:1
-.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile bo.log  -autojoin -name:bo  -device:dev-client-bo  -room:arena:1
+.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile ana.log -autojoin -name:ana -room:arena:1
+.\MyGame\Builds\MyGame.exe -batchmode -nographics -logFile bo.log  -autojoin -name:bo   -room:arena:1
 Start-Sleep 15
 Select-String -Path ana.log,bo.log -Pattern "mine=True"
 Stop-Process -Name MyGame      # the two hidden clients keep running until you stop them
@@ -283,7 +283,7 @@ Lỗi thường gặp:
 | Đăng nhập báo "wrong name or password" | đúng tên nhưng sai mật khẩu, hoặc tên chưa đăng ký (dùng thẻ Đăng ký). 5 lần sai liên tiếp bị khoá tên đó 60 giây |
 | "this name is already taken" | tên đã đăng ký (không phân biệt hoa thường). Đổi tên khác |
 | Quên mật khẩu | thẻ Quên mật khẩu: tên + mã khôi phục + mật khẩu mới |
-| Bấm phòng rồi chờ mãi ở "Đang ghép trận" | cụm thật (Nakama) cần 2 người cùng bấm một phòng, trong 15 giây. Dùng "Auto matchmaking" hoặc mở client thứ hai |
+| Bấm phòng rồi chờ mãi ở "Đang ghép trận" | ở cụm thật, phòng trống chờ người thứ hai trong 15 giây. Dùng "Auto matchmaking" hoặc mở client thứ hai |
 | "No game server runs version X" | client có `Application.version` khác phiên bản pod (`FOMOXA_VERSION` trong `fleet.yaml`, mặc định `1.0`). Project đang đặt `Player Settings → Version = 1.0` khớp `FOMOXA_VERSION=1.0`; nếu bạn đổi một bên thì đổi cả bên kia (cụm giả mặc định không kiểm phiên bản, trừ khi có `--strict-version`) |
 | Client dừng với `PrefabMismatch` | client và game server build từ hai bản mã nguồn khác nhau: build lại cả hai từ cùng một commit. Sau khi Rebuild Scene làm đổi prefab `Player`, commit `FomoxaPrefabs.cs` và build lại cả game server |
 | Vào được phòng nhưng không thấy người khác | prefab chưa đăng ký với `NetworkManager`: chạy Rebuild Scene (Bước 2) và kiểm tra không có lỗi `[Demo] prefab:` |

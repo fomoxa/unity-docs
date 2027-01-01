@@ -15,15 +15,12 @@ Phía client thấy:
 | `9600` | TCP | `backend` | đăng nhập, phòng, bạn bè, bảng điểm (fRPC) |
 | `7777` | UDP | `gateway` | chơi game |
 | `9643` | TCP | `tls-proxy` → `backend:9600` | cùng như 9600 nhưng mã hoá TLS (tuỳ chọn, khuyến nghị cho môi trường thật) |
-| `7350` | TCP | `nakama` | chỉ để chạy script test, client không dùng |
 
 Trong cluster (namespace `fomoxa`), client không nối trực tiếp:
 
 | Thành phần | Kiểu Service | Cổng | Ai nối vào | Image / nguồn |
 |---|---|---|---|---|
-| `postgres` | ClusterIP | 5432 | nakama | `postgres:15` |
-| `nakama` | LoadBalancer | 7350 (API) | backend, script test | `registry.heroiclabs.com/heroiclabs/nakama:3.41.0` |
-| `nakama-console` | ClusterIP | 7351 | bạn, qua `port-forward` | (cùng pod nakama) |
+| `postgres` | ClusterIP | 5432 | backend | `postgres:16` |
 | `directory` | ClusterIP | 9500 (pod/backend/gateway), 9501 (admin) | game server, backend, gateway | `fomoxa-directory` (Rust) |
 | `gateway` | LoadBalancer | 7777/UDP | client | `fomoxa-gateway` (Rust) |
 | `backend` | LoadBalancer | 9600 (người chơi), 9601 (WebSocket) | client, tls-proxy | `fomoxa-backend` (.NET) |
@@ -31,7 +28,7 @@ Trong cluster (namespace `fomoxa`), client không nối trực tiếp:
 | `tls-proxy` | LoadBalancer | 9643 | client | `nginxinc/nginx-unprivileged:1.27-alpine` |
 | game server (Agones Fleet) | (pod, cổng 7778/UDP) | 7778 | gateway | `fomoxa-server` (.NET) |
 
-Cổng metrics (chỉ Prometheus): backend `9610`, game server `9611`, Nakama `9100`.
+Cổng metrics (chỉ Prometheus): backend `9610`, game server `9611`.
 
 Namespace khác: `agones-system` (Agones), `monitoring` (tuỳ chọn).
 
@@ -45,6 +42,7 @@ admin_listen = "0.0.0.0:9501"      # admin (drain, read the pod list)
 
 public_address = "127.0.0.1:7777"  # the GATEWAY address the CLIENT sees
 
+settle_seconds = 10                # after a start, give out no new room for this long
 grace_seconds = 30                 # how long a silent pod stays before it is treated as dead
 report_interval_seconds = 5        # how often pods report load
 drain_seconds = 300                # the longest a pod may take to drain
@@ -101,12 +99,9 @@ File trong `deploy/secrets/` (không commit):
 | `directory/backend` | 48 | backend ↔ directory |
 | `directory/gateway` | 48 | gateway ↔ directory |
 | `directory/pod` | 48 | game server ↔ directory |
-| `backend-pod` | 48 | game server ↔ backend (cổng 9602) |
-| `nakama/server-key` | 32 | đăng nhập ứng dụng vào Nakama |
-| `nakama/http-key` | 48 | backend gọi RPC nội bộ của Nakama |
-| `nakama/console-password` | 32 | console Nakama |
-| `nakama/session-key`, `nakama/refresh-key` | 48 | mã hoá token Nakama |
-| `nakama/db-password` | 32 | mật khẩu Postgres |
+| `backend-pod` | 48 | game server → backend (cổng 9602) |
+| `ticket` | 64 | ký vé đăng nhập của người chơi |
+| `database/password` | 32 | mật khẩu Postgres |
 | `tls/tls.crt`, `tls/tls.key` | (PEM) | chứng chỉ TLS của `tls-proxy` |
 
 Secret trong cluster (namespace `fomoxa`), pod nào được thấy gì:
@@ -114,10 +109,10 @@ Secret trong cluster (namespace `fomoxa`), pod nào được thấy gì:
 | Secret | Chứa | Mount/đọc bởi |
 |---|---|---|
 | `fomoxa-directory-keys` | backend, pod, gateway, admin, root | `directory` (đủ 5); `gateway` chỉ mount khoá `gateway` |
-| `fomoxa-backend-keys` | backend, backend-pod | `backend` |
+| `fomoxa-backend-keys` | backend, backend-pod, ticket | `backend` |
 | `fomoxa-pod-key` | pod | game server |
 | `fomoxa-backend-pod-key` | backend-pod | game server (tách riêng, không kèm khoá backend→directory) |
-| `fomoxa-nakama` | 6 giá trị Nakama/Postgres | `nakama`, `postgres`, `backend` |
+| `fomoxa-database` | password | `postgres`, `backend` |
 | `fomoxa-tls` | `tls.crt`, `tls.key` | `tls-proxy` |
 | `grafana-admin` (ns `monitoring`) | password | `grafana` |
 
@@ -127,20 +122,20 @@ Mọi script chỉ là đường tắt. Bảng dưới cho biết mỗi script t
 
 | Script | Việc script làm (bung ra) | Lệnh tay ở |
 |---|---|---|
-| `scripts/gen-keys.sh [-f]` | với mỗi file: `openssl rand -hex N \| tr -d '\n' > file` (12 khoá); bỏ qua file đã có trừ khi `-f` | [03 Bước 2](deploy/01-prepare-and-keys.md#step-2-generate-keys-and-the-certificate) |
+| `scripts/gen-keys.sh [-f]` | với mỗi file: `openssl rand -hex N \| tr -d '\n' > file` (8 khoá); bỏ qua file đã có trừ khi `-f` | [03 Bước 2](deploy/01-prepare-and-keys.md#step-2-generate-keys-and-the-certificate) |
 | `scripts/gen-tls-cert.sh [-f]` | `openssl req -x509 -newkey rsa:2048 -nodes -days 730 -keyout tls.key -out tls.crt -subj "/CN=$TLS_HOST" -addext "subjectAltName=..."`, rồi in `openssl x509 -outform DER \| openssl dgst -sha256 -hex` (pin) | [03 Bước 2](deploy/01-prepare-and-keys.md#step-2-generate-keys-and-the-certificate) |
 | `scripts/gen-k8s-secrets.sh [ns]` | gọi `gen-keys.sh` nếu thiếu; 6 lệnh `kubectl create secret ... --dry-run=client -o yaml \| kubectl apply -f -` | [03 Bước 8](deploy/04-secrets.md#step-8-namespace-and-secrets) |
-| `scripts/build-images.sh [tag]` | `git clone -b 0.2.1 .../gateway` nếu thiếu; 4 lệnh `docker build -f ... -t fomoxa-*:tag` | [03 Bước 3-4](deploy/02-build-images.md#step-3-get-the-gateway-rust-source) |
+| `scripts/build-images.sh [tag]` | `git clone -b 0.2.2 .../gateway` nếu thiếu; 4 lệnh `docker build -f ... -t fomoxa-*:tag` | [03 Bước 3-4](deploy/02-build-images.md#step-3-get-the-gateway-rust-source) |
 | `scripts/k8s-up.sh [--build]` | kiểm `docker info`, tự cài k3d/helm nếu thiếu → kiểm cổng trống → `k3d cluster create fomoxa --port ...@loadbalancer` → `helm repo add` + `helm install agones ...` → (`--build`: `build-images.sh`) → `k3d image import` → `kubectl apply namespace` + `gen-k8s-secrets.sh` → `kubectl apply` 7 manifest → `kubectl rollout status` → đợi game server sẵn sàng | [03, toàn bộ](deploy/README.md#one-command-shortcut) |
 | `scripts/k8s-down.sh [--keep-cluster]` | `kubectl delete namespace fomoxa` (có `--keep-cluster`) hoặc `k3d cluster delete fomoxa` | [03 Bước 14](deploy/08-test-client-and-cleanup.md#step-14-clean-up) |
-| `scripts/test-nakama.sh`, `test-nakama-pool.sh` | `curl` tới Nakama: đăng nhập device → `reset_match` → `find_match` ×2 → `poll_match` → `verify_ticket`; tự đọc khoá qua `lib-nakama-keys.sh` | [03 Bước 12](deploy/07-test-nakama.md#step-12-test-nakama-with-curl), [06 §3](testing.md#3-the-nakama-lua-module) |
-| `scripts/lib-nakama-keys.sh` | (được `source`) nếu cổng 7350 do container `k3d-*` giữ → đọc `server-key`/`http-key` từ secret `fomoxa-nakama`; ngược lại dùng khoá mặc định của compose | [05 mục 9](operations/03-tls-and-keys.md#9-nakama-keys-and-passwords) |
+| `scripts/test-pairs.sh [địa chỉ] [số cặp]` | `dotnet publish` MockCluster → `MockCluster --pair-test=127.0.0.1:9600 --pairs=2` | [03 Bước 12](deploy/07-test-matchmaking.md#step-12-test-the-matchmaking), [06 §3](testing.md#3-pairs-on-a-running-cluster) |
 | `scripts/test-p5.sh [phòng1 phòng2]` | `kubectl get gs` → gọi `powershell.exe test-p5.ps1` (4 client `MyGame.exe -autojoin`) dùng `kubectl` của WSL2 (`FOMOXA_KUBECTL_WSL` là đường dẫn, `FOMOXA_KUBECTL_DISTRO` là tên bản phân phối) → kiểm đúng 2 pod `Allocated` | [03 Bước 13](deploy/08-test-client-and-cleanup.md#step-13-test-with-the-unity-client-real-players) |
 | `scripts/run-mock-cluster.sh [tuỳ chọn]` | `dotnet publish` game server + MockCluster vào `.mock/` → `dotnet .mock/cluster/MockCluster.dll --server=... [tuỳ chọn]` | [02 Bước 1-2](getting-started/quickstart-mock-cluster.md) |
-| `scripts/test-real-backend.sh` | `docker compose up -d` → 3× `dotnet publish` → chạy backend thật với biến `Fomoxa__*` → `MockCluster --selftest-target=9600,9602 --selftest` → `curl /metrics` → dọn | [06 §4](testing.md#4-real-backend-with-real-nakama) |
+| `scripts/test-real-backend.sh` | `docker compose up -d` → 3× `dotnet publish` → chạy backend thật với biến `Fomoxa__*` → `MockCluster --selftest-target=9600,9602 --selftest` → giết một backend → ba backend cùng lúc → dọn | [06 §4](testing.md#4-real-backend-with-a-real-postgres) |
+| `scripts/test-ha.sh`, `test-directory-restart.sh` | dừng một backend, một node cơ sở dữ liệu hoặc directory khi người chơi đang hoạt động | [06 §8](testing.md#8-failures) |
 | `scripts/stop-all.sh` | `pkill -9 -f` các tiến trình tên `fomoxa-directory`, `fomoxa-gateway`, `MyGame.Server`, `MyGame.Backend`, `MyGame` (và `taskkill.exe` trên Windows); dùng cho cách chạy không K8s | (không có) |
 
-Bản PowerShell (`.ps1`) cho Windows: `gen-keys.ps1`, `gen-tls-cert.ps1`, `gen-k8s-secrets.ps1`, `build-images.ps1`, `k8s-up.ps1`, `k8s-down.ps1`, `test-nakama.ps1`, `test-nakama-pool.ps1`, `test-p5.ps1`, `run-mock-cluster.ps1` làm cùng việc với bản `.sh`.
+Bản PowerShell (`.ps1`) cho Windows: `gen-keys.ps1`, `gen-tls-cert.ps1`, `gen-k8s-secrets.ps1`, `build-images.ps1`, `k8s-up.ps1`, `k8s-down.ps1`, `test-pairs.ps1`, `test-p5.ps1`, `run-mock-cluster.ps1` làm cùng việc với bản `.sh`.
 
 Một nhóm script `.ps1` khác chạy directory, gateway, backend và game server thật như chương trình Windows, không cần K8s: `start-cluster.ps1` (chạy cả bốn), `run-directory.ps1`, `run-backend.ps1`, `run-pod.ps1`, `run-client.ps1`, `stop-all.ps1`, và các kiểm thử `test-console-server.ps1`, `test-p4.ps1`. Cần Rust để build directory và gateway. Các bước nằm ở `MyGame/README.md` trong repo. Nếu chỉ muốn thử client thì cụm giả ([02](getting-started/quickstart-mock-cluster.md)) cần ít cài đặt hơn.
 
@@ -182,9 +177,12 @@ Cấu hình .NET dạng `Fomoxa:Mục:Khoá`; qua biến môi trường thay `:`
 | `Fomoxa__Directory__Key__File` | (bắt buộc) | file khoá `backend` |
 | `Fomoxa__Players__Tcp` / `Fomoxa__Players__WebSocket` | `0.0.0.0:9600` / `0.0.0.0:9601` | cổng người chơi (WebSocket để rỗng `""` để tắt) |
 | `Fomoxa__Pods__Tcp` / `Fomoxa__Pods__Key__File` | `0.0.0.0:9602` / (bắt buộc) | cổng pod + file khoá `backend-pod` (≥ 16 byte) |
-| `Fomoxa__Nakama__Url` | (rỗng) | URL Nakama. Rỗng = không Nakama: ghép trận tức thì, tài khoản trong bộ nhớ |
-| `Fomoxa__Nakama__ServerKey` / `HttpKey` | `defaultkey` / `defaulthttpkey` | khoá Nakama (K8s lấy từ secret) |
-| `Fomoxa__Data__File` | (rỗng) | file JSON lưu tài khoản khi không có Nakama |
+| `Fomoxa__Tickets__Key__File` | bắt buộc | file chứa khoá `ticket` (ít nhất 32 byte), giống nhau ở mọi backend |
+| `Fomoxa__Tickets__AcceptedKey__File` | không có | khoá thứ hai, được nhận nhưng không dùng để ký |
+| `Fomoxa__Tickets__Lifetime` | `12:00:00` | thời hạn của vé đăng nhập |
+| `Fomoxa__Tickets__RevocationInterval` | `00:00:05` | nhịp nạp các vé đã thu hồi |
+| `Fomoxa__Database__Connection` | Postgres của `deploy/compose.yaml` | chuỗi kết nối |
+| `Fomoxa__Database__Password__File` hoặc `__Env` | không có | đọc mật khẩu từ file hoặc từ biến môi trường |
 | `Fomoxa__Metrics__Listen` | `0.0.0.0:9610` | HTTP `/metrics` (rỗng = tắt) |
 
 ### Client Unity <a href="#unity-client" id="unity-client"></a>
@@ -197,14 +195,13 @@ Tham số dòng lệnh: xem bảng ở [04, Bước 5](unity-client.md#step-5-ru
 |---|---|
 | `namespace.yaml` | namespace `fomoxa` |
 | `postgres.yaml` | PVC 1 GiB, Deployment, Service `postgres` |
-| `nakama.yaml` | ConfigMap `nakama-modules` (= `deploy/nakama/modules/main.lua`), Deployment (+ initContainer `migrate`), Service `nakama`, Service `nakama-console` |
 | `directory.yaml` | ConfigMap `directory-config`, Deployment, Service `directory` |
 | `gateway.yaml` | ConfigMap `gateway-config`, Deployment, Service `gateway` (UDP) |
 | `backend.yaml` | Deployment, Service `backend` (LB 9600/9601), Service `backend-pods` (ClusterIP 9602) |
 | `tls-proxy.yaml` | nginx stream TLS 9643 → backend 9600 |
 | `fleet.yaml` | Agones `Fleet` `fomoxa-server`: 4 replicas, cổng 7778/UDP, 16 phòng, `terminationGracePeriodSeconds: 360` |
 | `fleet-autoscaler.yaml` | `FleetAutoscaler` Buffer 2, 4..16 (tuỳ chọn) |
-| `networkpolicy.yaml` | chặn mặc định + các luồng cần thiết (tuỳ chọn) |
+| `networkpolicy.yaml` | chặn mặc định và mở các đường cần thiết (tuỳ chọn) |
 | `ingress.yaml` | thử nghiệm, chỉ route WebSocket `/ws`, không TLS (`APPLY_INGRESS=1`) |
 
 `deploy/monitoring/`: `00-namespace`, `10-prometheus` (+ luật cảnh báo), `20-alertmanager`, `30-grafana` (+ dashboard), `40-loki` (+ promtail).
@@ -213,16 +210,11 @@ Tham số dòng lệnh: xem bảng ở [04, Bước 5](unity-client.md#step-5-ru
 
 fRPC qua TCP 9600. Định nghĩa gốc: `MyGame.Backend/MyGame.Backend/Services.cs`; model: `Models/*.cs`.
 
-`Players.Login(PlayerLogin) → PlayerWelcome`: dùng làm bước xác thực khi kết nối. `PlayerLogin.Mode`:
+`Accounts` nhận mật khẩu, trên kết nối chưa đăng nhập: `Login(Player, Password)`, `Register(Player, Password)`, `Recover(Player, RecoveryCode, NewPassword)` và `Guest(Player)`, mỗi lệnh trả `AccountSession(Player, Ticket, RecoveryCode)`. Khi đã đăng nhập còn có `ChangePassword` và `Logout`.
 
-| `Mode` | Việc | Trường dùng |
-|---|---|---|
-| `register` | tạo tài khoản | `Player`, `Secret` = mật khẩu |
-| `login` | đăng nhập | `Player`, `Secret` |
-| `recover` | đặt lại mật khẩu | `Player`, `Recovery` = mã khôi phục, `Secret` = mật khẩu mới |
-| (rỗng, không `Secret`) | khách / kiểu cũ | `DeviceId` (qua Nakama) hoặc chỉ `Player` (backend không Nakama) |
+`Players.Login(Ticket) → PlayerWelcome` là bước xác thực của kết nối chính ([vé đăng nhập](architecture/backend.md#login-tickets)).
 
-`Lobby` (cần đăng nhập): `ListRooms`, `JoinRoom(RoomKey, Version) → RoomTicket`, `Presence(Room) → OnlineList`, `TakeRecoveryCode`, `ChangePassword`, `GetProfile`, `Social`, `FriendAction(request|accept|decline|remove|dismiss-invite)`, `Invite`, `Scoreboard(Room)`.
+`Lobby` (cần đăng nhập): `ListRooms`, `JoinRoom(RoomKey, Version) → RoomTicket`, `Presence(Room) → OnlineList`, `GetProfile`, `Social`, `FriendAction(request|accept|decline|remove|dismiss-invite)`, `Invite`, `Scoreboard(Room)`.
 
 `PodGate` (khoá `backend-pod`): `ReportRoom(RoomKey, Players, Capacity)`, `ReportScores(Room, [Player, Steps])`, `TransferPlayer` (chưa dùng).
 

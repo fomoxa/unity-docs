@@ -5,7 +5,7 @@ Xong tài liệu này, bạn chạy được [02, cụm giả](quickstart-mock-c
 
 ## Bước 1. Kiểm tra máy đủ sức <a href="#step-1-check-that-the-machine-is-big-enough" id="step-1-check-that-the-machine-is-big-enough"></a>
 
-Mục tiêu: chắc chắn máy chịu nổi k3d + Agones + Nakama + Postgres cùng lúc.
+Mục tiêu: chắc chắn máy chịu nổi k3d + Agones + Postgres cùng lúc.
 
 | Thứ | Tối thiểu | Ghi chú |
 |---|---|---|

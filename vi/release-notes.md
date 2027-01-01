@@ -1,5 +1,29 @@
 # Ghi chú phát hành
 
+## Các phần ra sau 0.14.0 <a href="#companion-releases-after-0140" id="companion-releases-after-0140"></a>
+
+`com.fomoxa.networking` giữ nguyên 0.14.0. Các phần sau có phiên bản mới:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.rpc` | 0.1.24; cần `com.fomoxa.networking` 0.14.0 | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.24` |
+| `Fomoxa.Backend.Templates` | 0.1.3 | `dotnet new install Fomoxa.Backend.Templates::0.1.3` |
+| Directory và gateway | tag `0.2.2`, chỉ có mã nguồn | `https://github.com/fomoxa/gateway` |
+
+### Nâng cấp <a href="#upgrading" id="upgrading"></a>
+
+Code của bạn không phải đổi gì, và bản cũ với bản mới nói chuyện được với nhau.
+
+Backend bạn đã tạo từ template vẫn giữ bản fRPC của nó. Muốn cập nhật, hãy chép `fomoxa-rpc/Fomoxa.Rpc/Context.cs` và `fomoxa-rpc/Fomoxa.Rpc/RpcCore.cs` từ một backend tạo bằng 0.1.3.
+
+### Thêm mới <a href="#added" id="added"></a>
+
+- Directory có cấu hình `settle_seconds`. Trong khoảng đó sau khi khởi động, nó không phát phòng mới, để các pod kịp đăng ký lại và báo phòng đang giữ. Thiếu nó, một directory vừa khởi động lại có thể gửi người chơi sang pod khác trong khi phòng của họ đang có người. Mặc định là 0, giữ đúng hành vi cũ. Xem [chạy các phần](deploy/cluster.md#running-the-parts).
+
+### Sửa lỗi <a href="#fixed" id="fixed"></a>
+
+- Kết nối có handler đang chờ một `Task` thức dậy 5.000 lần mỗi giây để xem nó xong chưa. Với lời gọi ngắn thì không sao, nhưng lời gọi chờ ghép trận có thể mất nhiều giây. Trong phép thử 300 người tìm trận cùng lúc trên ba backend, giờ một nửa chờ dưới 0,4 giây, trước là 3,7 giây, và một backend tốn khoảng một phần bảy thời gian CPU. Việc này liên quan tới server tạo bằng `RpcServer`. Client và pod Unity chạy fRPC từ vòng lặp của chính chúng nên không gặp vấn đề này.
+
 ## 0.14.0 <a href="#0140" id="0140"></a>
 
 Bản phát hành này gồm các phần sau, đi cùng nhau:

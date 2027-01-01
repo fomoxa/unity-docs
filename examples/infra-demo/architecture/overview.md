@@ -2,7 +2,7 @@
 
 Top of this document: [documentation home](../README.md) · Next: [backend.md](backend.md)
 
-This section explains how the pieces fit together and where each one lives in the repository. Read it before changing code. The other pages cover one component each: [backend](backend.md), [Nakama module](nakama-module.md), [game server](game-server.md), [Unity client](client-code.md), [RPC interface](rpc-api.md) and [development guide](development.md).
+This section explains how the pieces fit together and where each one lives in the repository. Read it before changing code. The other pages cover one component each: [backend](backend.md), [database and matchmaking](database-and-matchmaking.md), [game server](game-server.md), [Unity client](client-code.md), [RPC interface](rpc-api.md) and [development guide](development.md).
 
 ## Components
 
@@ -13,8 +13,7 @@ This section explains how the pieces fit together and where each one lives in th
 | Directory | `gateway/` (built from the Rust source) | Rust | registry of game server pods, hands out tickets, tracks drains |
 | Gateway | `gateway/` | Rust | UDP entry point that forwards encrypted game traffic to the right pod |
 | Game server (pod) | `MyGame/Server~/` | C# (.NET 8) | runs one room, simulates movement and jumping |
-| Nakama | `deploy/nakama/modules/main.lua` | Lua inside Nakama | matchmaking, tickets, and key-value storage for accounts |
-| Postgres | `deploy/k8s/postgres.yaml` | | Nakama's database |
+| Postgres | `deploy/k8s/postgres.yaml` | | accounts, lobby and matchmaking of the backend. [Three YugabyteDB nodes](../deploy/high-availability.md) can take its place |
 | TLS proxy | `deploy/k8s/tls-proxy.yaml` | nginx | terminates TLS in front of the backend ([details](../deploy/traffic-and-tls.md)) |
 | Agones | installed with Helm | Go | game server lifecycle: `Ready`, `Allocated`, `Shutdown` |
 | Mock cluster | `tools/MockCluster/` | C# (.NET 8) | stands in for directory, backend and pods on one machine |
@@ -31,7 +30,7 @@ This section explains how the pieces fit together and where each one lives in th
 | 9602 | TCP, fRPC | backend, cluster internal | game server pods |
 | 9500 | TCP, fRPC | directory | backend, gateway, pods |
 | 9501 | TCP, fRPC | directory | admin tools |
-| 7350 | HTTP | Nakama | backend, test scripts |
+| 5432 | TCP, SQL | Postgres, cluster internal | backend |
 | 9610, 9611 | HTTP | backend, pods | Prometheus (`/metrics`) |
 
 A client only ever reaches TCP 9600 or 9643 and UDP 7777. Everything else stays inside the cluster.
@@ -42,19 +41,19 @@ A client only ever reaches TCP 9600 or 9643 and UDP 7777. Everything else stays 
 sequenceDiagram
     participant C as Unity client
     participant B as Backend
-    participant N as Nakama
+    participant S as Postgres
     participant D as Directory
     participant G as Gateway
     participant P as Game server pod
-    C->>B: Players.Login (register or login)
-    B->>N: kv_get and kv_put (account record)
+    C->>B: Accounts.Login
+    B->>S: check the password
+    B-->>C: AccountSession (login ticket)
+    C->>B: Players.Login (login ticket, on a new connection)
     B-->>C: PlayerWelcome
     C->>B: Lobby.JoinRoom (RoomKey, Version)
-    B->>N: find_match, then poll_match
-    N-->>B: matched, ticket
-    B->>N: verify_ticket
+    B->>S: pair two players in one transaction
     B->>D: ask for a connect token for the room
-    D-->>B: RoomTicket (address, port, token)
+    D-->>B: address, port, token
     B-->>C: RoomTicket
     C->>G: UDP with the connect token
     G->>P: forward to the pod that holds the room
@@ -64,11 +63,12 @@ sequenceDiagram
 
 In words:
 
-1. The client opens an fRPC connection to the backend and logs in. The backend checks the account in Nakama storage.
-2. The client asks to join a room. For `auto` the backend sends the request to Nakama, which pairs two players and returns a ticket. For a named room such as `arena:1` the same module pairs the two players who ask for that room.
-3. The backend verifies the ticket with Nakama, then asks the directory for a connect token for the pod that holds the room.
-4. The client sends UDP packets with the token to the gateway. The gateway forwards them to that pod. All game traffic is encrypted with keys derived from the token.
-5. The pod reports player counts and scores to the backend over port 9602, which feeds the room list, the scoreboard and the records.
+1. The client opens a first connection to the backend and logs in with the password. The backend checks it against the database and answers with a signed login ticket.
+2. The client opens its main connection with that ticket. The backend checks the signature in memory, without asking the database. If this connection drops later, the client comes back with the same ticket ([login tickets](backend.md#login-tickets)).
+3. The client asks to join a room. For `auto` the backend pairs two waiting players and gives them the room with the fewest players. For a named room such as `arena:1` the player goes in at once if someone is already playing there, and otherwise waits for a second player.
+4. The backend asks the directory for a connect token for the pod that holds the room.
+5. The client sends UDP packets with the token to the gateway. The gateway forwards them to that pod. All game traffic is encrypted with keys derived from the token.
+6. The pod reports player counts and scores to the backend over port 9602, which feeds the room list, the scoreboard and the records.
 
 ## Who is trusted with what
 
@@ -82,21 +82,24 @@ Every connection between components authenticates with a key from `deploy/secret
 | `directory/pod` | game server and directory | the pod registers and claims a room |
 | `directory/admin` | admin tools and directory | directory administration (`Drain`, `ReadPods`) |
 | `backend-pod` | game server and backend | `ReportRoom` and `ReportScores` on port 9602 |
-| Nakama `http-key` | backend and Nakama | the backend-only RPCs (`verify_ticket`, `kv_get`, `kv_put`, `reset_match`) |
-| Nakama `server-key` | client side of the Nakama API | device and email authentication |
+| `ticket` | every backend | signs and checks the login tickets |
+| `database/password` | backend and database | the SQL connection |
 
 A game server pod holds only `pod` and `backend-pod`. If a pod were compromised, it could not issue tickets or read accounts.
 
 ## What is stored where
 
-| Data | Stored in | Lifetime |
-|---|---|---|
-| Account, password hash, recovery hash | Nakama storage, collection `account` | permanent |
-| Profile (best steps, matches) | Nakama storage, collection `profile` | permanent |
-| Friends and invitations | Nakama storage, collection `social` | permanent |
-| Matchmaking queue, tickets, results | Nakama storage, collections `match_queue`, `match_ticket`, `match_result`, `room_stat` | seconds to minutes |
-| Online presence | backend memory | 20 seconds without a ping |
-| Room player counts, scoreboards | backend memory, fed by pod reports | until the next report |
-| Login failure counters | backend memory | 60 second lockout |
+Everything that must survive, or that two backends must agree on, is in the database. The [tables](database-and-matchmaking.md#tables) have the details.
 
-Because presence, scoreboards and failure counters live in memory, the backend runs as a single replica. Restarting it clears them, and players reappear as they ping again.
+| Data | Lifetime |
+|---|---|
+| Accounts, password and recovery hashes, records, friends | permanent |
+| Who is online | 20 seconds without a ping |
+| Player counts of the rooms | 10 seconds without a report |
+| Scoreboards | 15 seconds without a report |
+| Invitations | 2 minutes |
+| Failed password attempts | 60 seconds |
+| Players searching for a match | 3 seconds without a sign of life |
+| Revoked login tickets | until the ticket would have expired |
+
+The backend keeps only copies in memory, so you can restart it or run several. The directory is different: it keeps the list of rooms and pods in memory and learns it again from the pods after a restart ([settle time](../deploy/high-availability.md#the-directory)).

@@ -13,7 +13,6 @@ k3d cluster create fomoxa \
     --port "7777:7777/udp@loadbalancer" \
     --port "9600:9600@loadbalancer" \
     --port "9643:9643@loadbalancer" \
-    --port "7350:7350@loadbalancer" \
     --wait
 ```
 
@@ -24,7 +23,6 @@ k3d cluster create fomoxa \
 | `7777:7777/udp` | UDP 7777 → `gateway` | client (chơi game) |
 | `9600:9600` | TCP 9600 → `backend` | client (đăng nhập, phòng) |
 | `9643:9643` | TCP 9643 → `tls-proxy` | client, bản mã hoá TLS (tuỳ chọn) |
-| `7350:7350` | TCP 7350 → `nakama` | chỉ script test, client thật không dùng |
 
 - `@loadbalancer` nghĩa là qua container load balancer của k3d; nó chỉ chuyển cổng tới các `Service` kiểu `LoadBalancer` có đúng số cổng đó (đã khai báo sẵn trong manifest).
 - `--wait` đợi cluster sẵn sàng rồi mới trả lệnh.
@@ -63,7 +61,6 @@ NAME                  STATUS   ROLES                  AGE   VERSION
 k3d-fomoxa-server-0   Ready    control-plane,master   30s   v1.30.4+k3s1
 k3d-fomoxa-serverlb
 k3d-fomoxa-server-0
-7350/tcp -> 0.0.0.0:7350
 7777/udp -> 0.0.0.0:7777
 9600/tcp -> 0.0.0.0:9600
 9643/tcp -> 0.0.0.0:9643
