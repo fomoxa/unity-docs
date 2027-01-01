@@ -25,6 +25,7 @@ Fomoxa for Unity (`com.fomoxa.networking`) is a server-authoritative networking 
 | Look up one type or member | The [reference](reference/api.md) |
 | Fix something that does not work | [Troubleshooting](getting-started/troubleshooting.md) |
 | Upgrade from an earlier version | [Release notes](release-notes.md) |
+| Ask a question or report a bug | [Getting help](getting-started/troubleshooting.md#getting-help) |
 | Run many servers behind one address | [Cluster](deploy/cluster.md) |
 
 ## What the package covers

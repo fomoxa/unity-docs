@@ -144,3 +144,7 @@ Hãy cập nhật package lên phiên bản 0.11.1 hoặc mới hơn. Từ phiê
 ## Bản build WebGL không kết nối được <a href="#webgl-build-fails-to-connect" id="webgl-build-fails-to-connect"></a>
 
 `UdpNetworkTransport cannot run in a browser` hoặc `TcpNetworkTransport cannot run in a browser` nghĩa là bản build dùng sai transport: build WebGL cần `WebSocketNetworkTransport`, dùng riêng hoặc đặt trong `MultiNetworkTransport`. `a server cannot listen in a browser; WebGL builds are clients only` nghĩa là bản build đã cố khởi động server hoặc host, điều mà build WebGL không làm được. Xem [WebGL](../deploy/webgl.md).
+
+## Nhận trợ giúp <a href="#getting-help" id="getting-help"></a>
+
+Nếu trang này không giúp được, hãy hỏi trong [Discussions](https://github.com/fomoxa/community/discussions) của Fomoxa. Lỗi thì báo trong [issue của `com.fomoxa.networking`](https://github.com/fomoxa/com.fomoxa.networking/issues), kèm phiên bản package, phiên bản Unity và các bước làm lỗi xuất hiện.

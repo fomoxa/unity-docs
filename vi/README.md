@@ -25,6 +25,7 @@ Fomoxa for Unity (`com.fomoxa.networking`) là package networking theo mô hình
 | Tra một type hoặc một member | [Tham chiếu](reference/api.md) |
 | Sửa một chỗ không chạy | [Xử lý sự cố](getting-started/troubleshooting.md) |
 | Nâng cấp từ phiên bản trước | [Ghi chú phát hành](release-notes.md) |
+| Đặt câu hỏi hoặc báo lỗi | [Nhận trợ giúp](getting-started/troubleshooting.md#getting-help) |
 | Chạy nhiều server sau một địa chỉ | [Cụm server](deploy/cluster.md) |
 
 ## Package làm được gì <a href="#what-the-package-covers" id="what-the-package-covers"></a>

@@ -144,3 +144,7 @@ Update the package to 0.11.1 or later, which keeps one method of `ECDsa` during 
 ## WebGL build fails to connect
 
 `UdpNetworkTransport cannot run in a browser` or `TcpNetworkTransport cannot run in a browser` means the build uses the wrong transport: a WebGL build needs a `WebSocketNetworkTransport`, alone or inside a `MultiNetworkTransport`. `a server cannot listen in a browser; WebGL builds are clients only` means the build tried to start a server or a host, which a WebGL build cannot do. See [WebGL](../deploy/webgl.md).
+
+## Getting help
+
+If nothing on this page helps, ask in the Fomoxa [Discussions](https://github.com/fomoxa/community/discussions). Report bugs in the [issues of `com.fomoxa.networking`](https://github.com/fomoxa/com.fomoxa.networking/issues), with the package version, the Unity version and the steps that show the problem.
