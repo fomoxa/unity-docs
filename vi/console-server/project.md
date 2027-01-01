@@ -28,7 +28,7 @@ Unity bỏ qua thư mục có tên kết thúc bằng `~`, nên `Server~` bên t
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Game>$(MSBuildProjectDirectory)/..</Game>
     <Core Condition="'$(Core)' == ''">$(Game)/../com.fomoxa.networking</Core>
@@ -74,7 +74,7 @@ Lưu nội dung này thành `Server~/global.json`:
 ```json
 {
   "sdk": {
-    "version": "8.0.100",
+    "version": "10.0.100",
     "rollForward": "latestMajor"
   }
 }
@@ -82,7 +82,7 @@ Lưu nội dung này thành `Server~/global.json`:
 
 `dotnet` lấy phiên bản SDK từ `global.json` trong thư mục hiện tại, hoặc trong thư mục cha gần nhất có file này. Unity 7 ghi một `global.json` ở gốc project Unity để ghim phiên bản SDK của Editor, và ghi lại mỗi khi mở project. Trên máy không có SDK đó, lệnh `dotnet` chạy trong project dừng với `A compatible .NET SDK was not found`.
 
-Khi có file riêng, project console build được với mọi SDK từ 8.0.100 trở lên. File này chỉ có tác dụng với lệnh chạy trong `Server~`, nên hãy chuyển vào thư mục đó trước khi build, cả trên Unity 6.
+Khi có file riêng, project console build được với mọi SDK từ 10.0.100 trở lên. File này chỉ có tác dụng với lệnh chạy trong `Server~`, nên hãy chuyển vào thư mục đó trước khi build, cả trên Unity 6.
 
 ## Code sinh ra <a href="#generated-code" id="generated-code"></a>
 
@@ -130,7 +130,7 @@ dotnet publish -c Release -p:PublishAot=true -o bin/publish
 Native AOT cần bộ công cụ C của nền tảng, ví dụ `clang` và `zlib1g-dev` trên Debian hoặc Ubuntu. Một image container có thể làm việc này trong một build stage. Lưu nội dung sau thành `MyGame/Server~/Dockerfile`:
 
 ```dockerfile
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends clang zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -140,7 +140,7 @@ COPY MyGame/Assets MyGame/Assets
 COPY MyGame/Server~ MyGame/Server~
 RUN dotnet publish MyGame/Server~/MyGame.Server.csproj -c Release -p:PublishAot=true -o /app
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:8.0
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0
 WORKDIR /app
 COPY --from=build /app .
 EXPOSE 7777/udp

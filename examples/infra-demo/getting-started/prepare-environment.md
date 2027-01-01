@@ -1,6 +1,6 @@
 # 01 Prepare the environment (Ubuntu or WSL2)
 
-By the end of this document you will have `docker`, `kubectl`, `k3d`, `helm`, `openssl`, `git` and the .NET 8 SDK installed, and the repository cloned. After that you can run the [mock cluster](quickstart-mock-cluster.md) or the [Kubernetes deployment](../deploy/README.md).
+By the end of this document you will have `docker`, `kubectl`, `k3d`, `helm`, `openssl`, `git` and the .NET 10 SDK installed, and the repository cloned. After that you can run the [mock cluster](quickstart-mock-cluster.md) or the [Kubernetes deployment](../deploy/README.md).
 
 ## Step 1. Check that the machine is big enough
 
@@ -200,14 +200,14 @@ Expected output:
 v3.16.2+g13654a5
 ```
 
-## Step 7. Install the .NET 8 SDK
+## Step 7. Install the .NET 10 SDK
 
 Goal: `dotnet`, needed to run the mock cluster, the tests, and the `fomoxac` code generator. You do not need it if you only build images with Docker (the Dockerfiles carry their own SDK), but you should install it.
 
-Ubuntu 22.04 and 24.04:
+On Ubuntu:
 
 ```bash
-sudo apt install -y dotnet-sdk-8.0
+sudo apt install -y dotnet-sdk-10.0
 dotnet --version
 ```
 
@@ -215,7 +215,7 @@ If apt cannot find the package, use Microsoft's script:
 
 ```bash
 curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
-bash dotnet-install.sh --channel 8.0 --install-dir "$HOME/.dotnet"
+bash dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet"
 echo 'export DOTNET_ROOT="$HOME/.dotnet"; export PATH="$PATH:$HOME/.dotnet"' >> ~/.bashrc
 source ~/.bashrc
 dotnet --version
@@ -224,10 +224,10 @@ dotnet --version
 Expected output:
 
 ```
-8.0.427
+10.0.405
 ```
 
-Any `8.0.x` works.
+Any `10.0.x` works.
 
 ## Step 8. Check every tool at once
 
@@ -248,7 +248,7 @@ docker : 27.3.1
 kubectl: gitVersion:v1.31.2
 k3d    : k3d version v5.7.4
 helm   : v3.16.2+g13654a5
-dotnet : 8.0.427
+dotnet : 10.0.405
 openssl: OpenSSL 3.0.2
 git    : git version 2.34.1
 ```

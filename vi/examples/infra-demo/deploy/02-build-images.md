@@ -28,10 +28,10 @@ Mục tiêu: đóng gói 4 thành phần thành image Docker.
 
 | Image | Dockerfile | Nội dung |
 |---|---|---|
-| `fomoxa-server` | `deploy/Dockerfile.server` | game server (.NET 8), build từ `MyGame/Server~` + `server-deps` |
+| `fomoxa-server` | `deploy/Dockerfile.server` | game server (.NET 10), build từ `MyGame/Server~` + `server-deps` |
 | `fomoxa-directory` | `deploy/Dockerfile.directory` | directory (Rust, từ `gateway/`) |
 | `fomoxa-gateway` | `deploy/Dockerfile.gateway` | gateway UDP (Rust, từ `gateway/`) |
-| `fomoxa-backend` | `MyGame.Backend/Dockerfile` | backend (.NET 8) + công cụ health |
+| `fomoxa-backend` | `MyGame.Backend/Dockerfile` | backend (.NET 10) + công cụ health |
 
 Lệnh:
 

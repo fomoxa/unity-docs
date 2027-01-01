@@ -91,7 +91,7 @@ fomoxa-infra-demo/
 |  +- compose.yaml         Postgres for the backend without Kubernetes
 |  +- compose.ha.yaml      three YugabyteDB nodes for scripts/test-ha.sh
 |  +- secrets/             generated, never committed: keys and certificates
-+- MyGame/                 Unity project (client) and Server~/ (console game server, .NET 8)
++- MyGame/                 Unity project (client) and Server~/ (console game server, .NET 10)
 +- MyGame.Backend/         .NET backend (login, rooms, accounts, friends)
 +- server-deps/            source of the Fomoxa libraries used to build the game server
 +- tools/MockCluster/      mock cluster (backend + directory + real pods on one machine)

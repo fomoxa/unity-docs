@@ -4,7 +4,7 @@ Top of this document: [03-DEPLOY-KUBERNETES](README.md) · Previous: [06-verify-
 
 ## Step 12. Test the matchmaking
 
-Goal: show that the backend pairs players, gives each pair a room of its own, and gives no room to a player who is alone. You do not need Unity for this, but you need the .NET 8 SDK ([01, Step 7](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)).
+Goal: show that the backend pairs players, gives each pair a room of its own, and gives no room to a player who is alone. You do not need Unity for this, but you need the .NET 10 SDK ([01, Step 7](../getting-started/prepare-environment.md#step-7-install-the-net-10-sdk)).
 
 ```bash
 ./scripts/test-pairs.sh

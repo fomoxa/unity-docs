@@ -1,5 +1,43 @@
 # Ghi chú phát hành
 
+## 0.15.0 <a href="#0150" id="0150"></a>
+
+Bản phát hành này gồm các phần sau, đi cùng nhau:
+
+| Phần | Phiên bản | Cài đặt |
+|---|---|---|
+| `com.fomoxa.networking` | 0.15.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.15.0` |
+| `com.fomoxa.rpc` | 0.1.25; cần `com.fomoxa.networking` 0.15.0 hoặc một bản vá 0.15 sau nó | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.25` |
+| `com.fomoxa.networking.rapier` | 0.7.11; cần `com.fomoxa.networking` 0.15.0 hoặc một bản vá 0.15 sau nó | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.11` |
+| `com.fomoxa.networking.steam` | 0.1.19; cần `com.fomoxa.networking` 0.15.0 hoặc một bản vá 0.15 sau nó, và Steamworks.NET 2025.165.0 trở lên | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.19` |
+| `Fomoxa.Backend.Templates` | 0.1.4 | `dotnet new install Fomoxa.Backend.Templates::0.1.4` |
+
+Directory và gateway không có phiên bản mới.
+
+### Nâng cấp từ 0.14.0 <a href="#upgrading-from-0140" id="upgrading-from-0140"></a>
+
+1. Cập nhật `com.fomoxa.rpc` lên 0.1.25, `com.fomoxa.networking.rapier` lên 0.7.11 và `com.fomoxa.networking.steam` lên 0.1.19 cùng lúc với package. Chúng nhận mọi bản vá 0.15 về sau, nên một bản vá của package không còn cần phiên bản mới của chúng.
+2. Để Editor sinh code, rồi commit kết quả. Chỉ `FomoxaStamp.cs` đổi.
+3. Nếu bạn có server console, hãy cài .NET 10 SDK, đổi `TargetFramework` trong `.csproj` của server thành `net10.0`, đổi phiên bản trong `Server~/global.json` thành `10.0.100`, và dùng image Docker `10.0`. .NET 8 hết được hỗ trợ từ ngày 10/11/2026. Xem [project](console-server/project.md).
+
+Build 0.14.0 và 0.15.0 kết nối và chơi được với nhau. Việc này đã được kiểm theo cả hai chiều trong .NET, với spawn, state, RPC và input.
+
+Thay đổi sau có thể ảnh hưởng tới code của bạn:
+
+- 55 type của tầng 1 nay là `internal`. Chúng public chỉ để test, và API index đánh dấu phần lớn là "building block": hàng đợi, kênh tin cậy, các session, bảng object, đồng hồ và các class giao thức như `SessionProtocol`. Code game dùng manager và component nên không bị ảnh hưởng. Transport và physics backend tự viết vẫn giữ nguyên API của chúng.
+
+### Thêm mới <a href="#added" id="added"></a>
+
+- Trang [phiên bản và tương thích](getting-started/versions.md) nói số phiên bản có nghĩa gì, build nào chơi được với nhau, và 1.x sẽ giữ điều gì.
+- `NetworkRuntime.IsCompatible` cho biết một package dựng cho một phiên bản của `com.fomoxa.networking` có chạy với phiên bản khác không.
+
+### Thay đổi <a href="#changed" id="changed"></a>
+
+- Server console và template backend chạy trên .NET 10.
+- CI so public API với bản phát hành gần nhất, và cho bản phát hành gần nhất chơi với code mới.
+
+Bản này đã được kiểm trong Editor trên Windows với Unity 6000.3.31f1 và 6000.5.7f1, và trong server console .NET 10 trên Linux, có trimming và có Native AOT. Bản build IL2CPP và WebGL không được dựng lại, vì code runtime chỉ đổi mức truy cập của type và thêm một method. Editor macOS và Linux chưa được kiểm.
+
 ## Các phần ra sau 0.14.0 <a href="#companion-releases-after-0140" id="companion-releases-after-0140"></a>
 
 `com.fomoxa.networking` giữ nguyên 0.14.0. Các phần sau có phiên bản mới:

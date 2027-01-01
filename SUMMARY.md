@@ -11,6 +11,7 @@
   * [2. Start a server](getting-started/tutorial/server.md)
   * [3. Connect clients](getting-started/tutorial/clients.md)
 * [Troubleshooting](getting-started/troubleshooting.md)
+* [Versions and compatibility](getting-started/versions.md)
 * [Release notes](release-notes.md)
 
 ## Learn the basics

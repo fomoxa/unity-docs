@@ -12,7 +12,7 @@ The mock cluster (`tools/MockCluster`) runs on one machine with no Docker, k3d, 
 
 It differs from the real cluster in a few ways. Matchmaking is instant instead of waiting for two players as the real backend does. Accounts live in memory. There is no Agones or gateway, and keys are not checked. Use it only on a local machine.
 
-You need the .NET 8 SDK ([01, Step 7](prepare-environment.md#step-7-install-the-net-8-sdk)).
+You need the .NET 10 SDK ([01, Step 7](prepare-environment.md#step-7-install-the-net-10-sdk)).
 
 ## Step 1. Build the game server and the mock cluster
 
@@ -32,9 +32,9 @@ Or run it in one go: `./scripts/run-mock-cluster.sh`. It runs those two `publish
 Expected output:
 
 ```
-  MyGame.Server -> /home/you/fomoxa-infra-demo/MyGame/Server~/bin/Release/net8.0/MyGame.Server.dll
+  MyGame.Server -> /home/you/fomoxa-infra-demo/MyGame/Server~/bin/Release/net10.0/MyGame.Server.dll
   MyGame.Server -> /home/you/fomoxa-infra-demo/.mock/server/
-  MockCluster -> /home/you/fomoxa-infra-demo/tools/MockCluster/bin/Release/net8.0/MockCluster.dll
+  MockCluster -> /home/you/fomoxa-infra-demo/tools/MockCluster/bin/Release/net10.0/MockCluster.dll
   MockCluster -> /home/you/fomoxa-infra-demo/.mock/cluster/
 ```
 
@@ -48,7 +48,7 @@ Common errors:
 
 | Symptom | Fix |
 |---|---|
-| `dotnet: command not found` | [01, Step 7](prepare-environment.md#step-7-install-the-net-8-sdk) |
+| `dotnet: command not found` | [01, Step 7](prepare-environment.md#step-7-install-the-net-10-sdk) |
 | `error NU1301: Unable to load the service index for source https://api.nuget.org` | the machine cannot reach NuGet. Check the network or proxy and rerun |
 | `The type or namespace name ... could not be found` right after `git pull` | the generated code is out of step with the models. See [04, regenerating code](../unity-client.md#regenerating-code-after-changing-a-model-or-rpc) |
 

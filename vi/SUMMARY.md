@@ -11,6 +11,7 @@
   * [2. Khởi động server](getting-started/tutorial/server.md)
   * [3. Kết nối client](getting-started/tutorial/clients.md)
 * [Xử lý sự cố](getting-started/troubleshooting.md)
+* [Phiên bản và tương thích](getting-started/versions.md)
 * [Ghi chú phát hành](release-notes.md)
 
 ## Kiến thức nền

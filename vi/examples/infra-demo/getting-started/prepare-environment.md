@@ -1,6 +1,6 @@
 # 01: Chuẩn bị môi trường (Ubuntu / WSL2)
 
-Mục tiêu của tài liệu này: máy của bạn có đủ công cụ (`docker`, `kubectl`, `k3d`, `helm`, `openssl`, `git`, `.NET SDK 8`) và đã clone repo.
+Mục tiêu của tài liệu này: máy của bạn có đủ công cụ (`docker`, `kubectl`, `k3d`, `helm`, `openssl`, `git`, `.NET SDK 10`) và đã clone repo.
 Xong tài liệu này, bạn chạy được [02, cụm giả](quickstart-mock-cluster.md) và [03, cụm Kubernetes](../deploy/README.md).
 
 ## Bước 1. Kiểm tra máy đủ sức <a href="#step-1-check-that-the-machine-is-big-enough" id="step-1-check-that-the-machine-is-big-enough"></a>
@@ -213,14 +213,14 @@ Kết quả mong đợi:
 v3.16.2+g13654a5
 ```
 
-## Bước 7. Cài .NET SDK 8 <a href="#step-7-install-the-net-8-sdk" id="step-7-install-the-net-8-sdk"></a>
+## Bước 7. Cài .NET SDK 10 <a href="#step-7-install-the-net-10-sdk" id="step-7-install-the-net-10-sdk"></a>
 
 Mục tiêu: `dotnet`: cần để chạy cụm giả, chạy các bài kiểm thử và sinh mã (`fomoxac`). Không cần nếu bạn chỉ build image bằng Docker (Dockerfile đã có SDK bên trong), nhưng nên cài.
 
-Lệnh (Ubuntu 22.04 / 24.04):
+Lệnh (Ubuntu):
 
 ```bash
-sudo apt install -y dotnet-sdk-8.0
+sudo apt install -y dotnet-sdk-10.0
 dotnet --version
 ```
 
@@ -228,7 +228,7 @@ Nếu `apt` không tìm thấy gói (một số bản Ubuntu), dùng script chí
 
 ```bash
 curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
-bash dotnet-install.sh --channel 8.0 --install-dir "$HOME/.dotnet"
+bash dotnet-install.sh --channel 10.0 --install-dir "$HOME/.dotnet"
 echo 'export DOTNET_ROOT="$HOME/.dotnet"; export PATH="$PATH:$HOME/.dotnet"' >> ~/.bashrc
 source ~/.bashrc
 dotnet --version
@@ -237,10 +237,10 @@ dotnet --version
 Kết quả mong đợi:
 
 ```
-8.0.427
+10.0.405
 ```
 
-Bất kỳ `8.0.x` đều được.
+Bất kỳ `10.0.x` đều được.
 
 ## Bước 8. Kiểm tra tất cả công cụ một lượt <a href="#step-8-check-every-tool-at-once" id="step-8-check-every-tool-at-once"></a>
 
@@ -263,7 +263,7 @@ docker : 27.3.1
 kubectl: gitVersion:v1.31.2
 k3d    : k3d version v5.7.4
 helm   : v3.16.2+g13654a5
-dotnet : 8.0.427
+dotnet : 10.0.405
 openssl: OpenSSL 3.0.2
 git    : git version 2.34.1
 ```

@@ -1,6 +1,6 @@
 # API index
 
-This page lists the public types of the package by namespace. Types marked "building block" are public so that layer 1 can be used and tested on its own, and types marked "backend contract" are what a backend other than Unity implements or calls. Game code reaches the same features through the managers and components and normally does not use these types directly. The components that a [server program](../console-server/runtime.md) shares with the Unity project are in namespace `Fomoxa.Networking` but in assembly `Fomoxa.Unity`, so they have a section of their own.
+This page lists the public types of the package by namespace. Types marked "backend contract" are what a backend other than Unity implements or calls. Game code reaches the same features through the managers and components and normally does not use these types directly. [Versions and compatibility](../getting-started/versions.md) says which types stay the same in 1.x. The components that a [server program](../console-server/runtime.md) shares with the Unity project are in namespace `Fomoxa.Networking` but in assembly `Fomoxa.Unity`, so they have a section of their own.
 
 ## Fomoxa.Networking (layer 2, assembly Fomoxa.Unity)
 
@@ -71,7 +71,7 @@ This page lists the public types of the package by namespace. Types marked "buil
 | `AnimatorState`, `AnimatorAuthority`, `InputFrames`, `LocalPeer`, `MessageBundle`, `BundleEntry`, `ObjectFrame`, `ReliableObjectFrame`, `FragmentStart`, `FragmentPart`, `SessionClose`, `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectNestedSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove`, `ObjectParentChange`, `ObjectIdGrant`, `OwnershipRequest`, `OwnershipAnswer`, `PeerLeave`, `ReconcileState`, `ReliableAck`, `SceneLoad`, `SceneLoaded`, `SceneUnload`, `StateDelta`, `StateResync`, `TickPing`, `TickPong`, `TransformFrame`, `TransformSettle`, `TransformAuthority`, `CollectionChanges`, `CollectionContent`, `CollectionContents`, `CollectionResync`, `PeerTransfer`, `TransferTicket` | The package's system models | [Messaging API](messaging.md#system-models) |
 | `BoolValue`, `I8Value`, `U8Value`, `I16Value`, `U16Value`, `I32Value`, `U32Value`, `I64Value`, `U64Value`, `F32Value`, `F64Value`, `StringValue` | One-field system models that carry primitive collection elements | [Messaging API](messaging.md#system-models) |
 | `SceneFile`, `SceneFileObject`, `SceneFilePose`, `SceneFileBody`, `SceneFileBody2D`, `SceneFileCollider`, `SceneFileCollider2D`, `SceneFileMaterial` | System models of the scene file | [Editor integration](../advanced/editor-integration.md#scene-files) |
-| `BundleFormat`, `BundleReader`, `BundleWriter`, `ObjectHeader`, `SeqHeader`, `OutgoingEntry`, `OutgoingKind`, `OutgoingQueue`, `QueuedMessage`, `EnqueueResult`, `MessageSender`, `ReliableChannel`, `ReliableVerdict`, `SessionProtocol`, `ZeroRuns` | Building blocks | |
+| `BundleFormat` | Class | [Custom transport](../connections/transports/custom-transport.md) |
 
 ## Fomoxa.Networking.Sessions
 
@@ -79,17 +79,14 @@ This page lists the public types of the package by namespace. Types marked "buil
 |---|---|---|
 | `ConnectionState`, `ServerState`, `StopReason`, `SendResult` | Enums | [Errors and stop reasons](errors.md) |
 | `ConnectionStateArgs`, `ServerConnectionStateArgs`, `SendDroppedArgs`, `ReceiveDroppedArgs`, `HandlerExceptionArgs`, `TransferringArgs` | Event arguments | [Events and callbacks](callbacks.md) |
-| `SessionLimits`, `ReconnectPolicy` | Settings | [Configuration](configuration.md) |
 | `TrafficStatistics`, `ServerTrafficStatistics`, `TrafficDirection`, `MessageTraffic`, `TrafficCount` | Counters | [Debugging](../advanced/debugging.md#traffic-counters) |
-| `ClientSession`, `ServerSession`, `ClientReconnector`, `SessionInbox`, `SessionOutbox`, `FlushPolicy`, `SendResults` | Building blocks | |
 
 ## Fomoxa.Networking.Objects
 
 | Type | Kind | Page |
 |---|---|---|
-| `ObjectMismatchKind`, `ObjectMismatchArgs`, `ObjectOwnerChangedArgs`, `ObjectSceneMovedArgs`, `ObserverAddedArgs`, `ServerRpcRejectedArgs`, `SpawnResult` | Enums, event arguments | [Errors](errors.md), [Callbacks](callbacks.md) |
-| `IServerEntityBackend`, `IClientEntityBackend`, `IServerSceneHost`, `ISceneHost`, `SceneFileFormat`, `SceneFileGeometry` | Backend contract | |
-| `ServerObjects`, `ClientObjects`, `ServerScenes`, `ObjectTable`, `ObjectRow`, `SpawnedObject`, `SpawnData`, `SpawnSource`, `IObjectSpawner`, `ObjectProtocol`, `StateProtocol`, `CollectionProtocol`, `TransformProtocol`, `SceneProtocol`, `SpawnTransform` | Building blocks | |
+| `ObjectMismatchKind`, `ObjectMismatchArgs`, `ServerRpcRejectedArgs`, `SpawnResult` | Enums, event arguments | [Errors](errors.md), [Callbacks](callbacks.md) |
+| `IServerEntityBackend`, `IClientEntityBackend`, `IServerSceneHost`, `ISceneHost`, `SpawnedObject`, `SceneFileFormat`, `SceneFileGeometry` | Backend contract | |
 
 ## Fomoxa.Networking.Timing and Fomoxa.Networking.Prediction
 
@@ -97,7 +94,6 @@ This page lists the public types of the package by namespace. Types marked "buil
 |---|---|---|
 | `IClientPredictionBackend` | Backend contract | |
 | `InputRejectedArgs` | Event arguments | [Events and callbacks](callbacks.md) |
-| `ClientClock`, `ClockEstimator`, `ClockProtocol`, `ClockSettings`, `ServerClock`, `ServerInputs`, `InputProtocol` | Building blocks | [Ticks and timing](../concepts/tick.md) |
 
 ## Fomoxa.Networking.Simulation
 
@@ -116,7 +112,7 @@ This page lists the public types of the package by namespace. Types marked "buil
 | `IConnectionTransportFactory`, `IConnectionData` | Interfaces | [Transports overview](../connections/transports/README.md#how-a-transport-plugs-in) |
 | `UdpTransportFactory`, `EncryptedUdpTransportFactory`, `EncryptedWebSocketTransportFactory`, `TcpTransportFactory`, `WebSocketTransportFactory`, `WebSocketSettings`, `MultiTransportFactory` | Factories | [Transports](../connections/transports/README.md) |
 | `TlsSettings`, `TlsRoots`, `ITlsCertificateCheck`, `TlsCertificateCheck` | Client TLS | [Client TLS](../connections/transports/tls.md) |
-| `LoopbackTransport`, `LoopbackListener`, `CompositeListener` | Transports | [Loopback](../connections/transports/loopback.md) |
+| `LoopbackTransport`, `LoopbackListener` | Transports | [Loopback](../connections/transports/loopback.md) |
 | `SimulatedTransportFactory`, `NetworkConditions` | Factory, settings | [Network simulation](../connections/transports/simulated.md#on-a-console-server) |
 | `IHostResolver`, `HostResolver`, `ResolveStatus` | Name resolution | [Transports overview](../connections/transports/README.md#non-blocking-operation) |
 

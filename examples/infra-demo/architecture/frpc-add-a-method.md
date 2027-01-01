@@ -8,7 +8,7 @@ Top of this document: [documentation home](../README.md) · Previous: [using-frp
 
 ## Prerequisites
 
-- The .NET 8 SDK ([prepare the environment](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)).
+- The .NET 10 SDK ([prepare the environment](../getting-started/prepare-environment.md#step-7-install-the-net-10-sdk)).
 - Unity with the project open ([Unity client](../unity-client.md)), for steps 2 and 6.
 
 Run the commands from the repository root, on a branch you can throw away:

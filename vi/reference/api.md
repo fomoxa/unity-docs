@@ -1,6 +1,6 @@
 # Danh mục API
 
-Trang này liệt kê các public type của package theo namespace. Type đánh dấu "building block" là public để tầng 1 có thể được dùng và test riêng, còn type đánh dấu "backend contract" là thứ một backend khác Unity hiện thực hoặc gọi tới. Code game truy cập các tính năng tương ứng qua manager và component, và thường không dùng trực tiếp các type này. Các component mà [chương trình server](../console-server/runtime.md) dùng chung với project Unity nằm trong namespace `Fomoxa.Networking` nhưng thuộc assembly `Fomoxa.Unity`, nên có mục riêng.
+Trang này liệt kê các public type của package theo namespace. Type đánh dấu "backend contract" là thứ một backend khác Unity hiện thực hoặc gọi tới. Code game truy cập các tính năng tương ứng qua manager và component, và thường không dùng trực tiếp các type này. [Phiên bản và tương thích](../getting-started/versions.md) nói type nào giữ nguyên trong 1.x. Các component mà [chương trình server](../console-server/runtime.md) dùng chung với project Unity nằm trong namespace `Fomoxa.Networking` nhưng thuộc assembly `Fomoxa.Unity`, nên có mục riêng.
 
 ## Fomoxa.Networking (tầng 2, assembly Fomoxa.Unity) <a href="#fomoxanetworking-layer-2-assembly-fomoxaunity" id="fomoxanetworking-layer-2-assembly-fomoxaunity"></a>
 
@@ -71,7 +71,7 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 | `AnimatorState`, `AnimatorAuthority`, `InputFrames`, `LocalPeer`, `MessageBundle`, `BundleEntry`, `ObjectFrame`, `ReliableObjectFrame`, `FragmentStart`, `FragmentPart`, `SessionClose`, `ObjectSpawn`, `ObjectSceneSpawn`, `ObjectNestedSpawn`, `ObjectDespawn`, `ObjectOwnerChange`, `ObjectSceneMove`, `ObjectParentChange`, `ObjectIdGrant`, `OwnershipRequest`, `OwnershipAnswer`, `PeerLeave`, `ReconcileState`, `ReliableAck`, `SceneLoad`, `SceneLoaded`, `SceneUnload`, `StateDelta`, `StateResync`, `TickPing`, `TickPong`, `TransformFrame`, `TransformSettle`, `TransformAuthority`, `CollectionChanges`, `CollectionContent`, `CollectionContents`, `CollectionResync`, `PeerTransfer`, `TransferTicket` | System model của package | [Messaging API](messaging.md#system-models) |
 | `BoolValue`, `I8Value`, `U8Value`, `I16Value`, `U16Value`, `I32Value`, `U32Value`, `I64Value`, `U64Value`, `F32Value`, `F64Value`, `StringValue` | System model một field, mang phần tử collection kiểu nguyên thuỷ | [Messaging API](messaging.md#system-models) |
 | `SceneFile`, `SceneFileObject`, `SceneFilePose`, `SceneFileBody`, `SceneFileBody2D`, `SceneFileCollider`, `SceneFileCollider2D`, `SceneFileMaterial` | System model của scene file | [Tích hợp Editor](../advanced/editor-integration.md#scene-files) |
-| `BundleFormat`, `BundleReader`, `BundleWriter`, `ObjectHeader`, `SeqHeader`, `OutgoingEntry`, `OutgoingKind`, `OutgoingQueue`, `QueuedMessage`, `EnqueueResult`, `MessageSender`, `ReliableChannel`, `ReliableVerdict`, `SessionProtocol`, `ZeroRuns` | Building block | |
+| `BundleFormat` | Class | [Transport tự viết](../connections/transports/custom-transport.md) |
 
 ## Fomoxa.Networking.Sessions <a href="#fomoxanetworkingsessions" id="fomoxanetworkingsessions"></a>
 
@@ -79,17 +79,14 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 |---|---|---|
 | `ConnectionState`, `ServerState`, `StopReason`, `SendResult` | Enum | [Lỗi và lý do dừng](errors.md) |
 | `ConnectionStateArgs`, `ServerConnectionStateArgs`, `SendDroppedArgs`, `ReceiveDroppedArgs`, `HandlerExceptionArgs`, `TransferringArgs` | Tham số event | [Event và callback](callbacks.md) |
-| `SessionLimits`, `ReconnectPolicy` | Thiết lập | [Cấu hình](configuration.md) |
 | `TrafficStatistics`, `ServerTrafficStatistics`, `TrafficDirection`, `MessageTraffic`, `TrafficCount` | Bộ đếm | [Debug](../advanced/debugging.md#traffic-counters) |
-| `ClientSession`, `ServerSession`, `ClientReconnector`, `SessionInbox`, `SessionOutbox`, `FlushPolicy`, `SendResults` | Building block | |
 
 ## Fomoxa.Networking.Objects <a href="#fomoxanetworkingobjects" id="fomoxanetworkingobjects"></a>
 
 | Type | Loại | Trang |
 |---|---|---|
-| `ObjectMismatchKind`, `ObjectMismatchArgs`, `ObjectOwnerChangedArgs`, `ObjectSceneMovedArgs`, `ObserverAddedArgs`, `ServerRpcRejectedArgs`, `SpawnResult` | Enum, tham số event | [Lỗi](errors.md), [Callback](callbacks.md) |
-| `IServerEntityBackend`, `IClientEntityBackend`, `IServerSceneHost`, `ISceneHost`, `SceneFileFormat`, `SceneFileGeometry` | Backend contract | |
-| `ServerObjects`, `ClientObjects`, `ServerScenes`, `ObjectTable`, `ObjectRow`, `SpawnedObject`, `SpawnData`, `SpawnSource`, `IObjectSpawner`, `ObjectProtocol`, `StateProtocol`, `CollectionProtocol`, `TransformProtocol`, `SceneProtocol`, `SpawnTransform` | Building block | |
+| `ObjectMismatchKind`, `ObjectMismatchArgs`, `ServerRpcRejectedArgs`, `SpawnResult` | Enum, tham số event | [Lỗi](errors.md), [Callback](callbacks.md) |
+| `IServerEntityBackend`, `IClientEntityBackend`, `IServerSceneHost`, `ISceneHost`, `SpawnedObject`, `SceneFileFormat`, `SceneFileGeometry` | Backend contract | |
 
 ## Fomoxa.Networking.Timing và Fomoxa.Networking.Prediction <a href="#fomoxanetworkingtiming-and-fomoxanetworkingprediction" id="fomoxanetworkingtiming-and-fomoxanetworkingprediction"></a>
 
@@ -97,7 +94,6 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 |---|---|---|
 | `IClientPredictionBackend` | Backend contract | |
 | `InputRejectedArgs` | Tham số event | [Event và callback](callbacks.md) |
-| `ClientClock`, `ClockEstimator`, `ClockProtocol`, `ClockSettings`, `ServerClock`, `ServerInputs`, `InputProtocol` | Building block | [Tick và thời gian](../concepts/tick.md) |
 
 ## Fomoxa.Networking.Simulation <a href="#fomoxanetworkingsimulation" id="fomoxanetworkingsimulation"></a>
 
@@ -116,7 +112,7 @@ Trang này liệt kê các public type của package theo namespace. Type đánh
 | `IConnectionTransportFactory`, `IConnectionData` | Interface | [Tổng quan transport](../connections/transports/README.md#how-a-transport-plugs-in) |
 | `UdpTransportFactory`, `EncryptedUdpTransportFactory`, `EncryptedWebSocketTransportFactory`, `TcpTransportFactory`, `WebSocketTransportFactory`, `WebSocketSettings`, `MultiTransportFactory` | Factory | [Transport](../connections/transports/README.md) |
 | `TlsSettings`, `TlsRoots`, `ITlsCertificateCheck`, `TlsCertificateCheck` | TLS phía client | [TLS phía client](../connections/transports/tls.md) |
-| `LoopbackTransport`, `LoopbackListener`, `CompositeListener` | Transport | [Loopback](../connections/transports/loopback.md) |
+| `LoopbackTransport`, `LoopbackListener` | Transport | [Loopback](../connections/transports/loopback.md) |
 | `SimulatedTransportFactory`, `NetworkConditions` | Factory, thiết lập | [Giả lập mạng](../connections/transports/simulated.md#on-a-console-server) |
 | `IHostResolver`, `HostResolver`, `ResolveStatus` | Phân giải tên | [Tổng quan transport](../connections/transports/README.md#non-blocking-operation) |
 

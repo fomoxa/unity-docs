@@ -25,10 +25,10 @@ Goal: package the four components as Docker images.
 
 | Image | Dockerfile | Contents |
 |---|---|---|
-| `fomoxa-server` | `deploy/Dockerfile.server` | game server (.NET 8), built from `MyGame/Server~` and `server-deps` |
+| `fomoxa-server` | `deploy/Dockerfile.server` | game server (.NET 10), built from `MyGame/Server~` and `server-deps` |
 | `fomoxa-directory` | `deploy/Dockerfile.directory` | directory (Rust, from `gateway/`) |
 | `fomoxa-gateway` | `deploy/Dockerfile.gateway` | UDP gateway (Rust, from `gateway/`) |
-| `fomoxa-backend` | `MyGame.Backend/Dockerfile` | backend (.NET 8) and the health tool |
+| `fomoxa-backend` | `MyGame.Backend/Dockerfile` | backend (.NET 10) and the health tool |
 
 ```bash
 docker build -f deploy/Dockerfile.server    -t fomoxa-server:latest    .

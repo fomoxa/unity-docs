@@ -7,7 +7,7 @@ This document covers opening the Unity project in `MyGame/`, building the two sc
 | Unity | 6000.5.7f1 (the version in `MyGame/ProjectSettings/ProjectVersion.txt`) |
 | Client OS | 64-bit Windows (the `MyGame.exe` build) |
 | Git | must be on `PATH` (Unity downloads the Fomoxa packages from GitHub) |
-| .NET SDK 8 | only needed to run `fomoxac` from the command line |
+| .NET SDK 10 | only needed to run `fomoxac` from the command line |
 
 ## Step 1. Open the project
 

@@ -8,7 +8,7 @@ Bạn tự viết backend, bắt đầu từ template `fomoxa-backend`. Template
 
 ## Cần có trước <a href="#prerequisites" id="prerequisites"></a>
 
-- .NET 8 SDK trên máy build backend.
+- .NET 10 SDK trên máy build backend.
 - Một `fomoxa-directory` đang chạy, địa chỉ của nó, và khoá của vai `backend` trên directory.
 - Các pod đăng ký với directory qua `DirectoryPod` và nghe bằng [UDP mã hóa](../connections/transports/encrypted-udp.md). README của `com.fomoxa.rpc` mô tả phía pod ở mục "Running as a pod".
 - Một project Unity có `com.fomoxa.networking` và `com.fomoxa.rpc`.

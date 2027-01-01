@@ -8,7 +8,7 @@ You write the backend yourself, starting from the `fomoxa-backend` template. The
 
 ## Prerequisites
 
-- The .NET 8 SDK on the machine that builds the backend.
+- The .NET 10 SDK on the machine that builds the backend.
 - A running `fomoxa-directory`, its address, and the key of its `backend` role.
 - Pods that register with the directory through `DirectoryPod` and listen with [encrypted UDP](../connections/transports/encrypted-udp.md). The `com.fomoxa.rpc` README covers the pod side under "Running as a pod".
 - A Unity project with `com.fomoxa.networking` and `com.fomoxa.rpc`.

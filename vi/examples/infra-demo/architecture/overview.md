@@ -9,14 +9,14 @@ Phần này giải thích các thành phần khớp nhau thế nào và mỗi th
 | Thành phần | Ở đâu | Ngôn ngữ | Việc làm |
 |---|---|---|---|
 | Client Unity | `MyGame/` | C# (Unity 6) | đăng nhập, sảnh, trận đấu, giao diện |
-| Backend | `MyGame.Backend/` | C# (.NET 8) | server duy nhất client nói chuyện cho tài khoản, phòng, bạn bè và điểm |
+| Backend | `MyGame.Backend/` | C# (.NET 10) | server duy nhất client nói chuyện cho tài khoản, phòng, bạn bè và điểm |
 | Directory | `gateway/` (build từ mã Rust) | Rust | sổ đăng ký các pod game server, phát ticket, theo dõi drain |
 | Gateway | `gateway/` | Rust | cổng UDP chuyển lưu lượng game đã mã hoá tới đúng pod |
-| Game server (pod) | `MyGame/Server~/` | C# (.NET 8) | chạy một phòng, mô phỏng di chuyển và nhảy |
+| Game server (pod) | `MyGame/Server~/` | C# (.NET 10) | chạy một phòng, mô phỏng di chuyển và nhảy |
 | Postgres | `deploy/k8s/postgres.yaml` | | tài khoản, sảnh và ghép trận của backend. [Ba node YugabyteDB](../deploy/high-availability.md) thay được nó |
 | TLS proxy | `deploy/k8s/tls-proxy.yaml` | nginx | kết thúc TLS trước backend ([chi tiết](../deploy/traffic-and-tls.md)) |
 | Agones | cài bằng Helm | Go | vòng đời game server: `Ready`, `Allocated`, `Shutdown` |
-| Cụm giả | `tools/MockCluster/` | C# (.NET 8) | thay directory, backend và pod trên một máy |
+| Cụm giả | `tools/MockCluster/` | C# (.NET 10) | thay directory, backend và pod trên một máy |
 
 ## Các cổng <a href="#ports" id="ports"></a>
 

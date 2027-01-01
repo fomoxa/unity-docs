@@ -6,14 +6,14 @@ The repository's tests: what each one checks, how to run it (manual commands and
 
 | # | Test | What it checks | Needs | Time | Notes |
 |---|---|---|---|---|---|
-| 1 | [Selftest of the mock cluster](#1-selftest-of-the-mock-cluster) | accounts, rooms, friends, invites, scores, records and TLS over real fRPC | .NET 8 | about 30 s | no Docker needed |
-| 2 | [Bot test](#2-bot-test-a-bot-climbs-the-platforms-over-real-udp) | ticket, encrypted UDP, pod, jumping and landing on platforms, scoreboard, record | .NET 8 | about 40 s | the closest thing to a real player without Unity |
-| 3 | [Pairs on a running cluster](#3-pairs-on-a-running-cluster) | pairing, rooms of their own, no room for a player alone | .NET 8 and a running backend | about 20 s | |
-| 4 | [Real backend with a real Postgres](#4-real-backend-with-a-real-postgres) | every feature of the real backend with real pods, a backend that is killed under a client, three backends on one database | Docker, .NET 8 | about 1 min | CI runs this one |
+| 1 | [Selftest of the mock cluster](#1-selftest-of-the-mock-cluster) | accounts, rooms, friends, invites, scores, records and TLS over real fRPC | .NET 10 | about 30 s | no Docker needed |
+| 2 | [Bot test](#2-bot-test-a-bot-climbs-the-platforms-over-real-udp) | ticket, encrypted UDP, pod, jumping and landing on platforms, scoreboard, record | .NET 10 | about 40 s | the closest thing to a real player without Unity |
+| 3 | [Pairs on a running cluster](#3-pairs-on-a-running-cluster) | pairing, rooms of their own, no room for a player alone | .NET 10 and a running backend | about 20 s | |
+| 4 | [Real backend with a real Postgres](#4-real-backend-with-a-real-postgres) | every feature of the real backend with real pods, a backend that is killed under a client, three backends on one database | Docker, .NET 10 | about 1 min | CI runs this one |
 | 5 | [Static checks](#5-static-checks-generated-code-yaml-shell-monitoring-config) | generated code matches models, YAML, shell, monitoring config | varies | seconds | |
 | 6 | [`test-p5.sh`](#6-test-p5-gameservers-on-kubernetes-and-agones-needs-the-unity-player) | Agones: `Ready` to `Allocated`, four clients paired | a K8s cluster and `MyGame.exe` | about 1 min | |
 | 7 | [Manual Unity script](#7-manual-script-in-unity) | UI, camera, jumping, friends | Unity | 10 min | |
-| 8 | [Failures](#8-failures) | a backend, a database node or the directory stops while players are active | Docker, .NET 8, Rust for the directory | 1 to 2 min each | CI runs the directory part |
+| 8 | [Failures](#8-failures) | a backend, a database node or the directory stops while players are active | Docker, .NET 10, Rust for the directory | 1 to 2 min each | CI runs the directory part |
 
 The `--selftest` and `--bot-test` modes each build their own mock cluster and then stop it. Stop any running mock cluster (Ctrl+C) before running them, or the ports collide.
 

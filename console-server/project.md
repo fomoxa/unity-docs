@@ -28,7 +28,7 @@ A folder whose name ends in `~` is ignored by Unity, so `Server~` inside the Uni
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Game>$(MSBuildProjectDirectory)/..</Game>
     <Core Condition="'$(Core)' == ''">$(Game)/../com.fomoxa.networking</Core>
@@ -74,7 +74,7 @@ Save this as `Server~/global.json`:
 ```json
 {
   "sdk": {
-    "version": "8.0.100",
+    "version": "10.0.100",
     "rollForward": "latestMajor"
   }
 }
@@ -82,7 +82,7 @@ Save this as `Server~/global.json`:
 
 `dotnet` reads the SDK version from the `global.json` in the current folder or in the nearest parent folder that has one. Unity 7 writes a `global.json` to the root of the Unity project that pins the SDK version of the Editor, and writes it again when it opens the project. On a machine without that SDK, a `dotnet` command that runs in the project stops with `A compatible .NET SDK was not found`.
 
-With its own file, the console project builds with any SDK from 8.0.100 on. The file only applies to commands that run in `Server~`, so change to that folder before you build, on Unity 6 too.
+With its own file, the console project builds with any SDK from 10.0.100 on. The file only applies to commands that run in `Server~`, so change to that folder before you build, on Unity 6 too.
 
 ## Generated code
 
@@ -130,7 +130,7 @@ dotnet publish -c Release -p:PublishAot=true -o bin/publish
 Native AOT needs the platform's C toolchain, for example `clang` and `zlib1g-dev` on Debian or Ubuntu. A container image can do this in a build stage. Save this as `MyGame/Server~/Dockerfile`:
 
 ```dockerfile
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends clang zlib1g-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -140,7 +140,7 @@ COPY MyGame/Assets MyGame/Assets
 COPY MyGame/Server~ MyGame/Server~
 RUN dotnet publish MyGame/Server~/MyGame.Server.csproj -c Release -p:PublishAot=true -o /app
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:8.0
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0
 WORKDIR /app
 COPY --from=build /app .
 EXPOSE 7777/udp

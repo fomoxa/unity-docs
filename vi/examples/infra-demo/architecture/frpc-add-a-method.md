@@ -8,7 +8,7 @@ Lên đầu tài liệu: [trang chủ tài liệu](../README.md) · Trước: [u
 
 ## Cần có trước <a href="#prerequisites" id="prerequisites"></a>
 
-- .NET SDK 8 ([chuẩn bị môi trường](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)).
+- .NET SDK 10 ([chuẩn bị môi trường](../getting-started/prepare-environment.md#step-7-install-the-net-10-sdk)).
 - Unity đã mở project ([client Unity](../unity-client.md)), cho bước 2 và bước 6.
 
 Chạy các lệnh từ thư mục gốc của repo, trên một nhánh có thể bỏ đi:

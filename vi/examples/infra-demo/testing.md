@@ -6,14 +6,14 @@ Danh sách các bài kiểm thử của repo: mỗi bài kiểm cái gì, chạy
 
 | # | Bài | Kiểm gì | Cần | Thời gian | Ghi chú |
 |---|---|---|---|---|---|
-| 1 | [`--selftest` cụm giả](#1-selftest-of-the-mock-cluster) | tài khoản, phòng, bạn bè, lời mời, bảng điểm, kỷ lục, TLS qua fRPC thật | .NET 8 | ~30 s | không cần Docker |
-| 2 | [`--bot-test`](#2-bot-test-a-bot-climbs-the-platforms-over-real-udp) | ticket → UDP mã hoá → pod → nhảy/đáp bục → bảng điểm → kỷ lục | .NET 8 | ~40 s | gần người chơi thật nhất mà không cần Unity |
-| 3 | [Ghép cặp trên cụm đang chạy](#3-pairs-on-a-running-cluster) | ghép cặp, mỗi cặp một phòng, một mình thì không có phòng | .NET 8 và một backend đang chạy | ~20 s | |
-| 4 | [Backend thật với Postgres thật](#4-real-backend-with-a-real-postgres) | mọi chức năng của backend thật với pod thật, backend bị giết khi client đang nối, ba backend chung một cơ sở dữ liệu | Docker, .NET 8 | ~1 phút | CI chạy bài này |
+| 1 | [`--selftest` cụm giả](#1-selftest-of-the-mock-cluster) | tài khoản, phòng, bạn bè, lời mời, bảng điểm, kỷ lục, TLS qua fRPC thật | .NET 10 | ~30 s | không cần Docker |
+| 2 | [`--bot-test`](#2-bot-test-a-bot-climbs-the-platforms-over-real-udp) | ticket → UDP mã hoá → pod → nhảy/đáp bục → bảng điểm → kỷ lục | .NET 10 | ~40 s | gần người chơi thật nhất mà không cần Unity |
+| 3 | [Ghép cặp trên cụm đang chạy](#3-pairs-on-a-running-cluster) | ghép cặp, mỗi cặp một phòng, một mình thì không có phòng | .NET 10 và một backend đang chạy | ~20 s | |
+| 4 | [Backend thật với Postgres thật](#4-real-backend-with-a-real-postgres) | mọi chức năng của backend thật với pod thật, backend bị giết khi client đang nối, ba backend chung một cơ sở dữ liệu | Docker, .NET 10 | ~1 phút | CI chạy bài này |
 | 5 | [Kiểm tra tĩnh](#5-static-checks-generated-code-yaml-shell-monitoring-config) | mã sinh khớp model, YAML, shell, cấu hình giám sát | tuỳ | vài giây | |
 | 6 | [`test-p5.sh`](#6-test-p5-gameservers-on-kubernetes-and-agones-needs-the-unity-player) | Agones: `Ready` → `Allocated`, ghép cặp 4 client | cụm K8s + `MyGame.exe` | ~1 phút | |
 | 7 | [Kịch bản thử tay trong Unity](#7-manual-script-in-unity) | giao diện, camera, nhảy, bạn bè | Unity | 10 phút | |
-| 8 | [Sự cố](#8-failures) | backend, một node cơ sở dữ liệu hoặc directory dừng khi người chơi đang hoạt động | Docker, .NET 8, Rust cho directory | mỗi bài 1 đến 2 phút | CI chạy phần directory |
+| 8 | [Sự cố](#8-failures) | backend, một node cơ sở dữ liệu hoặc directory dừng khi người chơi đang hoạt động | Docker, .NET 10, Rust cho directory | mỗi bài 1 đến 2 phút | CI chạy phần directory |
 
 > Mọi bài `--selftest`/`--bot-test` đều dựng cụm giả riêng rồi tắt, vì vậy tắt cụm giả đang chạy (Ctrl+C) trước khi chạy chúng, nếu không sẽ trùng cổng.
 

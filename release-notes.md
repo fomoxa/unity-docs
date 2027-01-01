@@ -1,5 +1,43 @@
 # Release notes
 
+## 0.15.0
+
+This release ships these parts together:
+
+| Part | Version | Install |
+|---|---|---|
+| `com.fomoxa.networking` | 0.15.0 | `https://github.com/fomoxa/com.fomoxa.networking.git#0.15.0` |
+| `com.fomoxa.rpc` | 0.1.25; needs `com.fomoxa.networking` 0.15.0 or a later 0.15 patch | `https://github.com/fomoxa/com.fomoxa.rpc.git#0.1.25` |
+| `com.fomoxa.networking.rapier` | 0.7.11; needs `com.fomoxa.networking` 0.15.0 or a later 0.15 patch | `https://github.com/fomoxa/networking-rapier.git?path=com.fomoxa.networking.rapier#0.7.11` |
+| `com.fomoxa.networking.steam` | 0.1.19; needs `com.fomoxa.networking` 0.15.0 or a later 0.15 patch, and Steamworks.NET 2025.165.0 or later | `https://github.com/fomoxa/com.fomoxa.networking.steam.git#0.1.19` |
+| `Fomoxa.Backend.Templates` | 0.1.4 | `dotnet new install Fomoxa.Backend.Templates::0.1.4` |
+
+The directory and the gateway have no new version.
+
+### Upgrading from 0.14.0
+
+1. Update `com.fomoxa.rpc` to 0.1.25, `com.fomoxa.networking.rapier` to 0.7.11 and `com.fomoxa.networking.steam` to 0.1.19 together with the package. They accept every later 0.15 patch, so a patch of the package no longer needs new versions of them.
+2. Let the Editor generate, and commit the result. Only `FomoxaStamp.cs` changes.
+3. If you have a console server, install the .NET 10 SDK, change `TargetFramework` in the server's `.csproj` to `net10.0`, change the version in `Server~/global.json` to `10.0.100`, and use the `10.0` Docker images. Support for .NET 8 ended on November 10, 2026. See [the project](console-server/project.md).
+
+Builds of 0.14.0 and 0.15.0 connect and play together. This was tested in both directions in .NET, with spawning, state, RPCs and input.
+
+This change can affect your code:
+
+- 55 types of layer 1 are now `internal`. They were public only for tests, and the API index marked most of them as "building block": the queues, the reliable channel, the sessions, the object tables, the clocks and the protocol classes such as `SessionProtocol`. Game code uses the managers and components and is not affected. Custom transports and physics backends keep their API.
+
+### Added
+
+- The page [versions and compatibility](getting-started/versions.md) says what a version number means, which builds play together and what 1.x will keep.
+- `NetworkRuntime.IsCompatible` tells whether a package built for one version of `com.fomoxa.networking` works with another.
+
+### Changed
+
+- The console server and the backend template run on .NET 10.
+- CI compares the public API with the last release, and plays the last release against the new code.
+
+The release was tested in the Editor on Windows with Unity 6000.3.31f1 and 6000.5.7f1, and in .NET 10 console servers on Linux, trimmed and with Native AOT. IL2CPP and WebGL builds were not built again, because the runtime code changed only in the access of types and in one new method. macOS and Linux Editors were not tested.
+
 ## Companion releases after 0.14.0
 
 `com.fomoxa.networking` stays at 0.14.0. These parts have a new version:

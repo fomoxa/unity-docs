@@ -4,7 +4,7 @@ Lên đầu tài liệu: [03-TRIEN-KHAI-K8S](README.md) · Trước: [06-kiem-tr
 
 ## Bước 12. Kiểm tra ghép trận <a href="#step-12-test-the-matchmaking" id="step-12-test-the-matchmaking"></a>
 
-Mục tiêu: cho thấy backend ghép người chơi, cho mỗi cặp một phòng riêng, và không cho phòng khi chỉ có một người. Bước này không cần Unity, nhưng cần .NET 8 SDK ([01, Bước 7](../getting-started/prepare-environment.md#step-7-install-the-net-8-sdk)).
+Mục tiêu: cho thấy backend ghép người chơi, cho mỗi cặp một phòng riêng, và không cho phòng khi chỉ có một người. Bước này không cần Unity, nhưng cần .NET 10 SDK ([01, Bước 7](../getting-started/prepare-environment.md#step-7-install-the-net-10-sdk)).
 
 ```bash
 ./scripts/test-pairs.sh

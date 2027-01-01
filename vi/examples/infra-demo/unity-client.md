@@ -8,7 +8,7 @@ Tài liệu này hướng dẫn mở project Unity trong repo (`MyGame/`), dựn
 | Unity | 6000.5.7f1 (đúng phiên bản trong `MyGame/ProjectSettings/ProjectVersion.txt`) |
 | Hệ điều hành client | Windows 64-bit (bản build `MyGame.exe`) |
 | Git | phải có trong `PATH` (Unity tải package Fomoxa từ GitHub) |
-| .NET SDK 8 | chỉ cần khi chạy `fomoxac` bằng dòng lệnh |
+| .NET SDK 10 | chỉ cần khi chạy `fomoxac` bằng dòng lệnh |
 
 ## Bước 1. Mở project <a href="#step-1-open-the-project" id="step-1-open-the-project"></a>
 

@@ -13,7 +13,7 @@ backend, directory và các game server thật. Dùng để: thử client, phát
 
 Khác cụm thật: ghép trận tức thì (không chờ đủ 2 người như backend thật), tài khoản nằm trong bộ nhớ, không có Agones/gateway, key không được kiểm tra. Chỉ dùng trên máy local.
 
-> Cần: .NET SDK 8 ([01, Bước 7](prepare-environment.md#step-7-install-the-net-8-sdk)).
+> Cần: .NET SDK 10 ([01, Bước 7](prepare-environment.md#step-7-install-the-net-10-sdk)).
 
 ## Bước 1. Build game server và cụm giả <a href="#step-1-build-the-game-server-and-the-mock-cluster" id="step-1-build-the-game-server-and-the-mock-cluster"></a>
 
@@ -38,9 +38,9 @@ Hoặc chạy gọn: `./scripts/run-mock-cluster.sh` (nó chạy đúng hai lệ
 Kết quả mong đợi:
 
 ```
-  MyGame.Server -> /home/you/fomoxa-infra-demo/MyGame/Server~/bin/Release/net8.0/MyGame.Server.dll
+  MyGame.Server -> /home/you/fomoxa-infra-demo/MyGame/Server~/bin/Release/net10.0/MyGame.Server.dll
   MyGame.Server -> /home/you/fomoxa-infra-demo/.mock/server/
-  MockCluster -> /home/you/fomoxa-infra-demo/tools/MockCluster/bin/Release/net8.0/MockCluster.dll
+  MockCluster -> /home/you/fomoxa-infra-demo/tools/MockCluster/bin/Release/net10.0/MockCluster.dll
   MockCluster -> /home/you/fomoxa-infra-demo/.mock/cluster/
 ```
 
@@ -54,7 +54,7 @@ Lỗi thường gặp:
 
 | Triệu chứng | Cách xử lý |
 |---|---|
-| `dotnet: command not found` | [01, Bước 7](prepare-environment.md#step-7-install-the-net-8-sdk) |
+| `dotnet: command not found` | [01, Bước 7](prepare-environment.md#step-7-install-the-net-10-sdk) |
 | `error NU1301: Unable to load the service index for source https://api.nuget.org` | máy không ra được Internet/NuGet; kiểm tra mạng/proxy rồi chạy lại |
 | `The type or namespace name ... could not be found` ngay sau khi `git pull` | file sinh mã lệch model; xem [04, mục "Sinh lại mã"](../unity-client.md#regenerating-code-after-changing-a-model-or-rpc) |
 

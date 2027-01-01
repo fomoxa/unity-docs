@@ -9,14 +9,14 @@ This section explains how the pieces fit together and where each one lives in th
 | Component | Where | Language | Job |
 |---|---|---|---|
 | Unity client | `MyGame/` | C# (Unity 6) | login, lobby, the match, the UI |
-| Backend | `MyGame.Backend/` | C# (.NET 8) | the only server clients talk to for accounts, rooms, friends and scores |
+| Backend | `MyGame.Backend/` | C# (.NET 10) | the only server clients talk to for accounts, rooms, friends and scores |
 | Directory | `gateway/` (built from the Rust source) | Rust | registry of game server pods, hands out tickets, tracks drains |
 | Gateway | `gateway/` | Rust | UDP entry point that forwards encrypted game traffic to the right pod |
-| Game server (pod) | `MyGame/Server~/` | C# (.NET 8) | runs one room, simulates movement and jumping |
+| Game server (pod) | `MyGame/Server~/` | C# (.NET 10) | runs one room, simulates movement and jumping |
 | Postgres | `deploy/k8s/postgres.yaml` | | accounts, lobby and matchmaking of the backend. [Three YugabyteDB nodes](../deploy/high-availability.md) can take its place |
 | TLS proxy | `deploy/k8s/tls-proxy.yaml` | nginx | terminates TLS in front of the backend ([details](../deploy/traffic-and-tls.md)) |
 | Agones | installed with Helm | Go | game server lifecycle: `Ready`, `Allocated`, `Shutdown` |
-| Mock cluster | `tools/MockCluster/` | C# (.NET 8) | stands in for directory, backend and pods on one machine |
+| Mock cluster | `tools/MockCluster/` | C# (.NET 10) | stands in for directory, backend and pods on one machine |
 
 ## Ports
 
