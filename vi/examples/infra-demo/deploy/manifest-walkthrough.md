@@ -133,7 +133,7 @@ Cấu hình qua biến môi trường theo quy tắc .NET: dấu `__` thay cho c
 
 Hai Service: `backend` (`LoadBalancer`, 9600 và 9601) cho client; `backend-pods` (`ClusterIP`, 9602) chỉ cho pod. Tách ra để cổng 9602 không bao giờ ra ngoài.
 
-Probe dùng `fomoxa-rpc-health.dll` mở kết nối fRPC tới `127.0.0.1:9600`, kiểm tra backend trả lời được RPC, chặt hơn việc chỉ xem cổng có mở không.
+Probe dùng `fomoxa-rpc-health.dll` mở kết nối fRPC tới `127.0.0.1:9600`, kiểm tra backend trả lời được RPC, chặt hơn việc chỉ xem cổng có mở không. Mỗi lần kiểm khởi động một chương trình .NET trong container, nên manifest cho nó 5 giây (`timeoutSeconds`). Với mặc định 1 giây của Kubernetes, một backend đang bận sẽ trượt phép kiểm và bị khởi động lại oan.
 
 Annotation `prometheus.io/*` giúp Prometheus tự tìm cổng 9610 (xem [05 phần 4](../operations/04-monitoring.md)).
 

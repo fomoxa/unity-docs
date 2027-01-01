@@ -37,6 +37,14 @@ Các tên là ngẫu nhiên. Mỗi dòng `[Match]` là một giao dịch đưa h
 
 [Cách ghép cặp](../architecture/database-and-matchmaking.md#matchmaking) giải thích từng bước và chỉ cách xem các bảng.
 
+Để kiểm cả game server và gateway, hãy cho hai bot vào:
+
+```bash
+./scripts/test-bots.sh
+```
+
+Chúng được ghép với nhau, chơi 25 giây qua UDP mã hóa đi qua gateway, rồi kiểm tra cơ sở dữ liệu có kỷ lục của chúng. Dòng cuối của mỗi bot là `[bot] ALL PASSED`.
+
 Lỗi thường gặp:
 
 | Triệu chứng | Cách xử lý |

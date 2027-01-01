@@ -37,6 +37,14 @@ The names are random. Each `[Match]` line is one transaction that put two player
 
 [How pairing works](../architecture/database-and-matchmaking.md#matchmaking) explains the steps, and shows how to read the tables.
 
+To test the game servers and the gateway too, send in two bots:
+
+```bash
+./scripts/test-bots.sh
+```
+
+They are matched with each other, play for 25 seconds over encrypted UDP through the gateway, and check that the database has their records. The last line of each bot is `[bot] ALL PASSED`.
+
 Common errors:
 
 | Symptom | Fix |

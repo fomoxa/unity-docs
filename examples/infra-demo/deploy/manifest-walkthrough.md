@@ -135,7 +135,7 @@ Configuration comes from environment variables using the .NET convention: `__` s
 
 There are two Services. `backend` (`LoadBalancer`, 9600 and 9601) is for clients. `backend-pods` (`ClusterIP`, 9602) is for pods only. Splitting them keeps port 9602 from ever leaving the cluster.
 
-The probe runs `fomoxa-rpc-health.dll`, which opens an fRPC connection to `127.0.0.1:9600`. It checks that the backend answers RPC calls, which is stronger than checking that the port is open.
+The probe runs `fomoxa-rpc-health.dll`, which opens an fRPC connection to `127.0.0.1:9600`. It checks that the backend answers RPC calls, which is stronger than checking that the port is open. Each check starts a .NET program inside the container, so the manifest gives it 5 seconds (`timeoutSeconds`). With the Kubernetes default of 1 second, a busy backend fails the check and is restarted for no reason.
 
 The `prometheus.io/*` annotations let Prometheus discover port 9610 (see [05 part 4](../operations/04-monitoring.md)).
 

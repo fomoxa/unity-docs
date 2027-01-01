@@ -36,7 +36,7 @@ Thay đổi sau có thể ảnh hưởng tới code của bạn:
 - Server console và template backend chạy trên .NET 10.
 - CI so public API với bản phát hành gần nhất, và cho bản phát hành gần nhất chơi với code mới.
 
-Bản này đã được kiểm trong Editor trên Windows với Unity 6000.3.31f1 và 6000.5.7f1, và trong server console .NET 10 trên Linux, có trimming và có Native AOT. Bản build IL2CPP và WebGL không được dựng lại, vì code runtime chỉ đổi mức truy cập của type và thêm một method. Editor macOS và Linux chưa được kiểm.
+Bản này đã được kiểm trong Editor trên Windows với Unity 6000.3.31f1 và 6000.5.7f1, và trong server console .NET 10 trên Linux, có trimming và có Native AOT. Bản build WebGL đã vào chơi với một server Windows dựng bằng IL2CPP, managed stripping mức High, trên cả hai phiên bản Unity. Editor macOS và Linux chưa được kiểm.
 
 ## Các phần ra sau 0.14.0 <a href="#companion-releases-after-0140" id="companion-releases-after-0140"></a>
 

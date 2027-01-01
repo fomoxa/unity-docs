@@ -36,7 +36,7 @@ This change can affect your code:
 - The console server and the backend template run on .NET 10.
 - CI compares the public API with the last release, and plays the last release against the new code.
 
-The release was tested in the Editor on Windows with Unity 6000.3.31f1 and 6000.5.7f1, and in .NET 10 console servers on Linux, trimmed and with Native AOT. IL2CPP and WebGL builds were not built again, because the runtime code changed only in the access of types and in one new method. macOS and Linux Editors were not tested.
+The release was tested in the Editor on Windows with Unity 6000.3.31f1 and 6000.5.7f1, and in .NET 10 console servers on Linux, trimmed and with Native AOT. WebGL builds joined a Windows server built with IL2CPP and high managed stripping, on both Unity versions. macOS and Linux Editors were not tested.
 
 ## Companion releases after 0.14.0
 
